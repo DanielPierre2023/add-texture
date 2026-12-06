@@ -21,7 +21,7 @@ chmod 755 "$work/tree/add-texture"
 
 # The bytes are the shared template rendered for this app, not a local script.
 sha256sum "$HERE/nightly-launch.sh" | cut -d' ' -f1 | grep -qx \
-  8941ee4947ef4c3fc4a663600569d985b41c0b9ce6f9833d0c6777aa2b4d6acf || {
+  adf2dbc17f71e3cfea93e5f8c04a66f2d1c7a9ed00dd78b30d0e4612168a16cb || {
   echo "FAIL: nightly-launch.sh is not the shared template rendered for add-texture" >&2
   exit 1
 }

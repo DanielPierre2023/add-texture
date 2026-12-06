@@ -38,7 +38,11 @@ case needs care after a sync:
   uses the two-word name (`lookalike_names_are_not_overlaps_but_case_folding_is` in
   `apps/add-texture/src/profile_root.rs`);
 - the data folder is `Documents/ADD Texture` (`crates/ui-egui/src/lib.rs`,
-  `crates/automation/src/headless.rs`).
+  `crates/automation/src/headless.rs`);
+- `packaging/linux/nightly-launch.sh` is pinned by hash in
+  `packaging/linux/nightly-launch-test.sh`: the pinned bytes are upstream's with the binary name,
+  the profile id and "ADD Launcher" in one comment. When upstream changes the launcher, rename
+  it the same way and pin the new hash (`bash packaging/nightly-checks.sh` runs the test).
 
 ## The companion app: ADD Material
 
