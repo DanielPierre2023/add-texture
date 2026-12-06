@@ -1,9 +1,9 @@
 //! Stamping along 2D view strokes: long segments, the carry between samples and per-stamp seeds
 
+use add_texture_engine::core::Channel;
+use add_texture_engine::geom::primitives;
+use add_texture_engine::{Session, execute};
 use serde_json::json;
-use texturecraft_engine::core::Channel;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
 
 /// Texture size: 1e-4 UV is 0.0256 texels
 const RESOLUTION: u32 = 256;

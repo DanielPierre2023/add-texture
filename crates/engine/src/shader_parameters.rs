@@ -1,8 +1,8 @@
 //! Export shader parameters: the project's shader, its settings and the texture sets using it, as JSON
 
+use add_texture_core::Project;
+use add_texture_formats::ExportedFile;
 use serde_json::{Value, json};
-use texturecraft_core::Project;
-use texturecraft_formats::ExportedFile;
 
 use crate::Result;
 use crate::commands::bad;
@@ -31,7 +31,7 @@ pub fn shader_parameters(project: &Project, sets: &[usize]) -> Value {
 
 /// The JSON file's name for project `name`
 pub fn shader_parameters_file(name: &str) -> String {
-    format!("{}_shaders.json", texturecraft_formats::export::sanitize_file_stem(name))
+    format!("{}_shaders.json", add_texture_formats::export::sanitize_file_stem(name))
 }
 
 /// Refuse the file name `name` when one of the export's texture paths (`/`-separated, relative to the export folder) is that file or lies in a folder of that name, ignoring case

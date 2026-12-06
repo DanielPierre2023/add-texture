@@ -1,4 +1,4 @@
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 use crate::keymap::Keymap;
 use crate::state::Prefs;
 
@@ -21,7 +21,7 @@ pub struct SettingsDraft {
 }
 
 impl SettingsDraft {
-    pub(super) fn of(app: &TextureCraftApp) -> SettingsDraft {
+    pub(super) fn of(app: &AddTextureApp) -> SettingsDraft {
         #[cfg(not(target_arch = "wasm32"))]
         static NEXT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 

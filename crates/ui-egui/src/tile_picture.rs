@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
+use add_texture_engine::compose::ImageRes;
+use add_texture_engine::core::{GeneratorKind, ProceduralKind};
+use add_texture_engine::paint::alphas::LibraryAlpha;
 use egui::Color32;
-use texturecraft_engine::compose::ImageRes;
-use texturecraft_engine::core::{GeneratorKind, ProceduralKind};
-use texturecraft_engine::paint::alphas::LibraryAlpha;
 
 /// A tile's picture source. Previews are requested only when its tile is drawn.
 pub(crate) enum TilePicture {

@@ -1,40 +1,40 @@
 //! The Projection tool's stencil: an Assets image dropped on its slot, position fields and a reset in the tool panel,
 //! S + Shift + left-drag to turn it in snapped steps, and the 2D view saying that projection paints in the 3D view
 
+use add_texture_engine::Tool;
+use add_texture_ui_egui::AddTextureApp;
+use add_texture_ui_egui::shelf::{Asset, ShelfDrag};
+use add_texture_ui_egui::state::ViewLayout;
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{Queryable, by};
 use serde_json::json;
-use texturecraft_engine::Tool;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::shelf::{Asset, ShelfDrag};
-use texturecraft_ui_egui::state::ViewLayout;
 
 /// The sample project with the Projection tool equipped, and an imported image's resource name
-fn projection_app() -> (Harness<'static, TextureCraftApp>, String) {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn projection_app() -> (Harness<'static, AddTextureApp>, String) {
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let mut png = Vec::new();
     image::RgbaImage::from_pixel(4, 4, image::Rgba([255, 255, 255, 255])).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
     let name = session.import_resource_bytes("logo.png", png).unwrap();
     session.tool.tool = Tool::Projection;
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(4);
     (harness, name)
 }
 
 /// The number field beside a uniquely labelled slider
-fn number_field<'a>(harness: &'a Harness<'_, TextureCraftApp>, label: &str) -> egui_kittest::Node<'a> {
+fn number_field<'a>(harness: &'a Harness<'_, AddTextureApp>, label: &str) -> egui_kittest::Node<'a> {
     let row = harness.get_by_label(label).rect().center().y;
     harness.get_all(by().role(Role::TextInput)).find(|node| (node.rect().center().y - row).abs() < 4.0).unwrap()
 }
 
 /// Type a complete value in the number field beside a uniquely labelled slider
-fn set_number(harness: &mut Harness<'_, TextureCraftApp>, label: &str, value: &str) {
+fn set_number(harness: &mut Harness<'_, AddTextureApp>, label: &str, value: &str) {
     let length = number_field(harness, label).value().unwrap().len();
     number_field(harness, label).focus();
     harness.run_steps(2);
@@ -53,16 +53,16 @@ fn set_number(harness: &mut Harness<'_, TextureCraftApp>, label: &str, value: &s
 /// A point on the UV square in the 2D-only layout
 const FIRST_DRAG: Pos2 = egui::pos2(700.0, 420.0);
 
-fn history(harness: &Harness<'_, TextureCraftApp>) -> usize {
+fn history(harness: &Harness<'_, AddTextureApp>) -> usize {
     harness.state().session.history_labels().len()
 }
 
-fn shows_text(harness: &Harness<'_, TextureCraftApp>, text: &str) -> bool {
+fn shows_text(harness: &Harness<'_, AddTextureApp>, text: &str) -> bool {
     harness.output().shapes.iter().any(|shape| matches!(&shape.shape, egui::Shape::Text(found) if found.galley.text() == text))
 }
 
 /// Drag with the left button from `from` by `by` in a few moves, holding `keys` and `modifiers`
-fn drag_holding(harness: &mut Harness<'_, TextureCraftApp>, keys: &[Key], modifiers: Modifiers, from: Pos2, by: egui::Vec2) {
+fn drag_holding(harness: &mut Harness<'_, AddTextureApp>, keys: &[Key], modifiers: Modifiers, from: Pos2, by: egui::Vec2) {
     harness.event(Event::ModifiersChanged(modifiers));
     for key in keys {
         harness.event(Event::Key { key: *key, physical_key: Some(*key), pressed: true, repeat: false, modifiers });
@@ -100,7 +100,7 @@ fn an_assets_image_dropped_on_the_stencil_slot_becomes_the_stencil() {
 #[test]
 fn the_position_fields_move_the_stencil_and_reset_puts_it_back() {
     let (mut harness, name) = projection_app();
-    texturecraft_engine::execute(
+    add_texture_engine::execute(
         &mut harness.state_mut().session,
         "tool.stencil",
         &json!({"image": name, "center": [0.5, -0.25], "scale": 2.0, "rotation": 90.0, "opacity": 0.3, "tile": true}),
@@ -126,7 +126,7 @@ fn the_position_fields_move_the_stencil_and_reset_puts_it_back() {
 #[test]
 fn s_shift_left_drag_turns_the_stencil_in_snapped_steps_without_painting() {
     let (mut harness, name) = projection_app();
-    texturecraft_engine::execute(&mut harness.state_mut().session, "tool.stencil", &json!({"image": name})).unwrap();
+    add_texture_engine::execute(&mut harness.state_mut().session, "tool.stencil", &json!({"image": name})).unwrap();
     harness.run_steps(2);
     let from = harness.state().viewport_rect.center();
     let before = harness.state().session.tool.stencil.clone().unwrap();
@@ -162,7 +162,7 @@ fn the_2d_view_says_projection_paints_in_3d_and_paints_nothing() {
     assert_eq!(history(&harness), steps, "no stencil: nothing painted");
 
     // With a stencil
-    texturecraft_engine::execute(&mut harness.state_mut().session, "tool.stencil", &json!({"image": name})).unwrap();
+    add_texture_engine::execute(&mut harness.state_mut().session, "tool.stencil", &json!({"image": name})).unwrap();
     harness.run_steps(2);
     assert!(shows_text(&harness, "Projection paints in the 3D view"));
     drag_holding(&mut harness, &[], Modifiers::NONE, from, vec2(60.0, 0.0));

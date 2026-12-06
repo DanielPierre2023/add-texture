@@ -1,16 +1,16 @@
+use add_texture_geom::{BaseColor, Bvh};
 use std::sync::Arc;
-use texturecraft_geom::{BaseColor, Bvh};
 
-use texturecraft_core::{
+use add_texture_core::{
     AmbientOcclusionSettings, BakeAntialiasing, BakeResolution, BakeSettings, BentNormalSettings, CageSettings, CommonBakeSettings, CurvatureSettings,
     MeshCurvatureSettings, PositionSettings,
 };
 
 use std::sync::atomic::Ordering::Relaxed;
 
-use texturecraft_core::{BackfaceMode, PositionMode, RayDistribution, RaySettings, SelfOcclusion};
-use texturecraft_geom::glam::{Vec2, Vec3, Vec4};
-use texturecraft_geom::primitives;
+use add_texture_core::{BackfaceMode, PositionMode, RayDistribution, RaySettings, SelfOcclusion};
+use add_texture_geom::glam::{Vec2, Vec3, Vec4};
+use add_texture_geom::primitives;
 
 use super::*;
 
@@ -47,8 +47,8 @@ fn settings(resolution: u32, maps: &[BakedMap]) -> BakeSettings {
             base.maps.curvature.parameters = CurvatureSettings { method: CurvatureMethod::Mesh, ..base.maps.curvature.parameters };
             base.maps.position.parameters = PositionSettings { normalization: PositionMode::BoundingBox, ..base.maps.position.parameters };
             base.maps.curvature.parameters.mesh.auto_tonemapping = false;
-            base.maps.height.parameters.normalization = texturecraft_core::HeightNormalization::RelativeToRayDistances;
-            base.maps.thickness.parameters.normalization = texturecraft_core::ThicknessNormalization::RelativeToRayDistances;
+            base.maps.height.parameters.normalization = add_texture_core::HeightNormalization::RelativeToRayDistances;
+            base.maps.thickness.parameters.normalization = add_texture_core::ThicknessNormalization::RelativeToRayDistances;
             base.maps.select(maps.iter().copied());
             base
         },
@@ -611,7 +611,7 @@ fn transfer(low: &Mesh, high: &Mesh, cage: Option<&Mesh>, s: &BakeSettings) -> R
     let (lb, hb) = (Bvh::new(low), Bvh::new(high));
     let mut settings = s.clone();
     if cage.is_some() {
-        settings.cage.kind = texturecraft_core::CageType::CustomFile;
+        settings.cage.kind = add_texture_core::CageType::CustomFile;
     }
     bake(
         &BakeRequest {
@@ -881,7 +881,7 @@ fn bench_material_ball_2k() {
 #[test]
 fn uv_tiles_bake_side_by_side_in_one_atlas() {
     let mut m = primitives::udim_plane();
-    let grid = texturecraft_core::TileGrid::of(&[1001, 1002]).unwrap();
+    let grid = add_texture_core::TileGrid::of(&[1001, 1002]).unwrap();
     m.map_material_uvs(0, |uv| Vec2::from(grid.to_atlas(uv.to_array())));
     let s = {
         let mut base = settings(32, &[BakedMap::Position]);

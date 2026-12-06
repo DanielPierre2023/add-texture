@@ -4,10 +4,10 @@
 use std::io::Write as _;
 use std::path::Path;
 
+use add_texture_engine::core::{Channel, Fill, LayerId, LayerKind, NormalFormat, Projection, Source};
+use add_texture_engine::geom::primitives;
+use add_texture_engine::{Session, execute};
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, Fill, LayerId, LayerKind, NormalFormat, Projection, Source};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
 
 mod test_folder;
 
@@ -56,7 +56,7 @@ fn fill_of(session: &Session, layer: u64) -> Fill {
     }
 }
 
-fn import(session: &mut Session, directory: &Path, extra: Value) -> Result<Value, texturecraft_engine::EngineError> {
+fn import(session: &mut Session, directory: &Path, extra: Value) -> Result<Value, add_texture_engine::EngineError> {
     let mut p = json!({ "path": directory.display().to_string() });
     if let (Some(p), Some(e)) = (p.as_object_mut(), extra.as_object()) {
         p.extend(e.clone());
@@ -164,7 +164,7 @@ fn a_packed_orm_image_is_split_into_three_maps() {
 
     // The saved resources are real images that decode to the same values after a reload
     for n in &names {
-        let d = texturecraft_engine::formats::decode_image(&session.doc.resources[n]).unwrap();
+        let d = add_texture_engine::formats::decode_image(&session.doc.resources[n]).unwrap();
         assert_eq!((d.width, d.height), (4, 4));
     }
 
@@ -390,7 +390,7 @@ fn byte_api_imports_without_a_file_system() {
     };
     let mut session = new_session();
     let files = vec![("t_albedo.png".to_string(), png_bytes([1, 2, 3])), ("t_nrm_dx.png".to_string(), png_bytes([128, 128, 255]))];
-    let reply = session.import_pbr_bytes(files, &texturecraft_engine::pbr_cmds::PbrOptions::default()).unwrap();
+    let reply = session.import_pbr_bytes(files, &add_texture_engine::pbr_cmds::PbrOptions::default()).unwrap();
     assert_eq!(reply["normalFormat"], "directX");
     assert_eq!(reply["channels"], json!(["baseColor", "normal"]));
 
@@ -398,9 +398,7 @@ fn byte_api_imports_without_a_file_system() {
     let first_bytes = std::sync::Arc::downgrade(session.doc.resources.values().next().unwrap());
     let first_resource_count = session.doc.resources.len();
     let first_image_count = session.images.len();
-    session
-        .import_pbr_bytes(vec![("other_roughness.png".to_string(), png_bytes([64, 64, 64]))], &texturecraft_engine::pbr_cmds::PbrOptions::default())
-        .unwrap();
+    session.import_pbr_bytes(vec![("other_roughness.png".to_string(), png_bytes([64, 64, 64]))], &add_texture_engine::pbr_cmds::PbrOptions::default()).unwrap();
     assert_eq!(session.doc.resources.len(), first_resource_count + 1);
     assert_eq!(session.images.len(), first_image_count + 1);
 
@@ -439,7 +437,7 @@ fn scans_reject_excessive_entries_instead_of_silently_truncating() {
     let path = directory.join("moss_albedo.png");
     png(&path, [1, 90, 1]);
     let mut session = new_session();
-    let files = vec![path; texturecraft_engine::pbr_cmds::MAX_FILES + 1];
+    let files = vec![path; add_texture_engine::pbr_cmds::MAX_FILES + 1];
 
     let selected = execute(&mut session, "file.scanPbrFolder", &json!({"files": files}));
 
@@ -451,7 +449,7 @@ fn scans_count_empty_directories_toward_the_limit() {
     let directory = folder("directory_limit");
     png(&directory.join("moss_albedo.png"), [1, 90, 1]);
     let mut session = new_session();
-    for index in 0..texturecraft_engine::pbr_cmds::MAX_FILES {
+    for index in 0..add_texture_engine::pbr_cmds::MAX_FILES {
         std::fs::create_dir(directory.join(index.to_string())).unwrap();
     }
 

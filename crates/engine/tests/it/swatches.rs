@@ -1,5 +1,5 @@
+use add_texture_engine::{Session, execute, geom::primitives};
 use serde_json::json;
-use texturecraft_engine::{Session, execute, geom::primitives};
 
 fn session() -> Session {
     Session::new_project("Swatches", primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap()
@@ -29,7 +29,7 @@ fn swatches_are_added_saved_with_the_project_removed_and_undone() {
 
     assert!(execute(&mut s, "swatch.add", &json!({})).is_err(), "a colour is required");
     assert!(execute(&mut s, "swatch.remove", &json!({"index": 2})).is_err(), "no such swatch");
-    while s.doc.project.swatches.len() < texturecraft_core::MAX_SWATCHES {
+    while s.doc.project.swatches.len() < add_texture_core::MAX_SWATCHES {
         execute(&mut s, "swatch.add", &json!({"color": "#336699"})).unwrap();
     }
     assert!(execute(&mut s, "swatch.add", &json!({"color": "#336699"})).is_err(), "the list is capped");

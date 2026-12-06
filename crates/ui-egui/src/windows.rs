@@ -6,7 +6,7 @@ use egui::{RichText, Ui};
 use egui_phosphor::regular as ic;
 use serde_json::json;
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::file_dialogs::{Bound, FileDialog};
 use crate::i18n::{tr, tr_history, trf};
@@ -15,7 +15,7 @@ use crate::state::Mode;
 use crate::theme::Tokens;
 use crate::widgets::primary_button;
 
-pub fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub fn show(app: &mut AddTextureApp, ctx: &egui::Context) {
     crate::new_project_advanced::show(app, ctx);
     about(app, ctx);
     crate::settings_window::show(app, ctx);
@@ -38,7 +38,7 @@ pub fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
 }
 
 /// Window ▸ Reset UI asks first: Escape closes the question, Enter answers Reset.
-pub(crate) fn reset_ui_keys(app: &mut TextureCraftApp, input: &mut egui::InputState, nothing_focused: bool) {
+pub(crate) fn reset_ui_keys(app: &mut AddTextureApp, input: &mut egui::InputState, nothing_focused: bool) {
     if input.consume_key(egui::Modifiers::NONE, egui::Key::Escape) {
         app.ui.windows.confirm_reset_ui = false;
     } else if nothing_focused && input.consume_key(egui::Modifiers::NONE, egui::Key::Enter) {
@@ -47,7 +47,7 @@ pub(crate) fn reset_ui_keys(app: &mut TextureCraftApp, input: &mut egui::InputSt
     }
 }
 
-fn reset_ui(app: &mut TextureCraftApp, ctx: &egui::Context) {
+fn reset_ui(app: &mut AddTextureApp, ctx: &egui::Context) {
     if !app.ui.windows.confirm_reset_ui {
         return;
     }
@@ -75,7 +75,7 @@ fn reset_ui(app: &mut TextureCraftApp, ctx: &egui::Context) {
     }
 }
 
-fn discard_replaced_prompt(app: &mut TextureCraftApp) {
+fn discard_replaced_prompt(app: &mut AddTextureApp) {
     if app.prompt_project_id == app.session.project_id {
         return;
     }
@@ -91,7 +91,7 @@ fn discard_replaced_prompt(app: &mut TextureCraftApp) {
 
 /// Hold `then` (quitting, opening or closing a project) behind the unsaved-changes dialog when
 /// the project has unsaved changes; false when it can go ahead now.
-pub(crate) fn ask_to_save(app: &mut TextureCraftApp, then: crate::state::Unsaved) -> bool {
+pub(crate) fn ask_to_save(app: &mut AddTextureApp, then: crate::state::Unsaved) -> bool {
     discard_replaced_prompt(app);
     if app.session.modified {
         app.ui.windows.unsaved = Some(then);
@@ -104,7 +104,7 @@ pub(crate) fn ask_to_save(app: &mut TextureCraftApp, then: crate::state::Unsaved
 /// also while the window is minimized): a close with unsaved changes waits on the dialog (`true`), and the runtime
 /// brings the window back so it can be answered. A close nothing holds open goes ahead through the platform's own
 /// quit.
-pub(crate) fn close_requested(app: &mut TextureCraftApp) -> bool {
+pub(crate) fn close_requested(app: &mut AddTextureApp) -> bool {
     // An open stroke may contain unsaved changes
     if app.session.stroke_active()
         && let Err(error) = app.session.end_stroke()
@@ -123,7 +123,7 @@ pub(crate) fn close_requested(app: &mut TextureCraftApp) -> bool {
 
 /// Quitting, opening or closing a project with unsaved changes asks whether to save them first
 /// (in the browser, Save downloads the project).
-fn unsaved(app: &mut TextureCraftApp, ctx: &egui::Context) {
+fn unsaved(app: &mut AddTextureApp, ctx: &egui::Context) {
     use crate::state::Unsaved;
 
     discard_replaced_prompt(app);
@@ -250,7 +250,7 @@ pub(crate) fn dialog_scroll_margin(ui: &egui::Ui) -> egui::Margin {
 }
 
 /// The History panel body (a dock tab)
-pub(crate) fn history(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn history(app: &mut AddTextureApp, ui: &mut Ui) {
     let tokens = Tokens::get(ui.ctx());
     let (done, undone) = (app.session.history_labels(), app.session.redo_labels());
 
@@ -299,7 +299,7 @@ pub(crate) fn history(app: &mut TextureCraftApp, ui: &mut Ui) {
 
 /// Browser File › Export Mesh: pick the download format
 #[cfg(target_arch = "wasm32")]
-fn export_mesh(app: &mut TextureCraftApp, ctx: &egui::Context) {
+fn export_mesh(app: &mut AddTextureApp, ctx: &egui::Context) {
     let formats = [
         ("glb", "glTF binary (.glb)", tr("Textures embedded; for game engines and most viewers")),
         ("usdz", "USDZ (.usdz)", tr("Textures packaged; for USD tools and AR Quick Look")),
@@ -327,12 +327,12 @@ fn export_mesh(app: &mut TextureCraftApp, ctx: &egui::Context) {
     app.ui.windows.export_mesh = open;
 }
 
-fn about(app: &mut TextureCraftApp, ctx: &egui::Context) {
+fn about(app: &mut AddTextureApp, ctx: &egui::Context) {
     let tk = Tokens::get(ctx);
     let mut open = app.ui.windows.about;
     let name = crate::os_window::name();
     // A Nightly window names its channel in the title too; the stable title keeps its translations.
-    let title = if name == "TextureCraft" { tr("About TextureCraft").to_owned() } else { trf("About {app}", &[("app", &name)]) };
+    let title = if name == "ADD Texture" { tr("About ADD Texture").to_owned() } else { trf("About {app}", &[("app", &name)]) };
     dialog(ctx, "about", &title, &mut open).show(ctx, |ui| {
         ui.vertical_centered(|ui| {
             ui.label(RichText::new(name).size(22.0).strong().color(tk.text_strong));
@@ -341,21 +341,21 @@ fn about(app: &mut TextureCraftApp, ctx: &egui::Context) {
             ui.label(tr("3D texture painting: layers, masks, smart materials, mesh map baking and export."));
             ui.label(tr("Free and open source (MIT OR Apache-2.0), written in Rust."));
             ui.add_space(6.0);
-            ui.hyperlink_to(tr("Join the ArtCraft community on Discord"), "https://discord.gg/artcraft");
-            ui.hyperlink_to("getartcraft.com/apps/texturecraft", "https://getartcraft.com/apps/texturecraft");
+            ui.hyperlink_to("https://github.com/DanielPierre2023/add-texture", "https://github.com/DanielPierre2023/add-texture");
+            ui.hyperlink_to(tr("Report a problem"), "https://github.com/DanielPierre2023/add-texture/issues");
             ui.add_space(6.0);
-            ui.label(RichText::new(tr("Made by the ArtCraft team and community.")).color(tk.text_dim));
+            ui.label(RichText::new(tr("ADD Individual Solutions Ltd's version of TextureCraft by the ArtCraft team.")).color(tk.text_dim));
         });
     });
     app.ui.windows.about = open;
 }
 
 /// Render the session log as text, preserving each entry's occurrence time, severity and source.
-pub(crate) fn log_text(entries: &[texturecraft_engine::LogEntry]) -> String {
+pub(crate) fn log_text(entries: &[add_texture_engine::LogEntry]) -> String {
     use std::fmt::Write as _;
 
     const UTC_FORMAT: &str = "%Y-%m-%dT%H:%M:%S%.6fZ";
-    let mut text = String::from("TextureCraft log, exported ");
+    let mut text = String::from("ADD Texture log, exported ");
     let _ = chrono::Utc::now().naive_utc().format(UTC_FORMAT).write_to(&mut text);
     text.push('\n');
 
@@ -372,7 +372,7 @@ pub(crate) fn log_text(entries: &[texturecraft_engine::LogEntry]) -> String {
 }
 
 /// Open the current run's log in the desktop's text-file handler.
-pub(crate) fn show_log(app: &mut TextureCraftApp, _ctx: &egui::Context) {
+pub(crate) fn show_log(app: &mut AddTextureApp, _ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let result = match app.session_log_file.as_mut() {
@@ -389,7 +389,7 @@ pub(crate) fn show_log(app: &mut TextureCraftApp, _ctx: &egui::Context) {
 }
 
 /// Help ▸ Export log...: saves the whole log to a text file chosen in a save dialog.
-pub(crate) fn export_log(app: &mut TextureCraftApp) {
+pub(crate) fn export_log(app: &mut AddTextureApp) {
     let text = log_text(app.session.log.entries());
     #[cfg(not(target_arch = "wasm32"))]
     let text = if let Some(file) = &mut app.session_log_file {
@@ -405,7 +405,7 @@ pub(crate) fn export_log(app: &mut TextureCraftApp) {
     };
     let backend = app.render_state.as_ref().map(|state| format!("{:?}", state.adapter.get_info().backend)).unwrap_or_else(|| "CPU".into());
     let name =
-        format!("Log_TextureCraft_{}_{}_{}_{}.txt", env!("CARGO_PKG_VERSION"), chrono::Utc::now().format("%Y-%m-%d_%H-%M-%S"), std::env::consts::OS, backend);
+        format!("Log_ADD-Texture_{}_{}_{}_{}.txt", env!("CARGO_PKG_VERSION"), chrono::Utc::now().format("%Y-%m-%d_%H-%M-%S"), std::env::consts::OS, backend);
     #[cfg(not(target_arch = "wasm32"))]
     app.ask_file(FileDialog::save().filter(tr("Text file"), &["txt"]).file_name(&name), Bound::App, move |app, paths| {
         let Some(path) = paths.first() else { return };
@@ -422,14 +422,14 @@ pub(crate) fn export_log(app: &mut TextureCraftApp) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Files (wired to texturecraft-formats once it lands)
+// Files (wired to add-texture-formats once it lands)
 
 pub fn file_dialogs_available() -> bool {
     cfg!(not(target_arch = "wasm32"))
 }
 
 /// Remember a project path in File ▸ Recent projects.
-pub fn remember(app: &mut TextureCraftApp, path: &str) {
+pub fn remember(app: &mut AddTextureApp, path: &str) {
     app.ui.recent.retain(|p| p != path);
     app.ui.recent.insert(0, path.to_string());
     app.ui.trim_recent();
@@ -437,12 +437,12 @@ pub fn remember(app: &mut TextureCraftApp, path: &str) {
 
 /// Start a save picker in its library folder when available.
 #[cfg(not(target_arch = "wasm32"))]
-fn in_save_folder(app: &mut TextureCraftApp, dialog: FileDialog, dir: std::path::PathBuf) -> FileDialog {
+fn in_save_folder(app: &mut AddTextureApp, dialog: FileDialog, dir: std::path::PathBuf) -> FileDialog {
     // Native pickers need an existing initial folder, but a different destination can still be writable
     match std::fs::create_dir_all(&dir) {
         Ok(()) => dialog.directory(dir),
         Err(error) => {
-            app.session.log.warn(texturecraft_engine::log::LIBRARY_SOURCE, format!("Cannot open save folder {}: {error}", dir.display()));
+            app.session.log.warn(add_texture_engine::log::LIBRARY_SOURCE, format!("Cannot open save folder {}: {error}", dir.display()));
             dialog
         }
     }
@@ -451,7 +451,7 @@ fn in_save_folder(app: &mut TextureCraftApp, dialog: FileDialog, dir: std::path:
 /// Window › Save UI Layout › Painting / Rendering / Baking mode: the panels, windows and view
 /// settings as that mode shows them, as a JSON file.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn save_layout(app: &mut TextureCraftApp, mode: crate::state::Mode) {
+pub fn save_layout(app: &mut AddTextureApp, mode: crate::state::Mode) {
     let dir = crate::user_dir("layouts");
     let name = match mode {
         Mode::Painting => "painting-mode.json",
@@ -465,7 +465,7 @@ pub fn save_layout(app: &mut TextureCraftApp, mode: crate::state::Mode) {
         let layout = crate::mode_layout::ModeLayout::of(&app.ui, mode);
         let result = serde_json::to_vec_pretty(&layout)
             .map_err(|error| error.to_string())
-            .and_then(|bytes| texturecraft_engine::formats::write_atomic(path, &bytes).map_err(|error| error.to_string()))
+            .and_then(|bytes| add_texture_engine::formats::write_atomic(path, &bytes).map_err(|error| error.to_string()))
             .map(|_| trf("Saved UI layout {path}", &[("path", &path.display())]));
         match result {
             Ok(msg) => app.toast(msg, false),
@@ -476,7 +476,7 @@ pub fn save_layout(app: &mut TextureCraftApp, mode: crate::state::Mode) {
 
 /// Window › Load UI Layout: read a layout file saved by Save UI Layout.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn load_layout(app: &mut TextureCraftApp) {
+pub fn load_layout(app: &mut AddTextureApp) {
     let dir = crate::user_dir("layouts");
     let dialog = FileDialog::open().title(tr("Select a UI layout file.")).filter(tr("UI layout"), &["json"]).directory(dir);
     app.ask_file(dialog, Bound::App, move |app, paths| {
@@ -505,7 +505,7 @@ pub(crate) fn template_name_of(file_name: &str) -> &str {
 /// File > More save options > Save as template...: the project's settings as a template in the
 /// user templates folder. It saves without a confirmation and shows up in New project at once.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn save_as_template(app: &mut TextureCraftApp) {
+pub fn save_as_template(app: &mut AddTextureApp) {
     let dir = app.session.templates.dir.clone().unwrap_or_else(|| crate::user_dir("templates"));
     let dialog = in_save_folder(app, FileDialog::save().title(tr("Save template")).filter(tr("Project template"), &["json"]), dir);
     app.ask_file(dialog, Bound::Project, |app, paths| {
@@ -527,18 +527,18 @@ pub fn save_as_template(app: &mut TextureCraftApp) {
 }
 
 #[cfg(target_arch = "wasm32")]
-pub fn save_as_template(app: &mut TextureCraftApp) {
+pub fn save_as_template(app: &mut AddTextureApp) {
     app.toast(tr("Saving templates to files is available in the desktop app"), false);
 }
 
 /// The browser has no file paths; layouts persist with the rest of the UI state.
 #[cfg(target_arch = "wasm32")]
-pub fn save_layout(app: &mut TextureCraftApp, _mode: crate::state::Mode) {
+pub fn save_layout(app: &mut AddTextureApp, _mode: crate::state::Mode) {
     app.toast(tr("Saving UI layouts to files is available in the desktop app"), false);
 }
 
 #[cfg(target_arch = "wasm32")]
-pub fn load_layout(app: &mut TextureCraftApp) {
+pub fn load_layout(app: &mut AddTextureApp) {
     app.toast(tr("Saving UI layouts to files is available in the desktop app"), false);
 }
 
@@ -548,12 +548,12 @@ pub(crate) const MATERIALX_EXT: &str = "mtlx";
 
 /// Add the MaterialX material at `path` as a layer, logging what it could not read. Returns whether it was added.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn import_materialx(app: &mut TextureCraftApp, path: &str) -> bool {
+pub(crate) fn import_materialx(app: &mut AddTextureApp, path: &str) -> bool {
     let Some(result) = app.run("file.importMaterialX", json!({"path": path})) else { return false };
 
     let name = result["material"].as_str().unwrap_or_default();
     for warning in result["warnings"].as_array().into_iter().flatten().filter_map(serde_json::Value::as_str) {
-        app.session.log.warn(texturecraft_engine::log::LIBRARY_SOURCE, format!("MaterialX {name}: {warning}"));
+        app.session.log.warn(add_texture_engine::log::LIBRARY_SOURCE, format!("MaterialX {name}: {warning}"));
     }
     app.toast(trf("Imported {name}", &[("name", &name)]), false);
     app.ui.dock.focus(crate::docking::Panel::Layers);
@@ -562,15 +562,15 @@ pub(crate) fn import_materialx(app: &mut TextureCraftApp, path: &str) -> bool {
 
 /// File menu actions that need dialogs. Returns true when handled.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn file_action(app: &mut TextureCraftApp, _ctx: &egui::Context, id: &str) -> bool {
+pub fn file_action(app: &mut AddTextureApp, _ctx: &egui::Context, id: &str) -> bool {
     match id {
         "file.open" => {
-            let dialog = FileDialog::open().filter(tr("TextureCraft project or mesh"), crate::web_files::OPEN_EXTS);
+            let dialog = FileDialog::open().filter(tr("ADD Texture project or mesh"), crate::web_files::OPEN_EXTS);
             app.ask_file(dialog, Bound::App, open_picked);
             true
         }
         "project.sample" => {
-            let dialog = FileDialog::open().title(tr("Open Sample Project")).filter(tr("TextureCraft project"), &[texturecraft_engine::core::PROJECT_EXT]);
+            let dialog = FileDialog::open().title(tr("Open Sample Project")).filter(tr("ADD Texture project"), &[add_texture_engine::core::PROJECT_EXT]);
             let dialog = match crate::sample_project::install(&app.samples_folder) {
                 Ok(()) => dialog.directory(app.samples_folder.clone()),
                 Err(error) => {
@@ -622,7 +622,7 @@ pub fn file_action(app: &mut TextureCraftApp, _ctx: &egui::Context, id: &str) ->
             true
         }
         "file.exportMesh" => {
-            let name = format!("{}.obj", texturecraft_engine::formats::export::sanitize_file_stem(&app.session.doc.project.name));
+            let name = format!("{}.obj", add_texture_engine::formats::export::sanitize_file_stem(&app.session.doc.project.name));
             let dialog = FileDialog::save()
                 .filter(tr("Wavefront OBJ with MTL, textures alongside"), &["obj"])
                 .filter(tr("glTF binary with textures"), &["glb"])
@@ -648,7 +648,7 @@ pub fn file_action(app: &mut TextureCraftApp, _ctx: &egui::Context, id: &str) ->
                 return true;
             }
 
-            let dialog = FileDialog::open().filter(tr("3D meshes"), &texturecraft_engine::formats::mesh_import::MESH_EXTENSIONS);
+            let dialog = FileDialog::open().filter(tr("3D meshes"), &add_texture_engine::formats::mesh_import::MESH_EXTENSIONS);
             app.ask_file(dialog, Bound::Project, |app, paths| {
                 if let Some(path) = paths.first() {
                     reimport_mesh(app, path.display().to_string());
@@ -662,7 +662,7 @@ pub fn file_action(app: &mut TextureCraftApp, _ctx: &egui::Context, id: &str) ->
 
 /// Opens the project or mesh a file dialog picked
 #[cfg(not(target_arch = "wasm32"))]
-fn open_picked(app: &mut TextureCraftApp, paths: Vec<std::path::PathBuf>) {
+fn open_picked(app: &mut AddTextureApp, paths: Vec<std::path::PathBuf>) {
     if let Some(path) = paths.first() {
         open_path(app, &path.display().to_string());
     }
@@ -672,9 +672,9 @@ fn open_picked(app: &mut TextureCraftApp, paths: Vec<std::path::PathBuf>) {
 /// request, so Save As and Save a Copy queue separately.
 #[cfg(not(target_arch = "wasm32"))]
 #[track_caller]
-fn ask_save_project(app: &mut TextureCraftApp, cmd: &'static str) {
+fn ask_save_project(app: &mut AddTextureApp, cmd: &'static str) {
     let name = crate::web_files::project_file_name(app);
-    let dialog = FileDialog::save().filter(tr("TextureCraft project"), &[texturecraft_engine::core::PROJECT_EXT]).file_name(name);
+    let dialog = FileDialog::save().filter(tr("ADD Texture project"), &[add_texture_engine::core::PROJECT_EXT]).file_name(name);
 
     // Saving a copy cannot satisfy the unsaved-changes prompt
     let for_prompt = app.saving_for_prompt && cmd == "file.saveAs";
@@ -697,13 +697,13 @@ fn ask_save_project(app: &mut TextureCraftApp, cmd: &'static str) {
 
 /// Reimport the mesh; painted strokes follow the surface when the new mesh's UVs differ.
 #[cfg(not(target_arch = "wasm32"))]
-fn reimport_mesh(app: &mut TextureCraftApp, path: String) {
+fn reimport_mesh(app: &mut AddTextureApp, path: String) {
     app.run("file.reimportMesh", json!({"path": path, "preserveStrokes": true}));
 }
 
 /// Open a project or mesh by path (menus, Recent projects, drag and drop).
 #[cfg(not(target_arch = "wasm32"))]
-pub fn open_path(app: &mut TextureCraftApp, path: &str) {
+pub fn open_path(app: &mut AddTextureApp, path: &str) {
     #[cfg(not(target_arch = "wasm32"))]
     if ask_to_save(app, crate::state::Unsaved::Open(path.into())) {
         return;
@@ -716,7 +716,7 @@ pub fn open_path(app: &mut TextureCraftApp, path: &str) {
 
 /// In the browser, Open and Import use the file picker and Save downloads the project.
 #[cfg(target_arch = "wasm32")]
-pub fn file_action(app: &mut TextureCraftApp, ctx: &egui::Context, id: &str) -> bool {
+pub fn file_action(app: &mut AddTextureApp, ctx: &egui::Context, id: &str) -> bool {
     match id {
         "file.open" => crate::web_files::open(ctx),
         "project.sample" => crate::web_files::open_sample_project(ctx),
@@ -745,12 +745,12 @@ mod tests {
     use super::*;
     use crate::state::Unsaved;
 
-    fn harness() -> Harness<'static, TextureCraftApp> {
-        let session = texturecraft_engine::sample_session(256, 64).unwrap();
+    fn harness() -> Harness<'static, AddTextureApp> {
+        let session = add_texture_engine::sample_session(256, 64).unwrap();
         let mut h = Harness::builder()
             .with_size(vec2(1600.0, 960.0))
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|cc| TextureCraftApp::new(cc, session));
+            .build_eframe(|cc| AddTextureApp::new(cc, session));
 
         // Match English labels independently of the system locale
         h.state_mut().ui.prefs.language = "en".into();
@@ -764,7 +764,7 @@ mod tests {
         let mut harness = harness();
         let project = &mut harness.state_mut().session.doc.project;
         for index in 1..40 {
-            project.texture_sets.push(texturecraft_engine::core::TextureSet::new(format!("Export set {index}"), index, 32));
+            project.texture_sets.push(add_texture_engine::core::TextureSet::new(format!("Export set {index}"), index, 32));
         }
         let last_index = project.texture_sets.len() - 1;
         harness.state_mut().ui.windows.export = true;
@@ -897,7 +897,7 @@ mod tests {
         {
             let app = h.state_mut();
             let layer = app.session.selected_layer().unwrap();
-            texturecraft_engine::execute(&mut app.session, "layer.remove", &json!({"layer": layer.0})).unwrap();
+            add_texture_engine::execute(&mut app.session, "layer.remove", &json!({"layer": layer.0})).unwrap();
             app.ui.dock.focus(crate::docking::Panel::History);
             app.ui.prefs.language = code.into();
         }
@@ -917,7 +917,7 @@ mod log_export_tests {
 
     #[test]
     fn log_text_keeps_distinct_recorded_times_and_levels() {
-        use texturecraft_engine::{LogEntry, LogLevel};
+        use add_texture_engine::{LogEntry, LogLevel};
 
         let entries = [
             LogEntry {

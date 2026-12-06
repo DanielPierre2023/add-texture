@@ -1,6 +1,6 @@
 # Localization
 
-TextureCraft's interface text goes through one lookup, `tr("English text")` in
+ADD Texture's interface text goes through one lookup, `tr("English text")` in
 `crates/ui-egui/src/i18n.rs`: the English string is the key, so English needs no table and a
 missing translation falls back to English. Translations are embedded from the optional shared
 craft-i18n catalogs; see [integration and contribution instructions](internationalization.md).
@@ -29,13 +29,14 @@ generator, filter and brush alpha names (**KEYS** strings, counted by the
 | Arabic | `ar` | KEYS (100%) | yes | Arabic glyphs: craft-fonts (Noto Sans Arabic) or system fonts on desktop; egui shapes the text and orders it right to left (panels keep the left-to-right layout) | yes | full | 0 h |
 | French | `fr` | KEYS (100%) | yes | Latin | no | full | 1 h (review) |
 | Portuguese (Brazil) | `pt-BR` | KEYS (100%) | yes | Latin | no | full | 1 h (review) |
-| Russian | `ru` | KEYS (~99%) | yes | Cyrillic: egui's built-in fonts | yes | full with the craft-i18n `ru/texturecraft.tsv` catalog | 0 h |
+| Russian | `ru` | KEYS (~99%) | yes | Cyrillic: egui's built-in fonts | yes | full with the craft-i18n `ru/add-texture.tsv` catalog | 0 h |
 | Indonesian | `id` | 0 | no | Latin | no | none | 3 h |
 | Japanese | `ja` | KEYS (100%) | yes | CJK glyphs: craft-fonts (BIZ UDPGothic) or system fonts on desktop | no | full | 2 h (review) |
 | German | `de` | KEYS (100%) | yes | Latin | no | full | 1 h (review) |
 | Korean | `ko` | KEYS (100%) | yes | Hangul glyphs: system fonts on desktop (craft-fonts has no Korean face yet) | no | full | 2 h (review) |
 | Vietnamese | `vi` | 0 | no | Latin with diacritics | no | none | 3 h |
 | Italian | `it` | KEYS (100%) | yes | Latin | no | full | 1 h (review) |
+| Romanian | `ro` | KEYS (100%) | yes | Latin with diacritics (ă â î ș ț): egui's built-in fonts | no | full with the craft-i18n `ro/add-texture.tsv` catalog (this fork's addition) | 2 h (review) |
 
 Not translated on purpose: asset library names (materials, smart masks, alphas, environments),
 user content (layer, texture set, project names), file format and technical names (sRGB8, L16F,

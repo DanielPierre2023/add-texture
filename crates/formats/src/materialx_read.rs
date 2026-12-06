@@ -1,10 +1,10 @@
-//! MaterialX material import adapted to TextureCraft's channel model.
+//! MaterialX material import adapted to ADD Texture's channel model.
 //!
 //! XML parsing, nodegraph traversal and shader input resolution live in `craft-materialx`.
-//! This module maps those format-level values to TextureCraft's channels and color handling.
+//! This module maps those format-level values to ADD Texture's channels and color handling.
 
-use texturecraft_core::{Channel, ChannelKind};
-use texturecraft_texel::srgb_to_linear;
+use add_texture_core::{Channel, ChannelKind};
+use add_texture_texel::srgb_to_linear;
 
 use crate::{FormatError, Result, malformed};
 

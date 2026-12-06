@@ -1,11 +1,11 @@
 //! Mask and effect commands (the layer context menu's mask section and "Add <effect>").
 
-use serde_json::{Value, json};
-use texturecraft_core::{
+use add_texture_core::{
     AxisBlend, BakedMap, BlendMode, Channel, ChannelKind, ColorSelection, CompareOp, CompareSource, CurvatureDetail, CurvatureMode, Effect, EffectKind, Filter,
     Generator, GeneratorGrayscale, GeneratorKind, KindControls, LayerId, Levels, LightParameters, Mask, MaskBackground, Procedural, ProceduralKind, Project,
     Sampling, SectionParameters, Source, TextureBlend, WearParameters,
 };
+use serde_json::{Value, json};
 
 use crate::anchored_micro_edit::AnchoredMicroEdit;
 use crate::commands::{CommandSpec, always, bad, blend_param, boolp, channel_param, color_param, f32p, has_layer, layer_param, strp, u64p};

@@ -1,7 +1,7 @@
 //! Debug textures for the mesh-map view.
 
-use texturecraft_compose::BakedMaps;
-use texturecraft_core::{BakedMap, BlockScales};
+use add_texture_compose::BakedMaps;
+use add_texture_core::{BakedMap, BlockScales};
 
 /// RGBA8 of baked map `m` resampled to `size × size` stretched over the map (mid gray where not
 /// baked). Scalar maps are shown as grayscale; ID maps as their colors. Values are display
@@ -42,8 +42,8 @@ pub fn neutral_rgba(m: BakedMap, size: u32) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use add_texture_core::TextureSet;
     use std::sync::Arc;
-    use texturecraft_core::TextureSet;
 
     #[test]
     fn mesh_map_preview_places_bake_detail_in_the_working_tile() {

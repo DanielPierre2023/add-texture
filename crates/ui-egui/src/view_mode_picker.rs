@@ -1,11 +1,11 @@
 //! The view-mode picker of a view's header and of Display Settings: the lit material, one channel, the mesh maps, or any image of the project ("Other...")
 
+use add_texture_engine::ViewMode;
+use add_texture_engine::core::{BakedMap, Channel};
 use egui::{RichText, Ui};
 use serde_json::json;
-use texturecraft_engine::ViewMode;
-use texturecraft_engine::core::{BakedMap, Channel};
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 use crate::i18n::{n_, tr, trf};
 use crate::query_field;
 use crate::shelf_preview::ShelfPreview;
@@ -56,7 +56,7 @@ fn section(ui: &mut Ui, title: &str) {
 }
 
 /// The picker: a combo of the view modes under their section titles. In Bake mode it offers the material and the mesh maps only.
-pub(crate) fn show(app: &mut TextureCraftApp, child: &mut Ui, id_salt: &str, width: f32) {
+pub(crate) fn show(app: &mut AddTextureApp, child: &mut Ui, id_salt: &str, width: f32) {
     let project_open = app.session.project_open;
 
     // Bake mode lights the project mesh with the neutral material unless the painted one is asked for
@@ -117,7 +117,7 @@ pub(crate) fn show(app: &mut TextureCraftApp, child: &mut Ui, id_salt: &str, wid
                         app.run("viewport.view", json!({"mode": channel.id()}));
                     }
                 }
-                if ui.selectable_label(app.session.view == ViewMode::NormalHeightMesh, tr(texturecraft_engine::NORMAL_HEIGHT_MESH_LABEL)).clicked() {
+                if ui.selectable_label(app.session.view == ViewMode::NormalHeightMesh, tr(add_texture_engine::NORMAL_HEIGHT_MESH_LABEL)).clicked() {
                     app.run("viewport.view", json!({"mode": "normalHeightMesh"}));
                 }
 
@@ -139,7 +139,7 @@ pub(crate) fn show(app: &mut TextureCraftApp, child: &mut Ui, id_salt: &str, wid
 }
 
 /// The popup under the combo that picks a project image to show: a query field and the images as tiles
-fn image_picker(app: &mut TextureCraftApp, combo: &egui::Response, popup_id: egui::Id) {
+fn image_picker(app: &mut AddTextureApp, combo: &egui::Response, popup_id: egui::Id) {
     let ctx = combo.ctx.clone();
     let mut open = ctx.data(|data| data.get_temp::<bool>(popup_id)).unwrap_or(false);
     if !open {

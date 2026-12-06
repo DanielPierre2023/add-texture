@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use texturecraft_compose::ImageRes;
-use texturecraft_core::Channel;
+use add_texture_compose::ImageRes;
+use add_texture_core::Channel;
 
 use super::LinkMemoryBudget;
 use crate::{EngineError, Result};
@@ -26,7 +26,7 @@ impl CookedMap {
 
     pub fn decode(channel: Channel, bytes: Vec<u8>, size: [u32; 2], budget: &mut LinkMemoryBudget) -> Result<Self> {
         let texels = u64::from(size[0]) * u64::from(size[1]);
-        if texels > texturecraft_formats::MAX_RESOURCE_TEXELS {
+        if texels > add_texture_formats::MAX_RESOURCE_TEXELS {
             return Err(EngineError::Other(format!("{} map exceeds the project resource limit", channel.id())));
         }
 
@@ -37,7 +37,7 @@ impl CookedMap {
         budget.check_available(decoder_peak_bytes)?;
 
         let decoder_bytes = budget.remaining().saturating_sub(encoded_bytes).saturating_sub(Self::decoded_bytes(texels));
-        let image = texturecraft_formats::decode_cooked_image(&bytes, size, decoder_bytes)
+        let image = add_texture_formats::decode_cooked_image(&bytes, size, decoder_bytes)
             .map_err(|error| EngineError::Other(format!("{} map: {error}", channel.id())))?;
         if [image.width, image.height] != size {
             return Err(EngineError::Other(format!("{} map dimensions disagree with the export report", channel.id())));
@@ -54,7 +54,7 @@ mod tests {
 
     #[test]
     fn each_retained_map_reduces_the_next_decoders_budget() {
-        let bytes = texturecraft_formats::gray16_png(4, 4, [0.5; 16].into_iter()).unwrap();
+        let bytes = add_texture_formats::gray16_png(4, 4, [0.5; 16].into_iter()).unwrap();
         let copy = bytes.clone();
         let size = [4, 4];
         let first_bytes = copy.capacity() as u64 + CookedMap::decoded_bytes(16);

@@ -1,12 +1,12 @@
 //! A dragged asset or layer shows at the pointer with a badge saying whether the place under it takes it
 
+use add_texture_engine::geom::glam::Vec2;
+use add_texture_engine::materials::MATERIALS;
+use add_texture_ui_egui::AddTextureApp;
+use add_texture_ui_egui::shelf_drag_ghost::{ShelfDragVerdict, shown};
 use egui::{Event, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::materials::MATERIALS;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::shelf_drag_ghost::{ShelfDragVerdict, shown};
 
 /// Distance between the view points searched for a set or the background
 const SEARCH_STEP: f32 = 8.0;
@@ -15,18 +15,18 @@ const SEARCH_STEP: f32 = 8.0;
 const DRAG_START: f32 = 12.0;
 
 /// The sample project at 1600 x 960, the shelf on Materials
-fn sample_app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn sample_app() -> Harness<'static, AddTextureApp> {
+    let session = add_texture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.run_steps(4);
     harness
 }
 
 /// The first point of the 3D view showing texture set `set`, or the background when `None`
-fn point_over(harness: &Harness<'_, TextureCraftApp>, set: Option<usize>) -> Pos2 {
+fn point_over(harness: &Harness<'_, AddTextureApp>, set: Option<usize>) -> Pos2 {
     let app = harness.state();
     let rect = app.viewport_rect;
     let steps = |length: f32| (1..(length / SEARCH_STEP) as usize).map(|step| step as f32 * SEARCH_STEP);
@@ -69,14 +69,14 @@ fn the_badge_says_whether_the_place_under_the_pointer_takes_the_asset_without_co
 
 #[test]
 fn a_layer_dragged_in_the_layer_stack_gets_the_same_ghost_and_badge() {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     for name in ["Ghost low", "Ghost high"] {
-        texturecraft_engine::execute(&mut session, "layer.add.paint", &serde_json::json!({ "name": name })).unwrap();
+        add_texture_engine::execute(&mut session, "layer.add.paint", &serde_json::json!({ "name": name })).unwrap();
     }
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1200.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.run_steps(4);
     let background = point_over(&harness, None);
     let (high, low) = (harness.get_by_label("Ghost high").rect().center(), harness.get_by_label("Ghost low").rect().center());

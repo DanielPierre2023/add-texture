@@ -12,18 +12,18 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Weak};
 use std::sync::{Mutex, PoisonError};
 
+use add_texture_engine::compose::ImageRes;
+use add_texture_engine::geom::{Bvh, Mesh, OrbitCamera};
+use add_texture_render::displace::trace_geometry;
+use add_texture_render::gpu_trace::GpuTracer;
+use add_texture_render::ibl::EnvImage;
+use add_texture_render::readback::Readback;
+use add_texture_render::trace::{TraceDisplay, TraceScene, TraceSet, TraceSettings, Tracer};
+use add_texture_render::{Renderer, wgpu};
 use eframe::egui_wgpu::{self, CallbackResources, CallbackTrait, ScreenDescriptor};
 use egui::{Color32, ColorImage, Rect, RichText, TextureHandle, TextureOptions, Ui, vec2};
-use texturecraft_engine::compose::ImageRes;
-use texturecraft_engine::geom::{Bvh, Mesh, OrbitCamera};
-use texturecraft_render::displace::trace_geometry;
-use texturecraft_render::gpu_trace::GpuTracer;
-use texturecraft_render::ibl::EnvImage;
-use texturecraft_render::readback::Readback;
-use texturecraft_render::trace::{TraceDisplay, TraceScene, TraceSet, TraceSettings, Tracer};
-use texturecraft_render::{Renderer, wgpu};
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 use crate::i18n::{n_, tr, trf};
 use crate::theme::Tokens;
 
@@ -181,7 +181,7 @@ const LOADING_MAX_SPP: u32 = 8;
 
 /// Whether textures are still loading: tiles wait to be composited, or composited ones to be
 /// uploaded (the GPU render copies the uploaded display textures).
-fn textures_loading(session: &texturecraft_engine::Session) -> bool {
+fn textures_loading(session: &add_texture_engine::Session) -> bool {
     session.pending_tiles() > 0 || session.caches.iter().any(|cache| !cache.upload.is_empty())
 }
 
@@ -259,7 +259,7 @@ fn render_size(rect: Rect) -> (u32, u32) {
 }
 
 /// Build a scene while retaining unchanged geometry and the decoded environment.
-fn trace_scene(app: &TextureCraftApp) -> TraceScene {
+fn trace_scene(app: &AddTextureApp) -> TraceScene {
     let session = &app.session;
     let display = &session.doc.project.display;
     let sets: Vec<TraceSet> = session
@@ -304,15 +304,15 @@ fn trace_scene(app: &TextureCraftApp) -> TraceScene {
     TraceScene::for_display_env(mesh, bvh, sets, display, env)
 }
 
-fn settings(app: &TextureCraftApp) -> TraceSettings {
+fn settings(app: &AddTextureApp) -> TraceSettings {
     TraceSettings { bounces: app.ui.render.bounces }
 }
 
-fn display(app: &TextureCraftApp) -> TraceDisplay {
+fn display(app: &AddTextureApp) -> TraceDisplay {
     TraceDisplay { denoise: app.ui.render.denoise, background: app.ui.prefs.background, ..TraceDisplay::from_display(&app.session.doc.project.display) }
 }
 
-fn work(app: &TextureCraftApp, size: (u32, u32)) -> Work {
+fn work(app: &AddTextureApp, size: (u32, u32)) -> Work {
     Work {
         scene: trace_scene(app),
         camera: app.session.camera,
@@ -325,7 +325,7 @@ fn work(app: &TextureCraftApp, size: (u32, u32)) -> Work {
 
 /// What the traced scene depends on. `composites`: the texture-set composites too (their
 /// revisions bump with every composited chunk, so while textures load this changes every frame).
-fn scene_key(session: &texturecraft_engine::Session, composites: bool) -> String {
+fn scene_key(session: &add_texture_engine::Session, composites: bool) -> String {
     let revisions: Vec<u64> = if composites { session.caches.iter().map(|cache| cache.revision).collect() } else { Vec::new() };
     let sets: Vec<_> = session.doc.project.texture_sets.iter().map(|set| (set.material, set.atlas_height_strength())).collect();
 
@@ -338,16 +338,16 @@ fn scene_key(session: &texturecraft_engine::Session, composites: bool) -> String
 /// when their content changes (throttled while textures load, see [`take_in_textures`]), so the
 /// composites only count when they displace the geometry. Restarting on every composited chunk
 /// would rebuild the scene and reset the render every frame of a load.
-fn gpu_scene_key(session: &texturecraft_engine::Session) -> String {
+fn gpu_scene_key(session: &add_texture_engine::Session) -> String {
     scene_key(session, session.doc.project.display.displacement)
 }
 
 /// What the render of scene `scene_key` depends on; a change restarts it.
-fn key(app: &TextureCraftApp, scene_key: &str, size: (u32, u32)) -> String {
+fn key(app: &AddTextureApp, scene_key: &str, size: (u32, u32)) -> String {
     format!("{scene_key}|{:?}|{size:?}|{:?}|{:?}", app.session.camera, app.ui.render, app.ui.prefs.background)
 }
 
-fn start(app: &TextureCraftApp, ctx: &egui::Context, key: String, size: (u32, u32)) -> Job {
+fn start(app: &AddTextureApp, ctx: &egui::Context, key: String, size: (u32, u32)) -> Job {
     let latest = Arc::new(Mutex::new(None));
     let started = ctx.input(|i| i.time);
     #[cfg(not(target_arch = "wasm32"))]
@@ -355,7 +355,7 @@ fn start(app: &TextureCraftApp, ctx: &egui::Context, key: String, size: (u32, u3
         let cancel = Arc::new(AtomicBool::new(false));
         let mut w = work(app, size);
         let (out, stop, ctx) = (latest.clone(), cancel.clone(), ctx.clone());
-        let spawned = std::thread::Builder::new().name("texturecraft-render".into()).spawn(move || {
+        let spawned = std::thread::Builder::new().name("add-texture-render".into()).spawn(move || {
             while !stop.load(Ordering::Acquire) {
                 let Some(frame) = w.step() else { break };
                 if stop.load(Ordering::Acquire) {
@@ -378,7 +378,7 @@ fn start(app: &TextureCraftApp, ctx: &egui::Context, key: String, size: (u32, u3
 }
 
 /// Draw Rendering mode over the 3D view in `rect` (navigation is handled by the 3D view).
-pub fn show(app: &mut TextureCraftApp, ui: &mut Ui, rect: Rect) {
+pub fn show(app: &mut AddTextureApp, ui: &mut Ui, rect: Rect) {
     let on_gpu = !app.ui.render.cpu && show_gpu(app, ui, rect);
     if !on_gpu {
         drop_gpu(app);
@@ -388,7 +388,7 @@ pub fn show(app: &mut TextureCraftApp, ui: &mut Ui, rect: Rect) {
 }
 
 /// Advance the CPU render and keep the last completed image visible during restarts.
-fn show_cpu(app: &mut TextureCraftApp, ui: &mut Ui, rect: Rect) {
+fn show_cpu(app: &mut AddTextureApp, ui: &mut Ui, rect: Rect) {
     let ctx = ui.ctx().clone();
     let size = render_size(rect);
 
@@ -450,7 +450,7 @@ fn paint(ui: &Ui, rect: Rect, texture: Option<egui::TextureId>) {
 }
 
 /// Trace on the GPU; false when it can't (no compute shaders, or it failed on this scene).
-fn show_gpu(app: &mut TextureCraftApp, ui: &Ui, rect: Rect) -> bool {
+fn show_gpu(app: &mut AddTextureApp, ui: &Ui, rect: Rect) -> bool {
     let Some(render_state) = app.render_state.clone() else { return false };
     let scene_key = gpu_scene_key(&app.session);
     if !GpuTracer::supported(&render_state.device) || app.render.gpu_error.as_ref().is_some_and(|(k, _)| *k == scene_key) {
@@ -615,7 +615,7 @@ fn show_gpu(app: &mut TextureCraftApp, ui: &Ui, rect: Rect) -> bool {
 
 /// Advance "Save render..." on the GPU: map the copy once its frame was submitted, then save.
 /// True while it is pending.
-fn poll_read(app: &mut TextureCraftApp, device: &wgpu::Device, g: &GpuView) -> bool {
+fn poll_read(app: &mut AddTextureApp, device: &wgpu::Device, g: &GpuView) -> bool {
     let mut read = g.read.lock().unwrap_or_else(PoisonError::into_inner);
     let pixels = match std::mem::take(&mut *read) {
         Read::Copied(r) => {
@@ -750,7 +750,7 @@ impl CallbackTrait for TraceCallback {
 }
 
 /// Free the GPU render (its texture and the tracer's scene memory; the pipelines stay).
-fn drop_gpu(app: &mut TextureCraftApp) {
+fn drop_gpu(app: &mut AddTextureApp) {
     let Some(view) = app.render.gpu.take() else { return };
     if let Some(render_state) = &app.render_state {
         let mut renderer = render_state.renderer.write();
@@ -771,7 +771,7 @@ fn drop_gpu(app: &mut TextureCraftApp) {
 }
 
 /// The render status and settings card in the top-left corner.
-fn overlay(app: &mut TextureCraftApp, ui: &mut Ui, rect: Rect, on_gpu: bool) {
+fn overlay(app: &mut AddTextureApp, ui: &mut Ui, rect: Rect, on_gpu: bool) {
     let tk = Tokens::get(ui.ctx());
     let card = Rect::from_min_size(rect.min + vec2(12.0, 12.0), vec2(250.0, 200.0));
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(card).layout(egui::Layout::top_down(egui::Align::Min)));
@@ -822,13 +822,13 @@ fn overlay(app: &mut TextureCraftApp, ui: &mut Ui, rect: Rect, on_gpu: bool) {
 }
 
 /// Save the shown render as PNG.
-fn save(app: &mut TextureCraftApp) {
+fn save(app: &mut AddTextureApp) {
     let Some((w, h, rgba)) = app.render.shown.clone() else { return };
     let Some(png) = crate::control::encode_png(w, h, rgba).map(|(_, _, png)| png) else {
         app.toast(tr("Couldn't encode the render"), true);
         return;
     };
-    let name = format!("{}_render.png", texturecraft_engine::formats::export::sanitize_file_stem(&app.session.doc.project.name));
+    let name = format!("{}_render.png", add_texture_engine::formats::export::sanitize_file_stem(&app.session.doc.project.name));
     #[cfg(not(target_arch = "wasm32"))]
     {
         use crate::file_dialogs::{Bound, FileDialog};
@@ -855,7 +855,7 @@ impl RenderView {
 
 /// Window > Views > Renderer Settings: what the path tracer is doing. It sets its samples per
 /// frame by itself and uses the camera and environment from Display Settings.
-pub(crate) fn settings_body(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn settings_body(app: &mut AddTextureApp, ui: &mut Ui) {
     let tokens = Tokens::get(ui.ctx());
     let tracer = if app.render.gpu.is_some() { tr("GPU") } else { tr("CPU") };
     ui.horizontal(|ui| {
@@ -874,7 +874,7 @@ pub(crate) fn settings_body(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// Stop rendering (leaving Rendering mode frees the worker, the GPU memory and the image).
-pub fn stop(app: &mut TextureCraftApp) {
+pub fn stop(app: &mut AddTextureApp) {
     drop_gpu(app);
     app.render = RenderView::default();
 }

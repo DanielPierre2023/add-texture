@@ -4,8 +4,8 @@
 
 use std::io::{Read, Write};
 
-use texturecraft_geom::MAX_TRIANGLES;
-use texturecraft_geom::glam::Vec2;
+use add_texture_geom::MAX_TRIANGLES;
+use add_texture_geom::glam::Vec2;
 
 use super::KIND;
 use crate::{Result, malformed};

@@ -1,18 +1,34 @@
-TextureCraft
-Copyright (c) 2026 ArtCraft Team and the TextureCraft contributors.
+ADD Texture
+Copyright (c) 2026 ADD Individual Solutions Ltd (modifications).
+
+ADD Texture is a modified version of TextureCraft (https://github.com/storytold/texturecraft).
+TextureCraft: Copyright (c) 2026 ArtCraft Team and the TextureCraft contributors.
+Changes by ADD Individual Solutions Ltd: renamed the product and its programs, folders and
+identifiers to ADD Texture (the .tcraft project format and its MIME type are unchanged, so
+projects move between both apps); named the companion material editor ADD Material and made the
+link look for it first, then for MaterialCraft; replaced the app icon with the ADD brand mark;
+removed the ArtCraft brand assets and community links; added the Romanian interface; pointed the
+self-update at ADD's repository; replaced the build workflows.
+ADD Texture is not made or endorsed by the ArtCraft Team.
+
 Licensed under the MIT License or the Apache License, Version 2.0, at your option
 (LICENSE-MIT, LICENSE-APACHE).
 
-The ArtCraft name, wordmark and logos in docs/brand/ are trademarks of the ArtCraft Team. They are
-not open source and are not covered by the license above; their terms are in
-docs/brand/LICENSE-brand.txt.
+The ADD app icon (assets/app-icon/add-texture.svg and its renders) draws its letters from Fraunces
+ExtraBold, Copyright 2020 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces),
+SIL Open Font License 1.1, as outlines; no font file is bundled.
+
+Trademarks
+
+The ADD name and mark are ADD Individual Solutions Ltd's. The ArtCraft name, wordmark and logos
+are trademarks of the ArtCraft Team; ADD Texture does not use them.
 
 Third-party material
 
 This product bundles third-party material under its own licenses, listed below. The per-file
 list (author, source, license) is in ATTRIBUTION.md.
 
-PhotoCraft Linux pen and display probing code, adapted in apps/texturecraft/src/xwayland_pen.rs
+PhotoCraft Linux pen and display probing code, adapted in apps/add-texture/src/xwayland_pen.rs
 from storytold/photocraft at 830316b775f1f6734498ac6e39fd1298955ff93f.
 Copyright (c) 2026 ArtCraft Team and the PhotoCraft contributors.
 Licensed under the MIT License or the Apache License, Version 2.0, at your option

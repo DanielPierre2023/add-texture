@@ -4,7 +4,7 @@
 use egui::{Color32, Response, RichText, Ui, vec2};
 use egui_phosphor::regular as ic;
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::file_dialogs::{Bound, FileDialog};
 use crate::i18n::{LANGUAGES, SYSTEM_LANGUAGE, n_, tr, trf};
@@ -46,7 +46,7 @@ const PAGE_BUTTON: egui::Vec2 = vec2(84.0, 80.0);
 const PAGE_ICON_SIZE: f32 = 44.0;
 
 /// The Settings window, while `windows.settings` is set.
-pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut AddTextureApp, ctx: &egui::Context) {
     if !app.ui.windows.settings {
         app.ui.windows.settings_draft = None;
         crate::keymap::stop_settings_capture(ctx);
@@ -168,7 +168,7 @@ pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
 }
 
 /// OK: the working copy becomes the settings in use.
-fn apply(app: &mut TextureCraftApp, draft: SettingsDraft) {
+fn apply(app: &mut AddTextureApp, draft: SettingsDraft) {
     let libraries_changed = draft.prefs.libraries != app.ui.prefs.libraries;
     let previous_autosave_minutes = app.ui.prefs.autosave_minutes;
 
@@ -194,7 +194,7 @@ fn apply(app: &mut TextureCraftApp, draft: SettingsDraft) {
 
 /// The folder dialog of the data folder or of the Libraries page's Path, answered into the working copy.
 #[cfg(not(target_arch = "wasm32"))]
-fn ask_folder(app: &mut TextureCraftApp, pick: SettingsFolder) {
+fn ask_folder(app: &mut AddTextureApp, pick: SettingsFolder) {
     let Some(draft) = &app.ui.windows.settings_draft else { return };
 
     let bound = Bound::Settings(draft.id);
@@ -436,7 +436,7 @@ fn general(
     text_check(ui, n_("Enable live preview baking process"), &mut prefs.live_preview_baking);
 
     #[cfg(not(target_arch = "wasm32"))]
-    let gpu_bake_supported = texturecraft_render::gpu_bake::raytracing_available();
+    let gpu_bake_supported = add_texture_render::gpu_bake::raytracing_available();
     #[cfg(target_arch = "wasm32")]
     let gpu_bake_supported = false;
     let (gpu_raytracing_enabled, mut gpu_raytracing_ticked) = gpu_raytracing_check(gpu_bake_supported, prefs.gpu_raytracing);
@@ -513,7 +513,7 @@ fn general(
         if crate::has_data_root() {
             ui.label(RichText::new(crate::data_dir().display().to_string()).small().color(tk.text_dim))
                 .labelled_by(label)
-                .on_hover_text(tr("TextureCraft Nightly keeps its data in its own profile."));
+                .on_hover_text(tr("ADD Texture Nightly keeps its data in its own profile."));
             return;
         }
 
@@ -551,7 +551,7 @@ fn general(
             ui.add(egui::Slider::new(&mut prefs.save_ram_percent, 0..=100).step_by(1.0).suffix(" %"))
                 .labelled_by(label)
                 .on_hover_text(tr("0 % uses at least 1 %"));
-            let budget_bytes = texturecraft_engine::formats::save_ram_budget(available_ram_bytes, prefs.save_ram_percent);
+            let budget_bytes = add_texture_engine::formats::save_ram_budget(available_ram_bytes, prefs.save_ram_percent);
             ui.label(format!("≈ {:.2} GiB", budget_bytes as f64 / (1_u64 << 30) as f64));
         });
     }
@@ -576,7 +576,7 @@ fn general(
 }
 
 /// The built-in library locations as (name, path): the user's assets in the data folder, the
-/// assets built into TextureCraft, and the font folders text alphas read.
+/// assets built into ADD Texture, and the font folders text alphas read.
 pub fn built_in_locations() -> Vec<(String, String)> {
     let mut out = Vec::new();
     #[cfg(not(target_arch = "wasm32"))]
@@ -584,7 +584,7 @@ pub fn built_in_locations() -> Vec<(String, String)> {
     out.push(("starter_assets".to_owned(), tr("(built in)").to_owned()));
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let (system, user) = texturecraft_engine::formats::fonts::font_folders();
+        let (system, user) = add_texture_engine::formats::fonts::font_folders();
         let joined = |dirs: Vec<std::path::PathBuf>| dirs.iter().map(|dir| dir.display().to_string()).collect::<Vec<_>>().join("; ");
         out.push(("system_fonts".to_owned(), joined(system)));
         out.push(("user_fonts".to_owned(), joined(user)));
@@ -715,7 +715,7 @@ fn settings_resources(ctx: &egui::Context) -> (u32, u64) {
         return (cores, available_ram_bytes);
     }
 
-    let (cores, available_ram_bytes) = texturecraft_engine::formats::available_save_resources();
+    let (cores, available_ram_bytes) = add_texture_engine::formats::available_save_resources();
     let cores = u32::try_from(cores).unwrap_or(u32::MAX);
     ctx.data_mut(|data| data.insert_temp(id, (now, cores, available_ram_bytes)));
     (cores, available_ram_bytes)
@@ -728,8 +728,8 @@ mod tests {
     #[test]
     fn feedback_control_preferences_survive_confirming_an_open_draft() {
         let context = egui::Context::default();
-        let session = texturecraft_engine::Session::closed().unwrap();
-        let mut app = TextureCraftApp::new(&eframe::CreationContext::_new_kittest(context.clone()), session);
+        let session = add_texture_engine::Session::closed().unwrap();
+        let mut app = AddTextureApp::new(&eframe::CreationContext::_new_kittest(context.clone()), session);
         let mut draft = SettingsDraft::of(&app);
         draft.keymap.insert("file.save".into(), "Ctrl+Alt+S".into());
         draft.library_name = "Studio".into();
@@ -756,8 +756,8 @@ mod tests {
     #[test]
     fn feedback_control_refreshes_changed_preferences_in_an_open_draft() {
         let context = egui::Context::default();
-        let session = texturecraft_engine::Session::closed().unwrap();
-        let mut app = TextureCraftApp::new(&eframe::CreationContext::_new_kittest(context.clone()), session);
+        let session = add_texture_engine::Session::closed().unwrap();
+        let mut app = AddTextureApp::new(&eframe::CreationContext::_new_kittest(context.clone()), session);
         app.ui.prefs.language = "fr".into();
         let mut draft = SettingsDraft::of(&app);
         draft.prefs.autosave_minutes = 30;
@@ -783,8 +783,8 @@ mod tests {
     #[test]
     fn feedback_changing_the_autosave_interval_reschedules_the_deadline() {
         let context = egui::Context::default();
-        let session = texturecraft_engine::sample_session(128, 32).unwrap();
-        let mut app = TextureCraftApp::new(&eframe::CreationContext::_new_kittest(context), session);
+        let session = add_texture_engine::sample_session(128, 32).unwrap();
+        let mut app = AddTextureApp::new(&eframe::CreationContext::_new_kittest(context), session);
         app.session.modified = true;
         app.ui.prefs.autosave_minutes = 120;
         app.last_time = 10.0;
@@ -813,9 +813,9 @@ mod tests {
 
     #[test]
     fn a_folder_answer_cannot_edit_a_reopened_settings_window() {
-        let session = texturecraft_engine::Session::closed().unwrap();
+        let session = add_texture_engine::Session::closed().unwrap();
         let context = egui::Context::default();
-        let mut app = TextureCraftApp::new(&eframe::CreationContext::_new_kittest(context), session);
+        let mut app = AddTextureApp::new(&eframe::CreationContext::_new_kittest(context), session);
         let folder = std::path::PathBuf::from("chosen-folder");
         app.file_dialogs.set_override(Some(Box::new(move |_| crate::file_dialogs::Answer::Paths(vec![folder.clone()]))));
         app.ui.windows.settings = true;

@@ -5,9 +5,9 @@
 use std::borrow::Cow;
 use std::collections::HashSet;
 
+use add_texture_formats::export::{MAX_PRESET_NAME, sanitize_file_stem};
+use add_texture_formats::{ExportPreset, NEW_BUILTIN_PRESET_NAMES, builtin_preset, builtin_preset_catalog, preset_from_json};
 use serde_json::{Value, json};
-use texturecraft_formats::export::{MAX_PRESET_NAME, sanitize_file_stem};
-use texturecraft_formats::{ExportPreset, NEW_BUILTIN_PRESET_NAMES, builtin_preset, builtin_preset_catalog, preset_from_json};
 
 use crate::commands::{CommandSpec, always, bad, strp};
 use crate::{Result, Session, cmd};
@@ -119,9 +119,9 @@ impl UserPresets {
     #[cfg(not(target_arch = "wasm32"))]
     fn write(&self, preset: &ExportPreset, replaced: Option<&str>) -> std::result::Result<(), String> {
         let (Some(dir), Some(path)) = (&self.dir, self.file(&preset.name)) else { return Ok(()) };
-        let json = texturecraft_formats::preset_to_json(preset).map_err(|e| e.to_string())?;
+        let json = add_texture_formats::preset_to_json(preset).map_err(|e| e.to_string())?;
         std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
-        texturecraft_formats::write_atomic(&path, json.as_bytes()).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
+        add_texture_formats::write_atomic(&path, json.as_bytes()).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
         if let Some(old) = replaced.filter(|old| file_key(old) != file_key(&preset.name)) {
             self.delete(old);
         }
@@ -176,7 +176,7 @@ impl Session {
         files.sort();
         let mut lib = UserPresets { list: Vec::new(), dir: Some(dir) };
         for path in files.into_iter().take(MAX_USER_PRESETS) {
-            if let Err(error) = texturecraft_formats::load_preset(&path).map_err(|error| error.to_string()).and_then(|preset| lib.restore(preset)) {
+            if let Err(error) = add_texture_formats::load_preset(&path).map_err(|error| error.to_string()).and_then(|preset| lib.restore(preset)) {
                 warnings.push(format!("{}: {error}", path.display()));
             }
         }
@@ -276,7 +276,7 @@ fn remove(s: &mut Session, p: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_geom::primitives;
+    use add_texture_geom::primitives;
 
     fn session() -> Session {
         Session::new_project("t", primitives::material_ball(), "builtin:material_ball", None, 128).unwrap()
@@ -429,7 +429,7 @@ mod tests {
         let res = s.doc.project.texture_sets[0].resolution;
         let (x, y) = (i % res, i / res);
         let comp = &s.caches[0].composite;
-        let (rough, metal) = (comp.value(texturecraft_core::Channel::Roughness, x, y)[0], comp.value(texturecraft_core::Channel::Metallic, x, y)[0]);
+        let (rough, metal) = (comp.value(add_texture_core::Channel::Roughness, x, y)[0], comp.value(add_texture_core::Channel::Metallic, x, y)[0]);
         assert!((rough - 0.3).abs() < 0.01);
         let set = s.doc.project.texture_sets[0].name.clone();
         let dir = std::env::temp_dir().join(format!("tc_user_preset_export_{}", std::process::id()));

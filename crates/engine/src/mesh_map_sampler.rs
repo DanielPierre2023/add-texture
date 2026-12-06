@@ -3,9 +3,9 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use add_texture_compose::ImageRes;
+use add_texture_core::{BakedMap, NormalFormat, TileGrid, udim_at};
 use rayon::prelude::*;
-use texturecraft_compose::ImageRes;
-use texturecraft_core::{BakedMap, NormalFormat, TileGrid, udim_at};
 
 use crate::commands::bad;
 use crate::{Result, Session};

@@ -9,7 +9,7 @@ folder's `main.rs` so Cargo runs it.
 Run a feature module with a test-name filter, for example:
 
 ```sh
-cargo test -p texturecraft-engine --test it bake::
+cargo test -p add-texture-engine --test it bake::
 ```
 
 For faster optimized local verification, run the same workspace tests and doctests

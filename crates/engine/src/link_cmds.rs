@@ -1,16 +1,16 @@
-//! MaterialCraft materials as fill layers. A `.mcmat` portable material becomes a fill whose
+//! ADD Material materials as fill layers. A `.mcmat` portable material becomes a fill whose
 //! channel sources are its cooked maps (image resources) and whose [`MaterialLink`] keeps the
-//! graph's exposed parameters. Changing one re-cooks the maps through `materialcraft-cli` at the
+//! graph's exposed parameters. Changing one re-cooks the maps through `add-material-cli` at the
 //! layer's picked resolution (default: the texture set's), with the set's baked mesh maps feeding graph inputs of the same name;
 //! both apps use the shared craft-mcmat container and the public CLI
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use add_texture_core::{Channel, CookResolution, Fill, Layer, LayerId, LayerKind, LinkParam, MaterialLink, Source};
+use add_texture_formats::RamReservation as CookReservation;
+use add_texture_formats::mcmat::{MCRAFT_EXT, is_mcmat, is_mcraft, validate_mcmat_version};
 use serde_json::{Map, Value, json};
-use texturecraft_core::{Channel, CookResolution, Fill, Layer, LayerId, LayerKind, LinkParam, MaterialLink, Source};
-use texturecraft_formats::RamReservation as CookReservation;
-use texturecraft_formats::mcmat::{MCRAFT_EXT, is_mcmat, is_mcraft, validate_mcmat_version};
 
 use crate::commands::{CommandSpec, bad, boolp, channel_param, has_layer, layer_param, strp};
 use crate::materials::Place;
@@ -35,7 +35,7 @@ pub use link_memory_budget::LinkMemoryBudget;
 pub use material_interface::MaterialInterface;
 
 /// The undo label of parameter edits and re-cooks (a re-cook merges into the edit before it).
-const EDIT: &str = "Edit MaterialCraft material";
+const EDIT: &str = "Edit ADD Material material";
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
@@ -44,7 +44,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Set material parameter",
             [],
             None,
-            "{layer?, id, value (number, [..], bool, \"#rrggbb\" or {t, v}), cook?: true} — sets an exposed input of a MaterialCraft material layer and re-cooks its maps (cook: false only stores the value)",
+            "{layer?, id, value (number, [..], bool, \"#rrggbb\" or {t, v}), cook?: true} — sets an exposed input of an ADD Material material layer and re-cooks its maps (cook: false only stores the value)",
             has_layer,
             set
         ),
@@ -53,16 +53,16 @@ pub fn specs() -> Vec<CommandSpec> {
             "Apply material preset",
             [],
             None,
-            "{layer?, name, cook?: true} — applies a preset of a MaterialCraft material layer",
+            "{layer?, name, cook?: true} — applies a preset of an ADD Material material layer",
             has_layer,
             preset
         ),
         cmd!(
             "material.link.cook",
-            "Re-cook MaterialCraft material",
+            "Re-cook ADD Material material",
             [],
             None,
-            "{layer?} — re-cooks a MaterialCraft material layer at its picked resolution (default: the texture set's) with the set's baked mesh maps",
+            "{layer?} — re-cooks an ADD Material material layer at its picked resolution (default: the texture set's) with the set's baked mesh maps",
             has_layer,
             |s, p| {
                 let id = layer_param(s, "material.link.cook", p)?;
@@ -74,7 +74,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Map material channel",
             [],
             None,
-            "{layer?, channel, output} — makes a channel of a MaterialCraft material layer read another output of the material (an output id such as \"roughness\")",
+            "{layer?, channel, output} — makes a channel of an ADD Material material layer read another output of the material (an output id such as \"roughness\")",
             has_layer,
             map
         ),
@@ -83,16 +83,16 @@ pub fn specs() -> Vec<CommandSpec> {
             "Set material resolution",
             [],
             None,
-            "{layer?, relative: -3..3 | fixed: 128..8192 (power of two), cook?: true} — the size a MaterialCraft material layer cooks at: the texture set's resolution times 2^relative (0 = the texture set's), or fixed pixels across",
+            "{layer?, relative: -3..3 | fixed: 128..8192 (power of two), cook?: true} — the size an ADD Material material layer cooks at: the texture set's resolution times 2^relative (0 = the texture set's), or fixed pixels across",
             has_layer,
             resolution
         ),
         cmd!(
             "material.link.saveSource",
-            "Save MaterialCraft package",
+            "Save ADD Material package",
             [],
             None,
-            "{layer?, path} — writes the MaterialCraft source (.mcmat, .mcraft or .sbs) behind a material layer",
+            "{layer?, path} — writes the ADD Material source (.mcmat, .mcraft or .sbs) behind a material layer",
             has_layer,
             save_source
         ),
@@ -103,11 +103,11 @@ pub fn specs() -> Vec<CommandSpec> {
 fn link_of<'a>(session: &'a Session, cmd: &str, id: LayerId) -> Result<&'a MaterialLink> {
     match &session.doc.project.layer(id)?.kind {
         LayerKind::Fill(Fill { link: Some(link), .. }) => Ok(link.as_ref()),
-        _ => Err(bad(cmd, format!("layer {} is not a MaterialCraft material", id.0))),
+        _ => Err(bad(cmd, format!("layer {} is not an ADD Material material", id.0))),
     }
 }
 
-/// Value types other apps may set (MaterialCraft's portable inputs), with their component count.
+/// Value types other apps may set (ADD Material's portable inputs), with their component count.
 fn components(parameter_type: &str) -> Option<usize> {
     Some(match parameter_type {
         "float" | "int" | "enum" | "bool" => 1,
@@ -304,7 +304,7 @@ fn save_source(s: &mut Session, p: &Value) -> Result<Value> {
     let ext = source_extension(&link.package);
     let path = if path.to_ascii_lowercase().ends_with(&format!(".{ext}")) { path.to_string() } else { format!("{path}.{ext}") };
     let bytes = s.link_package(id)?;
-    texturecraft_formats::write_atomic(std::path::Path::new(&path), &bytes).map_err(|e| bad(CMD, e.to_string()))?;
+    add_texture_formats::write_atomic(std::path::Path::new(&path), &bytes).map_err(|e| bad(CMD, e.to_string()))?;
     Ok(json!({"path": path}))
 }
 
@@ -313,18 +313,54 @@ fn save_source(_: &mut Session, _: &Value) -> Result<Value> {
     Err(EngineError::Other("file paths are not available in the browser".into()))
 }
 
-/// A MaterialCraft executable: `$<env>`, else next to this program, else `name` on `PATH`.
+/// One of ADD Material's programs: the names it may be installed under and the environment
+/// variables that point at it, the ADD spelling first and the one MaterialCraft installs second.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn materialcraft_tool(name: &str, env: &str) -> std::path::PathBuf {
-    if let Some(p) = std::env::var_os(env).filter(|p| !p.is_empty()) {
+pub struct MaterialTool {
+    names: [&'static str; 2],
+    envs: [&'static str; 2],
+}
+
+/// The ADD Material app (the material editor a linked material opens in)
+#[cfg(not(target_arch = "wasm32"))]
+pub const MATERIAL_APP: MaterialTool = MaterialTool { names: ["add-material", "materialcraft"], envs: ["ADD_MATERIAL", "MATERIALCRAFT"] };
+
+/// ADD Material's command-line program (it cooks a linked material's maps)
+#[cfg(not(target_arch = "wasm32"))]
+pub const MATERIAL_CLI: MaterialTool = MaterialTool { names: ["add-material-cli", "materialcraft-cli"], envs: ["ADD_MATERIAL_CLI", "MATERIALCRAFT_CLI"] };
+
+/// An ADD Material executable: the first `$<env>` that is set, else the first name found next to
+/// this program, else the first name found on `PATH`, else the ADD name (so a failed start names
+/// the program to install). An installed MaterialCraft therefore keeps working.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn add_material_tool(tool: &MaterialTool) -> std::path::PathBuf {
+    let beside = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.to_path_buf()));
+    locate_material_tool(tool, |name| std::env::var_os(name), beside.as_deref(), std::env::var_os("PATH").as_deref())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn locate_material_tool(
+    tool: &MaterialTool,
+    env: impl Fn(&str) -> Option<std::ffi::OsString>,
+    beside: Option<&std::path::Path>,
+    path: Option<&std::ffi::OsStr>,
+) -> std::path::PathBuf {
+    if let Some(p) = tool.envs.iter().find_map(|name| env(name).filter(|p| !p.is_empty())) {
         return p.into();
     }
 
-    let exe = format!("{name}{}", std::env::consts::EXE_SUFFIX);
-    std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join(&exe))).filter(|p| p.is_file()).unwrap_or_else(|| exe.into())
+    let exes = tool.names.map(|name| format!("{name}{}", std::env::consts::EXE_SUFFIX));
+    if let Some(found) = beside.and_then(|dir| exes.iter().map(|exe| dir.join(exe)).find(|p| p.is_file())) {
+        return found;
+    }
+
+    // A bare name leaves the lookup to the system, as before; `PATH` only decides which name.
+    let on_path = |exe: &String| path.is_some_and(|path| std::env::split_paths(path).any(|dir| dir.join(exe).is_file()));
+    let [add, upstream] = exes;
+    if !on_path(&add) && on_path(&upstream) { upstream.into() } else { add.into() }
 }
 
-/// A command for a MaterialCraft executable that opens no console window.
+/// A command for an ADD Material executable that opens no console window.
 #[cfg(not(target_arch = "wasm32"))]
 fn quiet(program: &std::path::Path) -> std::process::Command {
     #[allow(unused_mut)]
@@ -334,29 +370,29 @@ fn quiet(program: &std::path::Path) -> std::process::Command {
     c
 }
 
-/// Open `package` (a published material or authoring package) in the MaterialCraft app (`$MATERIALCRAFT`, next to this
+/// Open `package` (a published material or authoring package) in the ADD Material app (`$ADD_MATERIAL`, next to this
 /// program, or on `PATH`).
 #[cfg(not(target_arch = "wasm32"))]
-pub fn open_in_materialcraft(package: &std::path::Path) -> Result<()> {
-    let app = materialcraft_tool("materialcraft", "MATERIALCRAFT");
+pub fn open_in_add_material(package: &std::path::Path) -> Result<()> {
+    let app = add_material_tool(&MATERIAL_APP);
     quiet(&app).arg(package).spawn().map(drop).map_err(|e| {
-        EngineError::Other(format!("MaterialCraft ({}) did not start: {e}. Install MaterialCraft next to TextureCraft or set MATERIALCRAFT", app.display()))
+        EngineError::Other(format!("ADD Material ({}) did not start: {e}. Install ADD Material next to ADD Texture or set ADD_MATERIAL", app.display()))
     })
 }
 
 /// Prefix of the folders [`stage_handoff_package`] makes in the temp folder.
 #[cfg(not(target_arch = "wasm32"))]
-const HANDOFF_PREFIX: &str = "texturecraft-open-";
+const HANDOFF_PREFIX: &str = "add-texture-open-";
 
-/// Folders from earlier hand-offs older than this are removed (MaterialCraft may still have a young one open).
+/// Folders from earlier hand-offs older than this are removed (ADD Material may still have a young one open).
 #[cfg(not(target_arch = "wasm32"))]
 const HANDOFF_MAX_AGE: std::time::Duration = std::time::Duration::from_secs(7 * 24 * 3600);
 
 /// Write `package` as `file_name` inside a new folder only this call can have made under the temp folder, and return the
-/// file's path (for [`open_in_materialcraft`]). A fixed `<temp>/<name>` is guessable: on a shared `/tmp` another user
+/// file's path (for [`open_in_add_material`]). A fixed `<temp>/<name>` is guessable: on a shared `/tmp` another user
 /// could plant a file or link there first and the write would go through it. The folder name is random, is created
 /// exclusively (mode `0700` on Unix) and the file is created with `create_new` (mode `0600`), so nothing planted is ever written through.
-/// The folder stays after the call because MaterialCraft needs the file while it is open; folders over a week old go.
+/// The folder stays after the call because ADD Material needs the file while it is open; folders over a week old go.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn stage_handoff_package(file_name: &str, package: &[u8]) -> Result<std::path::PathBuf> {
     stage_handoff_package_in(&std::env::temp_dir(), file_name, package)
@@ -365,7 +401,7 @@ pub fn stage_handoff_package(file_name: &str, package: &[u8]) -> Result<std::pat
 #[cfg(not(target_arch = "wasm32"))]
 fn stage_handoff_package_in(base: &std::path::Path, file_name: &str, package: &[u8]) -> Result<std::path::PathBuf> {
     use std::io::Write;
-    let io = |e: std::io::Error| EngineError::Other(format!("cannot stage the package for MaterialCraft: {e}"));
+    let io = |e: std::io::Error| EngineError::Other(format!("cannot stage the package for ADD Material: {e}"));
     if file_name.is_empty() || std::path::Path::new(file_name).file_name() != Some(std::ffi::OsStr::new(file_name)) {
         return Err(EngineError::Other(format!("`{file_name}` is not a plain file name")));
     }
@@ -421,7 +457,7 @@ pub fn source_extension(name: &str) -> &'static str {
 fn cook_source(
     bytes: Vec<u8>,
     size: u32,
-    #[cfg(not(target_arch = "wasm32"))] baked: Option<texturecraft_compose::BakedMaps>,
+    #[cfg(not(target_arch = "wasm32"))] baked: Option<add_texture_compose::BakedMaps>,
     mut budget: LinkMemoryBudget,
     canceled: Arc<std::sync::atomic::AtomicBool>,
     reservation: CookReservation,
@@ -435,7 +471,7 @@ fn cook_source(
     } else if is_mcraft(&bytes) {
         MCRAFT_EXT
     } else {
-        return Err(EngineError::Other("expected a MaterialCraft material or project archive".into()));
+        return Err(EngineError::Other("expected an ADD Material material or project archive".into()));
     };
 
     let job = LinkJob {
@@ -477,7 +513,7 @@ pub fn is_link_file(path: &std::path::Path) -> bool {
 pub fn cook_link_file(
     path: &std::path::Path,
     size: u32,
-    baked: Option<texturecraft_compose::BakedMaps>,
+    baked: Option<add_texture_compose::BakedMaps>,
     budget: LinkMemoryBudget,
     canceled: Arc<std::sync::atomic::AtomicBool>,
 ) -> Result<(LinkJob, CookedMaterial)> {
@@ -490,7 +526,7 @@ pub fn cook_link_file(
 }
 
 impl Session {
-    /// Add a MaterialCraft material (`.mcmat` bytes, or a `.mcraft` package cooked first) as a
+    /// Add an ADD Material material (`.mcmat` bytes, or a `.mcraft` package cooked first) as a
     /// fill layer at `place` (one undo step). Returns the new layer.
     pub fn add_linked_material_bytes_at(&mut self, bytes: &[u8], place: Place) -> Result<LayerId> {
         check_source_size(bytes.len())?;
@@ -525,12 +561,12 @@ impl Session {
         check_source_size(source.len())?;
         self.link_memory_budget().check(material_bytes(m).saturating_add(source.capacity() as u64))?;
         if m.maps.is_empty() {
-            return Err(EngineError::Other(format!("{} has no maps TextureCraft can paint with", m.interface.name)));
+            return Err(EngineError::Other(format!("{} has no maps ADD Texture can paint with", m.interface.name)));
         }
 
         let label = format!("Add {}", m.interface.name);
         let (id, names) = self.edit(&label, |s| {
-            let stem = texturecraft_formats::sanitize_resource_name(&m.interface.name);
+            let stem = add_texture_formats::sanitize_resource_name(&m.interface.name);
             let ext = match source_ext {
                 "mcmat" | "sbs" | "mcraft" => source_ext,
                 _ => return Err(EngineError::Other("unknown linked source format".into())),
@@ -575,7 +611,7 @@ impl Session {
         #[cfg(target_arch = "wasm32")]
         let cap_bytes = u64::MAX;
         #[cfg(not(target_arch = "wasm32"))]
-        let cap_bytes = texturecraft_formats::configured_ram_budget();
+        let cap_bytes = add_texture_formats::configured_ram_budget();
         let mut budget = LinkMemoryBudget::new(cap_bytes);
         let mut resources = std::collections::HashSet::new();
         let mut mesh_maps = std::collections::HashSet::new();
@@ -657,7 +693,7 @@ impl Session {
                 return Err(EngineError::Other(format!("layer {} is not a fill", id.0)));
             };
 
-            let link = fill.link.as_mut().ok_or_else(|| EngineError::Other(format!("layer {} is not a MaterialCraft material", id.0)))?;
+            let link = fill.link.as_mut().ok_or_else(|| EngineError::Other(format!("layer {} is not an ADD Material material", id.0)))?;
             if let Some(resolution) = resolution_change {
                 link.resolution = resolution;
             }
@@ -668,7 +704,7 @@ impl Session {
                 }
             }
             link.size = material.size;
-            let stem = texturecraft_formats::sanitize_resource_name(&link.name);
+            let stem = add_texture_formats::sanitize_resource_name(&link.name);
             let mut old_names: Vec<String> =
                 fill.sources.values().filter_map(|source| if let Source::Image { name, .. } = source { Some(name.clone()) } else { None }).collect();
             old_names.extend(fill.link_outputs().into_values());
@@ -714,7 +750,7 @@ fn material_bytes(material: &CookedMaterial) -> u64 {
 fn unique(session: &Session, stem: &str, suffix: &str) -> String {
     for number in 1.. {
         let prefix = if number == 1 { String::new() } else { format!("{number}_") };
-        let stem_limit = texturecraft_formats::MAX_RESOURCE_NAME_LEN.saturating_sub(prefix.len() + suffix.len());
+        let stem_limit = add_texture_formats::MAX_RESOURCE_NAME_LEN.saturating_sub(prefix.len() + suffix.len());
         let stem = stem.get(..stem.len().min(stem_limit)).unwrap_or(stem);
         let name = format!("{prefix}{stem}{suffix}");
         if !session.doc.resources.contains_key(&name) {
@@ -759,8 +795,8 @@ fn put_maps(s: &mut Session, stem: &str, maps: &[CookedMap], fill: &mut Fill) ->
 #[cfg(test)]
 mod tests {
     use super::typed;
+    use add_texture_core::layer::LinkParam;
     use serde_json::json;
-    use texturecraft_core::layer::LinkParam;
 
     fn color_param() -> LinkParam {
         let c = json!({"t": "color", "v": [0.0, 0.0, 0.0, 1.0]});
@@ -836,9 +872,9 @@ mod tests {
     #[test]
     fn handoff_sweep_removes_only_old_handoff_folders() {
         let base = scratch("sweep");
-        let old = base.join("texturecraft-open-old");
+        let old = base.join("add-texture-open-old");
         let other = base.join("somebody-elses-folder");
-        let file = base.join("texturecraft-open-file");
+        let file = base.join("add-texture-open-file");
         for dir in [&old, &other] {
             std::fs::create_dir(dir).unwrap();
         }
@@ -846,10 +882,47 @@ mod tests {
         // Zero age limit: everything with the prefix that is a folder counts as old.
         super::sweep_old_handoffs(&base, std::time::Duration::ZERO);
         assert!(!old.exists() && other.exists() && file.exists());
-        let young = base.join("texturecraft-open-young");
+        let young = base.join("add-texture-open-young");
         std::fs::create_dir(&young).unwrap();
         super::sweep_old_handoffs(&base, std::time::Duration::from_secs(3600));
         assert!(young.exists());
         std::fs::remove_dir_all(&base).unwrap();
+    }
+
+    /// The link keeps working with an installed MaterialCraft, and an ADD Material found in the
+    /// same place wins over it.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn the_companion_is_found_under_its_add_name_first_and_its_upstream_name_second() {
+        use super::{MATERIAL_CLI, locate_material_tool};
+        use std::ffi::OsString;
+
+        let exe = |name: &str| format!("{name}{}", std::env::consts::EXE_SUFFIX);
+        let [add, upstream] = [exe("add-material-cli"), exe("materialcraft-cli")];
+        let dir = tempfile::tempdir().unwrap();
+        let (only_upstream, both, empty) = (dir.path().join("upstream"), dir.path().join("both"), dir.path().join("empty"));
+        for (folder, names) in [(&only_upstream, &[&upstream][..]), (&both, &[&add, &upstream][..]), (&empty, &[][..])] {
+            std::fs::create_dir(folder).unwrap();
+            for name in names {
+                std::fs::write(folder.join(name), b"").unwrap();
+            }
+        }
+        let no_env = |_: &str| None::<OsString>;
+        let path = |folder: &std::path::Path| std::env::join_paths([folder]).unwrap();
+
+        // Next to the program
+        assert_eq!(locate_material_tool(&MATERIAL_CLI, no_env, Some(&only_upstream), None), only_upstream.join(&upstream));
+        assert_eq!(locate_material_tool(&MATERIAL_CLI, no_env, Some(&both), None), both.join(&add));
+        // On PATH: a bare name, and the upstream one only when it is the one installed
+        assert_eq!(locate_material_tool(&MATERIAL_CLI, no_env, Some(&empty), Some(&path(&only_upstream))), std::path::PathBuf::from(&upstream));
+        assert_eq!(locate_material_tool(&MATERIAL_CLI, no_env, Some(&empty), Some(&path(&both))), std::path::PathBuf::from(&add));
+        // Nothing installed: the name to install
+        assert_eq!(locate_material_tool(&MATERIAL_CLI, no_env, Some(&empty), Some(&path(&empty))), std::path::PathBuf::from(&add));
+        // A variable beats every folder, the ADD one beats upstream's, and an empty one is not set
+        let env = |set: &'static [(&'static str, &'static str)]| move |name: &str| set.iter().find(|(n, _)| *n == name).map(|(_, v)| OsString::from(v));
+        let found = |set| locate_material_tool(&MATERIAL_CLI, env(set), Some(&both), None);
+        assert_eq!(found(&[("MATERIALCRAFT_CLI", "/opt/m/cli")]), std::path::PathBuf::from("/opt/m/cli"));
+        assert_eq!(found(&[("MATERIALCRAFT_CLI", "/opt/m/cli"), ("ADD_MATERIAL_CLI", "/opt/a/cli")]), std::path::PathBuf::from("/opt/a/cli"));
+        assert_eq!(found(&[("ADD_MATERIAL_CLI", ""), ("MATERIALCRAFT_CLI", "/opt/m/cli")]), std::path::PathBuf::from("/opt/m/cli"));
     }
 }

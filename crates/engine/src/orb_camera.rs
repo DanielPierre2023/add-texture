@@ -2,8 +2,8 @@
 
 use std::collections::HashMap;
 
-use texturecraft_geom::glam::{Quat, Vec2, Vec3};
-use texturecraft_geom::surface_at;
+use add_texture_geom::glam::{Quat, Vec2, Vec3};
+use add_texture_geom::surface_at;
 
 use crate::Session;
 

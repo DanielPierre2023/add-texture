@@ -1,11 +1,11 @@
 //! The wear generators' controls through `effect.add.generator` and `effect.set`, beside their earlier level, softness and noise
 
+use add_texture_engine::core::{EffectKind, Generator, GeneratorKind, LayerId, WearParameters};
+use add_texture_engine::{Session, execute};
 use serde_json::{Value, json};
-use texturecraft_engine::core::{EffectKind, Generator, GeneratorKind, LayerId, WearParameters};
-use texturecraft_engine::{Session, execute};
 
 fn session() -> Session {
-    let mut session = texturecraft_engine::sample_session(128, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(128, 64).unwrap();
     execute(&mut session, "layer.add.fill", &Value::Null).unwrap();
     execute(&mut session, "mask.add.black", &Value::Null).unwrap();
     session

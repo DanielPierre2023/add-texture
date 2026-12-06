@@ -1,10 +1,10 @@
 //! The light filters: Glow, Drop Shadow, Baked Lighting Stylized and Baked Lighting Environment
 
+use add_texture_engine::core::{Channel, DirectionalLight, EffectKind, Filter, LayerId, LightingOutput};
+use add_texture_engine::filter_lib::{LIBRARY_ENVIRONMENT_LIGHTING, LIBRARY_GLOW, library_baked_lighting};
+use add_texture_engine::geom::primitives;
+use add_texture_engine::{Session, execute};
 use serde_json::json;
-use texturecraft_engine::core::{Channel, DirectionalLight, EffectKind, Filter, LayerId, LightingOutput};
-use texturecraft_engine::filter_lib::{LIBRARY_ENVIRONMENT_LIGHTING, LIBRARY_GLOW, library_baked_lighting};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
 
 use crate::filter_support::{SIZE, add_filter, filter_of, refused, set};
 

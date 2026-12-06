@@ -3,11 +3,11 @@
 
 use std::path::Path;
 
+use add_texture_engine::core::PROJECT_EXT;
+use add_texture_engine::geom::primitives;
+use add_texture_engine::{Session, commands, file_cmds, inspect};
+use add_texture_render::ViewKind;
 use serde_json::{Value, json};
-use texturecraft_engine::core::PROJECT_EXT;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, commands, file_cmds, inspect};
-use texturecraft_render::ViewKind;
 
 use crate::budgets::{MAX_LOCAL_RENDER_SIDE, MAX_PNG_SIDE, check_png, encode_png};
 use crate::render::Gpu;
@@ -72,14 +72,14 @@ fn join(dir: &str, name: &str) -> String {
 impl Headless {
     pub fn new(session: Session, fs: Filesystem) -> Headless {
         let home = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")).unwrap_or_else(|_| ".".into());
-        let brush_dir = std::path::Path::new(&home).join("Documents").join("TextureCraft").join("brushes");
+        let brush_dir = std::path::Path::new(&home).join("Documents").join("ADD Texture").join("brushes");
         Self::new_with_brush_dir(session, fs, brush_dir)
     }
 
     fn new_with_brush_dir(mut session: Session, fs: Filesystem, brush_dir: std::path::PathBuf) -> Headless {
         if matches!(fs, Filesystem::TrustedLocal) && session.brush_presets.dir.is_none() {
             let warnings = session.load_brush_presets(brush_dir);
-            session.log.warnings(texturecraft_engine::log::LIBRARY_SOURCE, warnings.into_iter().map(|warning| format!("Brush preset skipped: {warning}")));
+            session.log.warnings(add_texture_engine::log::LIBRARY_SOURCE, warnings.into_iter().map(|warning| format!("Brush preset skipped: {warning}")));
         } else if !matches!(fs, Filesystem::TrustedLocal) {
             session.brush_presets.dir = None;
             for preset in &mut session.brush_presets.list {
@@ -88,7 +88,7 @@ impl Headless {
         }
 
         // CLI and MCP bakes use GPU rays when available
-        texturecraft_engine::bake::install_gpu_tracer(std::sync::Arc::new(texturecraft_render::gpu_bake::GpuBaker::new()));
+        add_texture_engine::bake::install_gpu_tracer(std::sync::Arc::new(add_texture_render::gpu_bake::GpuBaker::new()));
         Headless { session, fs, gpu: None }
     }
 
@@ -164,7 +164,7 @@ impl Headless {
         if !self.trusted() {
             authorize_command(id, &params)?;
         }
-        Ok(texturecraft_engine::execute(&mut self.session, id, &params)?)
+        Ok(add_texture_engine::execute(&mut self.session, id, &params)?)
     }
 
     /// Run `[{id, params?}]` in order, stopping at the first error (reported with its index).
@@ -202,10 +202,10 @@ impl Headless {
 
     /// Mesh file `path` with the files it references next to it (a `.gltf`'s buffers and images, a
     /// loose USD layer's textures), read under the same access rules.
-    fn read_mesh(&self, path: &str) -> Result<texturecraft_formats::MeshFile, AutomationError> {
+    fn read_mesh(&self, path: &str) -> Result<add_texture_formats::MeshFile, AutomationError> {
         let bytes = self.read(path)?;
         let dir = Path::new(path).parent().and_then(|d| d.to_str()).filter(|d| !d.is_empty()).unwrap_or(".");
-        texturecraft_formats::self_contained_mesh(path, bytes, &mut |rel| self.read(&join(dir, rel)).ok()).map_err(|e| bad(format!("{path}: {e}")))
+        add_texture_formats::self_contained_mesh(path, bytes, &mut |rel| self.read(&join(dir, rel)).ok()).map_err(|e| bad(format!("{path}: {e}")))
     }
 
     /// Add a high-definition mesh for baking from `path` (or, with `cage`, set the bake cage).
@@ -253,7 +253,7 @@ impl Headless {
         let path = p.get("path").and_then(Value::as_str).ok_or_else(|| bad("`path` is required"))?;
         let s = &self.session;
         let id = match p.get("layer").and_then(Value::as_u64) {
-            Some(i) => texturecraft_engine::core::LayerId(i),
+            Some(i) => add_texture_engine::core::LayerId(i),
             None => s.selected_layer().ok_or_else(|| bad("no layer selected and no `layer` given"))?,
         };
         let name = match p.get("name").and_then(Value::as_str) {
@@ -261,7 +261,7 @@ impl Headless {
             None => s.doc.project.layer(id).map(|l| l.name.clone()).map_err(|_| bad(format!("no layer {}", id.0)))?,
         };
         let bytes = s.smart_material_bytes(id, &name)?;
-        let ext = texturecraft_engine::material_lib::SMART_MATERIAL_EXT;
+        let ext = add_texture_engine::material_lib::SMART_MATERIAL_EXT;
         let path = if ext_of(path) == ext { path.to_string() } else { format!("{path}.{ext}") };
         self.write(&path, &bytes)?;
         Ok(json!({ "path": path }))
@@ -290,7 +290,7 @@ impl Headless {
 
     /// Export textures to `dir` (`file.exportTextures` params: preset, ts, format, padding, size…).
     pub fn export(&mut self, params: &Value) -> Result<Value, AutomationError> {
-        use texturecraft_engine::shader_parameters::{shader_parameters_param, shader_parameters_sidecar};
+        use add_texture_engine::shader_parameters::{shader_parameters_param, shader_parameters_sidecar};
 
         self.require_project()?;
         let dir = params.get("dir").and_then(Value::as_str).filter(|dir| !dir.is_empty()).ok_or_else(|| bad("`dir` is required"))?;
@@ -368,7 +368,7 @@ impl Headless {
                 return Err(bad(format!("path tracing renders the 3D view with 1 to {MAX_TRACE_SAMPLES} samples")));
             }
 
-            let settings = texturecraft_render::trace::TraceSettings { bounces: options.bounces.unwrap_or(6).clamp(1, 32) };
+            let settings = add_texture_render::trace::TraceSettings { bounces: options.bounces.unwrap_or(6).clamp(1, 32) };
             let mut traced = None;
             let mut by = "CPU path tracer".to_string();
             if !options.cpu
@@ -493,7 +493,7 @@ mod tests {
     fn export_does_not_let_a_later_texture_set_replace_an_earlier_ones_file() {
         let dir = std::env::temp_dir().join(format!("tc-headless-same-name-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let session = texturecraft_engine::sample_session(128, 64).unwrap();
+        let session = add_texture_engine::sample_session(128, 64).unwrap();
         let mut client = Headless::new_with_brush_dir(session, Filesystem::TrustedLocal, dir.join("brushes"));
         let sets = client.session.set_count();
         assert!(sets >= 2);

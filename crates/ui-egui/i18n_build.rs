@@ -36,7 +36,7 @@ pub fn collect(dir: Option<&Path>, required: bool) -> Result<(String, Vec<char>)
     for path in paths {
         // Watch directories so adding or removing an app catalog rebuilds the embedding
         println!("cargo::rerun-if-changed={}", path.display());
-        let app = path.join("texturecraft.tsv");
+        let app = path.join("add-texture.tsv");
         if !app.is_file() {
             continue;
         }
@@ -60,7 +60,7 @@ pub fn collect(dir: Option<&Path>, required: bool) -> Result<(String, Vec<char>)
         count += 1;
     }
     if required && count == 0 {
-        return Err("no TextureCraft translation catalogs found".into());
+        return Err("no ADD Texture translation catalogs found".into());
     }
 
     // Reject rows the runtime would skip before required builds can ship English fallbacks

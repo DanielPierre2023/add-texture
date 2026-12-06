@@ -2,9 +2,9 @@
 
 use std::collections::HashMap;
 
+use add_texture_core::project::MAX_DEPTH;
+use add_texture_core::{Channel, ContentsOffset, EffectKind, Fill, Filter, Layer, LayerId, LayerKind, Project, RandomizedSeed, Source};
 use serde_json::{Value, json};
-use texturecraft_core::project::MAX_DEPTH;
-use texturecraft_core::{Channel, ContentsOffset, EffectKind, Fill, Filter, Layer, LayerId, LayerKind, Project, RandomizedSeed, Source};
 
 use crate::commands::{CommandSpec, bad, f32p, has_layer, layer_param};
 use crate::{Result, Session, cmd};

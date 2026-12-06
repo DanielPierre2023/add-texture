@@ -1,18 +1,18 @@
 //! Panel bodies of the right column: Texture Sets, Layers, Texture Set Settings, Properties
 //! (hosted as dock tabs by `docking`).
 
+use add_texture_engine::compose::ThumbTarget;
+use add_texture_engine::core::{
+    BakedMap, BlendMode, Channel, ChannelBlend, Effect, EffectKind, Layer, LayerId, LayerKind, LinkParam, Project, Projection, Sampling, Source,
+};
+use add_texture_engine::paint::alpha_params::MAX_ALPHA_CONTRAST;
+use add_texture_engine::paint::{BrushAlpha, BrushSettings, alphas};
+use add_texture_engine::{CloneFrom, StackTarget, Tool};
 use egui::{Color32, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
 use egui_phosphor::regular as ic;
 use serde_json::{Value, json};
-use texturecraft_engine::compose::ThumbTarget;
-use texturecraft_engine::core::{
-    BakedMap, BlendMode, Channel, ChannelBlend, Effect, EffectKind, Layer, LayerId, LayerKind, LinkParam, Project, Projection, Sampling, Source,
-};
-use texturecraft_engine::paint::alpha_params::MAX_ALPHA_CONTRAST;
-use texturecraft_engine::paint::{BrushAlpha, BrushSettings, alphas};
-use texturecraft_engine::{CloneFrom, StackTarget, Tool};
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 use crate::i18n::{n_, tr, trf};
 use crate::layer_panel::{effect_preview_size, effect_row_height, layer_preview_size, layer_row_height};
 use crate::past_end::PastEnd;
@@ -35,7 +35,7 @@ const TAG_COLORS: [Color32; 8] = [
     Color32::from_rgb(0xb0, 0x50, 0xa0),
 ];
 
-pub(crate) fn texture_set_list(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn texture_set_list(app: &mut AddTextureApp, ui: &mut Ui) {
     // The empty state lists nothing
     if !app.session.project_open {
         return;
@@ -141,7 +141,7 @@ const LAYER_TOOLBAR_GAP: f32 = 2.0;
 /// Least height of the drop space under the layer rows, so a drop to the bottom always has a target
 const BOTTOM_DROP_MIN_HEIGHT: f32 = 24.0;
 
-pub(crate) fn layers(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn layers(app: &mut AddTextureApp, ui: &mut Ui) {
     let tokens = Tokens::get(ui.ctx());
 
     // The empty state has no layers: the toolbar stays, greyed
@@ -201,7 +201,7 @@ pub(crate) fn layers(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// Close the name editor when its effect leaves the open stack, even while the panel is hidden.
-pub(crate) fn finish_hidden_effect_rename(app: &mut TextureCraftApp) {
+pub(crate) fn finish_hidden_effect_rename(app: &mut AddTextureApp) {
     if let Some((id, _)) = &app.ui.rename
         && !app.session.doc.project.layers.contains_key(&LayerId(*id))
         && app.layer_panel.expanded_effects.is_none_or(|(layer, in_mask)| {
@@ -221,7 +221,7 @@ pub(crate) fn finish_hidden_effect_rename(app: &mut TextureCraftApp) {
 /// Ctrl+A (Cmd+A on macOS) with the pointer over the Layers panel selects every row shown in the
 /// active texture set (folder rows and the layers of open folders). A focused text field (a
 /// rename, a number field) keeps the key for itself, and the key is left alone over other panels.
-fn select_all_layers(app: &mut TextureCraftApp, ui: &Ui) {
+fn select_all_layers(app: &mut AddTextureApp, ui: &Ui) {
     let ctx = ui.ctx();
     if crate::framework::widget_has_keyboard(ctx) || !ui.ui_contains_pointer() {
         return;
@@ -235,7 +235,7 @@ fn select_all_layers(app: &mut TextureCraftApp, ui: &Ui) {
 /// A click on a layer row or its content thumbnail, as in the reference app: Shift selects the
 /// rows from the last clicked layer to this one, Ctrl/Cmd adds or takes out this layer, and a
 /// plain click selects it alone (on `target`, when given).
-fn click_layer(app: &mut TextureCraftApp, modifiers: egui::Modifiers, layer: u64, target: Option<&str>) {
+fn click_layer(app: &mut AddTextureApp, modifiers: egui::Modifiers, layer: u64, target: Option<&str>) {
     let params = if modifiers.shift {
         json!({"layer": layer, "range": true})
     } else if modifiers.command {
@@ -251,14 +251,14 @@ fn click_layer(app: &mut TextureCraftApp, modifiers: egui::Modifiers, layer: u64
 
 /// The selected layers when `layer` is one of several selected ones, so an action on its row
 /// (drag and drop, the row menu) applies to all of them.
-fn selection_with(app: &TextureCraftApp, layer: LayerId) -> Option<Vec<u64>> {
+fn selection_with(app: &AddTextureApp, layer: LayerId) -> Option<Vec<u64>> {
     let selected = app.session.selected_layers();
     (selected.len() > 1 && selected.contains(&layer)).then(|| selected.iter().map(|id| id.0).collect())
 }
 
 /// Whether the selection targets the layer content (the content or one of its effects) rather
 /// than the mask.
-pub(crate) fn targets_content(app: &TextureCraftApp) -> bool {
+pub(crate) fn targets_content(app: &AddTextureApp) -> bool {
     let p = &app.session.doc.project;
     match app.session.target {
         StackTarget::Content => true,
@@ -415,7 +415,7 @@ fn mask_effects(project: &Project, layer: LayerId) -> &[Effect] {
     project.layers.get(&project.mask_owner(layer)).and_then(|owner| owner.mask.as_ref()).map_or(&[], |mask| mask.effects.as_slice())
 }
 
-fn layer_tree(app: &mut TextureCraftApp, ui: &mut Ui, id: LayerId, depth: usize, count: &mut usize) {
+fn layer_tree(app: &mut AddTextureApp, ui: &mut Ui, id: LayerId, depth: usize, count: &mut usize) {
     let Some(layer) = app.session.doc.project.layers.get(&id).cloned() else { return };
 
     let index = *count;
@@ -454,7 +454,7 @@ fn layer_tree(app: &mut TextureCraftApp, ui: &mut Ui, id: LayerId, depth: usize,
 }
 
 /// Draw a visible thumbnail over its well, using the fallback until its picture arrives.
-fn draw_thumbnail(ui: &Ui, app: &mut TextureCraftApp, rect: Rect, target: ThumbTarget, dim: bool, fallback: impl FnOnce()) {
+fn draw_thumbnail(ui: &Ui, app: &mut AddTextureApp, rect: Rect, target: ThumbTarget, dim: bool, fallback: impl FnOnce()) {
     if !ui.is_rect_visible(rect) {
         return;
     }
@@ -481,7 +481,7 @@ fn draw_thumbnail(ui: &Ui, app: &mut TextureCraftApp, rect: Rect, target: ThumbT
 }
 
 /// The row of `layer` at folder depth `depth`, the `index`th row of the stack (rows alternate shades).
-fn layer_row(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, depth: usize, index: usize) {
+fn layer_row(app: &mut AddTextureApp, ui: &mut Ui, layer: &Layer, depth: usize, index: usize) {
     let tokens = Tokens::get(ui.ctx());
     let selected = app.session.selected_layer() == Some(layer.id);
 
@@ -601,7 +601,7 @@ fn layer_row(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, depth: usize
             app.layer_panel.toggle_effects(content_stack);
         }
 
-        if !modifiers.alt && matches!(app.session.view, texturecraft_engine::ViewMode::Mask(_)) {
+        if !modifiers.alt && matches!(app.session.view, add_texture_engine::ViewMode::Mask(_)) {
             app.run("viewport.view", json!({"mode": "material"}));
         }
     }
@@ -642,7 +642,7 @@ fn layer_row(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, depth: usize
                 app.run("layer.select", json!({"layer": layer.id.0, "target": "mask"}));
 
                 if modifiers.alt {
-                    let showing = app.session.view == texturecraft_engine::ViewMode::Mask(layer.id);
+                    let showing = app.session.view == add_texture_engine::ViewMode::Mask(layer.id);
                     let view = if showing { json!({"mode": "material"}) } else { json!({"mode": "mask", "layer": layer.id.0}) };
                     app.run("viewport.view", view);
                 } else {
@@ -652,7 +652,7 @@ fn layer_row(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, depth: usize
         }
 
         draw_thumbnail(ui, app, mask_rect, ThumbTarget::Mask { layer: layer.id }, !layer.visible || !mask_enabled, || {
-            let white = mask_background == texturecraft_engine::core::MaskBackground::White;
+            let white = mask_background == add_texture_engine::core::MaskBackground::White;
             painter.rect_filled(mask_rect, THUMBNAIL_ROUNDING, Color32::from_gray(if white { WHITE_MASK_GRAY } else { BLACK_MASK_GRAY }));
             if mask_effect_count > 0 {
                 painter.text(
@@ -672,7 +672,7 @@ fn layer_row(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, depth: usize
         effect_stack_thumbnail(app, &painter, &tokens, &mask_response, mask_stack);
         ui.ctx().accesskit_node_builder(mask_response.id, |node| node.set_description(if mask_enabled { tr("Mask on") } else { tr("Mask off") }));
 
-        if app.session.view == texturecraft_engine::ViewMode::Mask(layer.id) {
+        if app.session.view == add_texture_engine::ViewMode::Mask(layer.id) {
             painter.rect_stroke(
                 mask_rect.expand(HIGHLIGHT_OUTSET),
                 THUMBNAIL_ROUNDING,
@@ -803,7 +803,7 @@ fn layer_row(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, depth: usize
     let shelf = row.dnd_hover_payload::<ShelfDrag>().map(|drag| drag.asset.clone());
 
     // Several selected layers move together, so none of them is a place to drop them
-    let in_drag = |app: &TextureCraftApp, dragged: u64| {
+    let in_drag = |app: &AddTextureApp, dragged: u64| {
         dragged == layer.id.0 || (app.session.is_layer_selected(layer.id) && app.session.is_layer_selected(LayerId(dragged)))
     };
     let moving = row.dnd_hover_payload::<u64>().is_some_and(|dragged| !in_drag(app, *dragged));
@@ -913,7 +913,7 @@ fn content_glyph(p: &egui::Painter, tk: &Tokens, thumb: Rect, layer: &Layer) {
 }
 
 /// Draw the effect disclosure on its thumbnail and expose the same state to AccessKit.
-fn effect_stack_thumbnail(app: &TextureCraftApp, painter: &egui::Painter, tokens: &Tokens, response: &egui::Response, stack: Option<(LayerId, bool)>) {
+fn effect_stack_thumbnail(app: &AddTextureApp, painter: &egui::Painter, tokens: &Tokens, response: &egui::Response, stack: Option<(LayerId, bool)>) {
     let Some(stack) = stack else { return };
     let expanded = app.layer_panel.expanded_effects == Some(stack);
     response.ctx.accesskit_node_builder(response.id, |node| node.set_expanded(expanded));
@@ -1020,7 +1020,7 @@ fn blend_controls(
 /// Effect `effect` of `stack` (a layer's content or, with `in_mask`, mask effects) at indent `level`.
 #[allow(clippy::too_many_arguments)]
 fn effect_row(
-    app: &mut TextureCraftApp,
+    app: &mut AddTextureApp,
     ui: &mut Ui,
     layer: &Layer,
     stack: &[Effect],
@@ -1152,7 +1152,7 @@ fn effect_row(
         let keymap = app.ui.keymap.clone();
 
         // The row is selected before the paste runs, so a copied effect is all it needs
-        let paste = texturecraft_engine::effect_clipboard::clipboard_effect(&app.session).is_some();
+        let paste = add_texture_engine::effect_clipboard::clipboard_effect(&app.session).is_some();
 
         // The clipboard items show the layer clipboard's shortcuts, which act on a selected effect
         for (label, command, keys, enabled) in [
@@ -1203,7 +1203,7 @@ fn effect_row(
 }
 
 /// The effect name editor: Enter or a click elsewhere renames, Escape cancels.
-fn effect_rename_editor(app: &mut TextureCraftApp, ui: &mut Ui, rect: Rect) {
+fn effect_rename_editor(app: &mut AddTextureApp, ui: &mut Ui, rect: Rect) {
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
     let Some((_, name_buffer)) = app.ui.rename.as_mut() else { return };
 
@@ -1221,7 +1221,7 @@ fn effect_rename_editor(app: &mut TextureCraftApp, ui: &mut Ui, rect: Rect) {
     }
 }
 
-fn finish_effect_rename(app: &mut TextureCraftApp) {
+fn finish_effect_rename(app: &mut AddTextureApp) {
     let Some((id, name)) = app.ui.rename.take() else { return };
 
     let name = name.trim();
@@ -1231,13 +1231,13 @@ fn finish_effect_rename(app: &mut TextureCraftApp) {
 }
 
 /// The Geometry mask tool: what a click does, and the selected layer's parts.
-fn geometry_tool_section(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn geometry_tool_section(app: &mut AddTextureApp, ui: &mut Ui) {
     let tk = Tokens::get(ui.ctx());
     ui.label(caption(tr("Geometry mask")));
     ui.label(RichText::new(tr("Click a mesh part to show or hide the selected layer on it.")).color(tk.text_dim));
     let Some(layer) = app.session.selected_layer().and_then(|id| app.session.doc.project.layers.get(&id).cloned()) else { return };
     let ts = app.session.doc.project.locate(layer.id).map_or(app.session.ts(), |(ts, _, _)| ts);
-    let parts = texturecraft_engine::set_cmds::parts(&app.session, ts);
+    let parts = add_texture_engine::set_cmds::parts(&app.session, ts);
     for part in &parts {
         let on = layer.geometry_mask.as_ref().is_none_or(|m| m.contains(part));
         ui.label(RichText::new(format!("{} {part}", if on { ic::EYE } else { ic::EYE_SLASH })).color(if on { tk.text } else { tk.text_dim }));
@@ -1249,9 +1249,9 @@ fn geometry_tool_section(app: &mut TextureCraftApp, ui: &mut Ui) {
 
 /// Geometry mask: the mesh parts of the layer's texture set it shows on (when the set has
 /// several parts).
-fn geometry_mask_menu(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer) {
+fn geometry_mask_menu(app: &mut AddTextureApp, ui: &mut Ui, layer: &Layer) {
     let ts = app.session.doc.project.locate(layer.id).map_or(app.session.ts(), |(ts, _, _)| ts);
-    let parts = texturecraft_engine::set_cmds::parts(&app.session, ts);
+    let parts = add_texture_engine::set_cmds::parts(&app.session, ts);
     if parts.len() < 2 {
         return;
     }
@@ -1277,10 +1277,10 @@ fn geometry_mask_menu(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer) {
 /// Ask for a file and write `layer`'s evaluated mask there as a 16-bit grayscale PNG (one file per
 /// UV tile for a tiled set).
 #[cfg(not(target_arch = "wasm32"))]
-fn export_mask_file(app: &mut TextureCraftApp, layer: &Layer) {
+fn export_mask_file(app: &mut AddTextureApp, layer: &Layer) {
     use crate::file_dialogs::{Bound, FileDialog};
     let lid = layer.id.0;
-    let name = format!("{}_mask.png", texturecraft_engine::formats::export::sanitize_file_stem(&layer.name));
+    let name = format!("{}_mask.png", add_texture_engine::formats::export::sanitize_file_stem(&layer.name));
     app.ask_file(FileDialog::save().filter(tr("PNG image"), &["png"]).file_name(name), Bound::Project, move |app, paths| {
         let Some(path) = paths.first() else { return };
         let Some(done) = app.run("mask.export", json!({"layer": lid, "path": path.display().to_string()})) else { return };
@@ -1291,7 +1291,7 @@ fn export_mask_file(app: &mut TextureCraftApp, layer: &Layer) {
 
 /// Put the evaluated mask of layer `id` on the system clipboard as an 8-bit grayscale image (the
 /// whole texture set; a UV-tiled set copies its tile atlas).
-fn copy_mask(app: &mut TextureCraftApp, ctx: &egui::Context, id: texturecraft_engine::core::LayerId) {
+fn copy_mask(app: &mut AddTextureApp, ctx: &egui::Context, id: add_texture_engine::core::LayerId) {
     match app.session.mask_bitmaps(id, false) {
         Ok(bitmaps) => {
             let Some(bitmap) = bitmaps.first() else { return };
@@ -1306,7 +1306,7 @@ fn copy_mask(app: &mut TextureCraftApp, ctx: &egui::Context, id: texturecraft_en
 const SOLO_OUTLINE_WIDTH: f32 = 2.0;
 
 /// Show `layer` alone (its mask ignored with `ignore_mask`), or end the solo when it is the one shown.
-fn toggle_solo(app: &mut TextureCraftApp, layer: texturecraft_engine::core::LayerId, ignore_mask: bool) {
+fn toggle_solo(app: &mut AddTextureApp, layer: add_texture_engine::core::LayerId, ignore_mask: bool) {
     if app.session.solo.is_some_and(|solo| solo.layer == layer) {
         app.run("view.solo", json!({"layer": null}));
     } else {
@@ -1315,7 +1315,7 @@ fn toggle_solo(app: &mut TextureCraftApp, layer: texturecraft_engine::core::Laye
 }
 
 /// The context menu's solo entries: a view-only preview, so they never select the layer or edit the document.
-fn solo_menu(app: &mut TextureCraftApp, ui: &mut Ui, layer: texturecraft_engine::core::LayerId) {
+fn solo_menu(app: &mut AddTextureApp, ui: &mut Ui, layer: add_texture_engine::core::LayerId) {
     let solo = app.session.solo.filter(|solo| solo.layer == layer);
     if ui.add(egui::Button::new(tr("Solo layer")).selected(solo.is_some())).clicked() {
         toggle_solo(app, layer, false);
@@ -1329,7 +1329,7 @@ fn solo_menu(app: &mut TextureCraftApp, ui: &mut Ui, layer: texturecraft_engine:
 }
 
 /// Layer menu ▸ Blending options: the displayed channel's mode and/or opacity for every channel of the layer, and copy / paste of all channels' blending.
-fn blending_options_menu(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer) {
+fn blending_options_menu(app: &mut AddTextureApp, ui: &mut Ui, layer: &Layer) {
     let lid = layer.id.0;
     let project = &app.session.doc.project;
     let content = project.content_layer(layer.id).unwrap_or(layer);
@@ -1337,7 +1337,7 @@ fn blending_options_menu(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer) 
     let copied: Vec<(Channel, ChannelBlend)> = content.channels.iter().map(|(c, b)| (*c, *b)).collect();
     let can_paste = app.ui.blend_clipboard.is_some() && !content.channels.is_empty();
     ui.menu_button(tr("Blending options"), |ui| {
-        let apply = |app: &mut TextureCraftApp, ui: &mut Ui, label: &str, mode: bool, opacity: bool| {
+        let apply = |app: &mut AddTextureApp, ui: &mut Ui, label: &str, mode: bool, opacity: bool| {
             let Some(shown) = shown else {
                 ui.add_enabled(false, egui::Button::new(label));
                 return;
@@ -1380,7 +1380,7 @@ const CONTEXT_MENU_MIN_WIDTH: f32 = 230.0;
 const TAG_SWATCH_SIZE: f32 = 16.0;
 const TAG_SWATCH_RADIUS: f32 = 2.0;
 
-fn layer_context_menu(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, content_thumbnail: bool) {
+fn layer_context_menu(app: &mut AddTextureApp, ui: &mut Ui, layer: &Layer, content_thumbnail: bool) {
     let tokens = Tokens::get(ui.ctx());
     ui.set_min_width(CONTEXT_MENU_MIN_WIDTH);
     let layer_id = layer.id.0;
@@ -1388,7 +1388,7 @@ fn layer_context_menu(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, con
 
     // A thumbnail menu always acts on its own layer
     let several = if content_thumbnail { None } else { selection_with(app, layer.id) };
-    let run = |app: &mut TextureCraftApp, ui: &mut Ui, label: &str, id: &str, params: Value, enabled: bool| {
+    let run = |app: &mut AddTextureApp, ui: &mut Ui, label: &str, id: &str, params: Value, enabled: bool| {
         let mut button = egui::Button::new(label);
         if let Some(shortcut) = crate::keymap::shortcut_of(&keymap, id) {
             button = button.shortcut_text(shortcut);
@@ -1421,7 +1421,7 @@ fn layer_context_menu(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, con
     run(app, ui, tr("Flatten layer"), "layer.flatten", json!({"layer": layer_id}), !layer.is_group());
     #[cfg(not(target_arch = "wasm32"))]
     if ui.button(tr("Create smart material")).clicked() {
-        let file = crate::library_dir().join(format!("{}.tcmat", texturecraft_engine::formats::sanitize_resource_name(&layer.name)));
+        let file = crate::library_dir().join(format!("{}.tcmat", add_texture_engine::formats::sanitize_resource_name(&layer.name)));
         if let Some(saved) = app.run("material.save", json!({"layer": layer_id, "path": file.display().to_string(), "name": layer.name})) {
             let path = saved.get("path").and_then(|path| path.as_str()).unwrap_or_default().to_string();
             app.toast(trf("Smart material saved to {path}", &[("path", &path)]), false);
@@ -1440,7 +1440,7 @@ fn layer_context_menu(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, con
             app.session.clipboard.as_ref().and_then(|(doc, id)| doc.project.effect(*id)).is_some_and(|(_, effect)| effect.kind.content_only() != Some(false));
         (json!({"layer": layer_id, "target": "content"}), has_content_stack && compatible)
     } else {
-        (json!({}), texturecraft_engine::effect_clipboard::clipboard_effect(&app.session).is_some())
+        (json!({}), add_texture_engine::effect_clipboard::clipboard_effect(&app.session).is_some())
     };
     run(app, ui, tr("Paste effect"), "effect.paste", params, paste_effect);
     let paste_instance = crate::menus::enabled(app, "layer.pasteInstance");
@@ -1478,7 +1478,7 @@ fn layer_context_menu(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, con
 }
 
 /// Mask management is available from the row and directly from the mask thumbnail.
-fn mask_management_menu(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, mask_thumbnail: bool) {
+fn mask_management_menu(app: &mut AddTextureApp, ui: &mut Ui, layer: &Layer, mask_thumbnail: bool) {
     // An instance inherits its source mask until it has its own
     let project = &app.session.doc.project;
     let mask = project.layers.get(&project.mask_owner(layer.id)).and_then(|owner| owner.mask.as_ref());
@@ -1546,7 +1546,7 @@ const MESH_MAP_SWATCH_RADIUS: f32 = 2.0;
 const MESH_MAP_FILE_TEXT_SIZE: f32 = 10.5;
 const MESH_MAP_MENU_ICON_SIZE: f32 = 13.0;
 
-pub(crate) fn texture_set_settings(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn texture_set_settings(app: &mut AddTextureApp, ui: &mut Ui) {
     let tokens = Tokens::get(ui.ctx());
     let set_index = app.session.ts();
     let Some(set) = app.session.doc.project.texture_sets.get(set_index).cloned() else { return };
@@ -1629,7 +1629,7 @@ pub(crate) fn texture_set_settings(app: &mut TextureCraftApp, ui: &mut Ui) {
             app.run("textureSet.settings", json!({"ts": set_index, "heightStrength": height_strength, "merge": merge}));
         }
 
-        let directx = app.session.doc.project.normal_format == texturecraft_engine::core::NormalFormat::DirectX;
+        let directx = app.session.doc.project.normal_format == add_texture_engine::core::NormalFormat::DirectX;
         combo(ui, tr("Normal map format"), if directx { "DirectX" } else { "OpenGL" }, |ui| {
             for (id, label, on) in [("openGl", "OpenGL", !directx), ("directX", "DirectX", directx)] {
                 if ui.selectable_label(on, label).clicked() && !on {
@@ -1691,7 +1691,7 @@ pub(crate) fn texture_set_settings(app: &mut TextureCraftApp, ui: &mut Ui) {
 /// Menu listing the decoded image resources with a name filter and thumbnails, then Import...: the
 /// image picked, if any. A resource that did not decode is not offered, as the commands that take
 /// an image refuse it.
-pub(crate) fn image_menu(app: &mut TextureCraftApp, ui: &mut Ui) -> Option<String> {
+pub(crate) fn image_menu(app: &mut AddTextureApp, ui: &mut Ui) -> Option<String> {
     const LIST_HEIGHT_POINTS: f32 = 240.0;
     const THUMBNAIL_SIZE_POINTS: f32 = 24.0;
 
@@ -1757,13 +1757,13 @@ pub(crate) fn image_menu(app: &mut TextureCraftApp, ui: &mut Ui) -> Option<Strin
 mod image_menu_tests {
     use std::sync::Arc;
 
+    use add_texture_engine::compose::ImageRes;
     use egui_kittest::{Harness, kittest::Queryable};
-    use texturecraft_engine::compose::ImageRes;
 
-    use super::{TextureCraftApp, image_menu};
+    use super::{AddTextureApp, image_menu};
 
-    fn image_menu_harness(image_count: usize) -> texturecraft_engine::Result<Harness<'static, (TextureCraftApp, Option<String>)>> {
-        let mut session = texturecraft_engine::sample_session(128, 16)?;
+    fn image_menu_harness(image_count: usize) -> add_texture_engine::Result<Harness<'static, (AddTextureApp, Option<String>)>> {
+        let mut session = add_texture_engine::sample_session(128, 16)?;
 
         // The menu reads decoded images; fixture bytes are never imported or decoded
         for index in 0..image_count {
@@ -1774,7 +1774,7 @@ mod image_menu_tests {
         }
 
         let creation_context = eframe::CreationContext::_new_kittest(egui::Context::default());
-        let app = TextureCraftApp::new(&creation_context, session);
+        let app = AddTextureApp::new(&creation_context, session);
 
         // Translated menu labels may need fonts this preview-cache test does not load
         Ok(Harness::builder().with_size(egui::vec2(320.0, 400.0)).with_context_setup(crate::theme::install).allow_missing_glyphs().build_ui_state(
@@ -1859,7 +1859,7 @@ pub(crate) fn mesh_map_color(map: BakedMap) -> Color32 {
 // Properties
 
 /// The Properties tab title: what the panel edits
-pub(crate) fn properties_title(app: &TextureCraftApp) -> String {
+pub(crate) fn properties_title(app: &AddTextureApp) -> String {
     if !app.session.project_open {
         return tr("Properties").to_string();
     }
@@ -1891,7 +1891,7 @@ fn effect_type_label(kind: &EffectKind) -> &'static str {
     }
 }
 
-pub(crate) fn properties(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn properties(app: &mut AddTextureApp, ui: &mut Ui) {
     // A floating scroll bar would cover the right-aligned slider values and section reset icons
     ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
     let scope = SectionScope::Docked;
@@ -1909,7 +1909,7 @@ pub(crate) fn properties(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// The layer and target whose scroll offset is shown, or the polygon fill tool's own offset
-fn properties_selection(app: &TextureCraftApp) -> crate::property_sheet::PropertiesSelection {
+fn properties_selection(app: &AddTextureApp) -> crate::property_sheet::PropertiesSelection {
     // Disabled polygon fill shows the selected layer's settings
     if app.session.tool.tool == Tool::PolygonFill && app.session.tool_usable(Tool::PolygonFill) {
         return None;
@@ -1919,7 +1919,7 @@ fn properties_selection(app: &TextureCraftApp) -> crate::property_sheet::Propert
 }
 
 /// Draw the sections, reserve room for the scrollbar and return the clamped vertical offset
-pub(crate) fn properties_scrolled(app: &mut TextureCraftApp, ui: &mut Ui, area: egui::ScrollArea, past_end: PastEnd) -> f32 {
+pub(crate) fn properties_scrolled(app: &mut AddTextureApp, ui: &mut Ui, area: egui::ScrollArea, past_end: PastEnd) -> f32 {
     let sheet_width = (ui.available_width() - ui.spacing().scroll.allocated_width()).max(0.0);
     let output = area.show(ui, |ui| {
         ui.set_max_width(sheet_width);
@@ -1937,7 +1937,7 @@ pub(crate) fn properties_scrolled(app: &mut TextureCraftApp, ui: &mut Ui, area: 
 }
 
 /// The tabs over the panel when it shows a fill layer's or a mask fill effect's sections, which they jump between
-pub(crate) fn properties_fill_tabs(app: &TextureCraftApp) -> Option<[(&'static str, &'static str); 3]> {
+pub(crate) fn properties_fill_tabs(app: &AddTextureApp) -> Option<[(&'static str, &'static str); 3]> {
     if app.session.tool.tool == Tool::PolygonFill && app.session.tool_usable(Tool::PolygonFill) {
         return None;
     }
@@ -1954,7 +1954,7 @@ pub(crate) fn properties_fill_tabs(app: &TextureCraftApp) -> Option<[(&'static s
 }
 
 /// Effect `effect`'s source, projection and sampling when it is a mask fill the Properties panel lays out like a fill (a decal's placed fill keeps its own rows)
-fn mask_fill_of(project: &texturecraft_engine::core::Project, effect: LayerId) -> Option<(&Source, &Projection, Sampling)> {
+fn mask_fill_of(project: &add_texture_engine::core::Project, effect: LayerId) -> Option<(&Source, &Projection, Sampling)> {
     match &project.effect(effect)?.1.kind {
         EffectKind::Fill { source, projection, sampling } if projection.placed().is_none() => Some((source, projection, *sampling)),
         _ => None,
@@ -1970,7 +1970,7 @@ fn legacy_body(ui: &mut Ui, body: impl FnOnce(&mut Ui)) {
 }
 
 /// What the Properties panel edits: polygon fill's own settings, the selected effect, fill, folder, instance or mask, else the tool (or a hint to select a layer when it can't act)
-pub(crate) fn properties_contents(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn properties_contents(app: &mut AddTextureApp, ui: &mut Ui) {
     if !app.session.project_open {
         crate::widgets::empty_note(ui, tr("No properties found"));
         return;
@@ -2032,12 +2032,12 @@ pub(crate) fn properties_contents(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// Whether the tool panel's third tab is open while a mask is painted: its Grayscale tab, drawn under the tool's rows
-fn grayscale_tab_open(app: &TextureCraftApp) -> bool {
+fn grayscale_tab_open(app: &AddTextureApp) -> bool {
     app.ui.props_tab == PropsTab::Material && !targets_content(app)
 }
 
 /// Mask with height: the layer's height shapes its mask transitions.
-fn height_mask_section(app: &mut TextureCraftApp, ui: &mut Ui, layer: LayerId) {
+fn height_mask_section(app: &mut AddTextureApp, ui: &mut Ui, layer: LayerId) {
     let height_mask = app.session.project().content_layer(layer).map(|source| source.height_mask).unwrap_or_default();
 
     section(ui, "sec_height_mask", tr("Mask with height"), true, |ui| {
@@ -2087,7 +2087,7 @@ const PREVIEW_FALLBACK_BASE_COLOR: [f32; 3] = [0.8; 3];
 /// Gap between the brush preview and the tab buttons
 const BRUSH_PREVIEW_GAP: f32 = 4.0;
 
-fn tool_properties(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn tool_properties(app: &mut AddTextureApp, ui: &mut Ui) {
     let tokens = Tokens::get(ui.ctx());
     let content = targets_content(app);
 
@@ -2113,12 +2113,12 @@ fn tool_properties(app: &mut TextureCraftApp, ui: &mut Ui) {
     };
 
     // Sample image-backed masks along the preview stroke
-    let gray = if content { texturecraft_engine::compose::MaskGray::Value(1.0) } else { app.session.mask_gray() };
+    let gray = if content { add_texture_engine::compose::MaskGray::Value(1.0) } else { app.session.mask_gray() };
     match gray {
-        texturecraft_engine::compose::MaskGray::Value(value) => {
+        add_texture_engine::compose::MaskGray::Value(value) => {
             painter.add(egui::Shape::line(points, preview_stroke(value)));
         }
-        texturecraft_engine::compose::MaskGray::Image { .. } => {
+        add_texture_engine::compose::MaskGray::Image { .. } => {
             let size = PREVIEW_STROKE_STEPS as u32;
             for (index, segment) in points.windows(2).enumerate() {
                 let value = gray.at(index as u32, size / 2, (size, size));
@@ -2155,7 +2155,7 @@ fn tool_properties(app: &mut TextureCraftApp, ui: &mut Ui) {
         ui.separator();
     }
 
-    let tool_section: Option<fn(&mut TextureCraftApp, &mut Ui)> = match app.session.tool.tool {
+    let tool_section: Option<fn(&mut AddTextureApp, &mut Ui)> = match app.session.tool.tool {
         Tool::Projection => Some(stencil_section),
         Tool::Clone => Some(clone_section),
         Tool::Smudge => Some(smudge_section),
@@ -2180,7 +2180,7 @@ fn tool_properties(app: &mut TextureCraftApp, ui: &mut Ui) {
 /// How far the Position sliders move the stencil's center from the middle of the view (NDC; -1..1 is the view)
 const STENCIL_POSITION_RANGE: f32 = 2.0;
 
-fn stencil_section(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn stencil_section(app: &mut AddTextureApp, ui: &mut Ui) {
     let tk = Tokens::get(ui.ctx());
     ui.label(caption(tr("Stencil")));
     let names: Vec<String> = app.session.doc.resources.keys().cloned().collect();
@@ -2227,14 +2227,14 @@ fn stencil_section(app: &mut TextureCraftApp, ui: &mut Ui) {
     }
 }
 
-fn import_button(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn import_button(app: &mut AddTextureApp, ui: &mut Ui) {
     if ui.small_button(tr("Import...")).clicked() {
         let ctx = ui.ctx().clone();
         crate::menus::invoke(app, &ctx, "resource.import");
     }
 }
 
-fn clone_section(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn clone_section(app: &mut AddTextureApp, ui: &mut Ui) {
     let tk = Tokens::get(ui.ctx());
     ui.label(caption(tr("Clone")));
     ui.horizontal(|ui| {
@@ -2277,7 +2277,7 @@ fn clone_section(app: &mut TextureCraftApp, ui: &mut Ui) {
     ui.label(RichText::new(hint).size(10.5).color(tk.text_dim));
 }
 
-fn smudge_section(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn smudge_section(app: &mut AddTextureApp, ui: &mut Ui) {
     let tk = Tokens::get(ui.ctx());
     ui.label(caption(tr("Smudge")));
     let mut v = app.session.tool.smudge_strength * 100.0;
@@ -2291,7 +2291,7 @@ fn smudge_section(app: &mut TextureCraftApp, ui: &mut Ui) {
     ui.label(RichText::new(tr("These are the brush's material channels, the same ones Paint writes and the Material tab shows. A channel the selected layer does not have is skipped.")).size(10.5).color(tk.text_dim));
 }
 
-fn path_section(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn path_section(app: &mut AddTextureApp, ui: &mut Ui) {
     let tk = Tokens::get(ui.ctx());
     ui.label(caption(tr("Path")));
     ui.horizontal(|ui| crate::toolbar::path_controls(app, ui));
@@ -2304,7 +2304,7 @@ fn path_section(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// Popover for built-in and saved brush presets
-fn brush_presets_popover(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn brush_presets_popover(app: &mut AddTextureApp, ui: &mut Ui) {
     let response = ui.button(format!("{}  {}", ic::PAINT_BRUSH_BROAD, tr("Brush presets")));
     let popup_id = ui.make_persistent_id("brush_presets_popup");
     if response.clicked() {
@@ -2315,7 +2315,7 @@ fn brush_presets_popover(app: &mut TextureCraftApp, ui: &mut Ui) {
         ui.set_min_width(230.0);
         egui::ScrollArea::vertical().max_height(380.0).show(ui, |ui| {
             let mut category = "";
-            for preset in texturecraft_engine::paint::presets::PRESETS.iter() {
+            for preset in add_texture_engine::paint::presets::PRESETS.iter() {
                 if preset.category != category {
                     category = preset.category;
                     ui.label(caption(category));
@@ -2335,8 +2335,8 @@ fn brush_presets_popover(app: &mut TextureCraftApp, ui: &mut Ui) {
 const POLYGON_FILL_LABEL_WIDTH: f32 = 108.0;
 
 /// Polygon fill's properties: how it selects and fills, its blending, then what it fills with (material, mask gray, or why it can't fill)
-fn polygon_fill_properties(app: &mut TextureCraftApp, ui: &mut Ui) {
-    use texturecraft_engine::FillHitTest;
+fn polygon_fill_properties(app: &mut AddTextureApp, ui: &mut Ui) {
+    use add_texture_engine::FillHitTest;
 
     let button_size = ui.spacing().interact_size.y;
     ui.label(caption(&tr("Polygon fill").to_uppercase()));
@@ -2405,7 +2405,7 @@ pub(crate) fn info_icon(ui: &mut Ui, text: &str) {
 }
 
 /// What a polygon fill paints into now: Ok(true) a mask (gray), Ok(false) layer content (material), or a note on why it can't fill
-fn polygon_fill_paints_mask(app: &TextureCraftApp) -> Result<bool, String> {
+fn polygon_fill_paints_mask(app: &AddTextureApp) -> Result<bool, String> {
     if app.session.quick_mask.editing {
         return Err(tr("Editing the quick mask: fills paint where painting is allowed. Press U to finish.").to_string());
     }
@@ -2432,7 +2432,7 @@ fn polygon_fill_paints_mask(app: &TextureCraftApp) -> Result<bool, String> {
 /// Font size of the dim hint line under the Brush caption
 const HINT_TEXT_SIZE: f32 = 10.5;
 
-fn brush_section(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn brush_section(app: &mut AddTextureApp, ui: &mut Ui) {
     ui.horizontal(|ui| {
         ui.label(caption(tr("Brush")));
         brush_presets_popover(app, ui);
@@ -2510,7 +2510,7 @@ fn brush_section(app: &mut TextureCraftApp, ui: &mut Ui) {
 
     let alignment_fields = |settings: &BrushSettings| (settings.alignment, settings.backface_culling, settings.angle_fade, settings.depth);
     if section_with_reset(ui, "sec_align", tr("Alignment and culling"), false, alignment_fields(brush) == alignment_fields(&defaults), |ui| {
-        use texturecraft_engine::paint::Alignment;
+        use add_texture_engine::paint::Alignment;
         let alignments = [(Alignment::Tangent, tr("Tangent | Wrap")), (Alignment::Camera, tr("Camera"))];
         let shown = alignments.iter().find(|(alignment, _)| *alignment == brush.alignment).map_or("", |(_, label)| label);
         combo(ui, tr("Alignment"), shown, |ui| {
@@ -2570,7 +2570,7 @@ fn alpha_tile(ui: &mut Ui, on: bool, label: &str, paint: impl FnOnce(&egui::Pain
     resp.on_hover_text(label)
 }
 
-fn alpha_section(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn alpha_section(app: &mut AddTextureApp, ui: &mut Ui) {
     let tk = Tokens::get(ui.ctx());
     ui.horizontal(|ui| {
         ui.label(caption(tr("Alpha")));
@@ -2650,7 +2650,7 @@ fn alpha_parameters(brush: &mut BrushSettings, ui: &mut Ui) {
 }
 
 /// Text drawn in a font, as the brush alpha or a decal (`resource.text`).
-fn text_section(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn text_section(app: &mut AddTextureApp, ui: &mut Ui) {
     if app.ui.text.fonts.is_empty()
         && let Some(f) = app.run("text.fonts", Value::Null)
     {
@@ -2708,7 +2708,7 @@ fn text_section(app: &mut TextureCraftApp, ui: &mut Ui) {
 pub(crate) const SOLO_HINT: &str = "Click: turn this channel on or off. Alt+click: this channel only";
 
 /// The tool's material under a "Material" heading
-fn material_section(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn material_section(app: &mut AddTextureApp, ui: &mut Ui) {
     ui.label(caption(tr("Material")));
     material_controls(app, ui);
 }
@@ -2721,7 +2721,7 @@ const TOOL_SWATCH_RIGHT_MARGIN: f32 = LINK_SWATCH_RIGHT_MARGIN;
 
 /// One chip per channel of the texture set, on while the tool's material has it enabled; returns the channels.
 /// The Material tab and the Smudge panel both draw these, so they share one set of flags.
-fn material_channel_chips(app: &mut TextureCraftApp, ui: &mut Ui) -> Vec<Channel> {
+fn material_channel_chips(app: &mut AddTextureApp, ui: &mut Ui) -> Vec<Channel> {
     let channels = app.session.doc.project.texture_set(app.session.ts()).map(|set| set.channel_list()).unwrap_or_default();
     ui.horizontal_wrapped(|ui| {
         for channel in &channels {
@@ -2736,8 +2736,8 @@ fn material_channel_chips(app: &mut TextureCraftApp, ui: &mut Ui) -> Vec<Channel
 }
 
 /// The tool's material: channel chips, then each enabled channel's value
-fn material_controls(app: &mut TextureCraftApp, ui: &mut Ui) {
-    use texturecraft_engine::core::ChannelKind;
+fn material_controls(app: &mut AddTextureApp, ui: &mut Ui) {
+    use add_texture_engine::core::ChannelKind;
 
     let tokens = Tokens::get(ui.ctx());
     let channels = material_channel_chips(app, ui);
@@ -2782,7 +2782,7 @@ fn material_controls(app: &mut TextureCraftApp, ui: &mut Ui) {
     }
 }
 
-fn fill_properties(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer) {
+fn fill_properties(app: &mut AddTextureApp, ui: &mut Ui, layer: &Layer) {
     let LayerKind::Fill(fill) = &layer.kind else { return };
     let on: Vec<Channel> = layer.channels.keys().copied().collect();
     PropertySheet::show(ui, ("fill_sheet", layer.id.0), |sheet| {
@@ -2790,18 +2790,18 @@ fn fill_properties(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer) {
     });
 }
 
-/// Writes the material's package to a temporary file and opens it in MaterialCraft
+/// Writes the material's package to a temporary file and opens it in ADD Material
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn open_link_in_materialcraft(app: &mut TextureCraftApp, layer: LayerId, link: &texturecraft_engine::core::MaterialLink) {
-    let ext = texturecraft_engine::link_cmds::source_extension(&link.package);
-    let file_name = format!("{}.{ext}", texturecraft_engine::formats::export::sanitize_file_stem(&link.name));
+pub(crate) fn open_link_in_add_material(app: &mut AddTextureApp, layer: LayerId, link: &add_texture_engine::core::MaterialLink) {
+    let ext = add_texture_engine::link_cmds::source_extension(&link.package);
+    let file_name = format!("{}.{ext}", add_texture_engine::formats::export::sanitize_file_stem(&link.name));
     let opened = app
         .session
         .link_package(layer)
-        .and_then(|package| texturecraft_engine::link_cmds::stage_handoff_package(&file_name, package.as_slice()))
-        .and_then(|path| texturecraft_engine::link_cmds::open_in_materialcraft(&path));
+        .and_then(|package| add_texture_engine::link_cmds::stage_handoff_package(&file_name, package.as_slice()))
+        .and_then(|path| add_texture_engine::link_cmds::open_in_add_material(&path));
     match opened {
-        Ok(()) => app.toast(tr("Opened in MaterialCraft: use File > Send to TextureCraft there to bring your changes back"), false),
+        Ok(()) => app.toast(tr("Opened in ADD Material: use File > Send to ADD Texture there to bring your changes back"), false),
         Err(e) => app.toast(e.to_string(), true),
     }
 }
@@ -2858,7 +2858,7 @@ pub(crate) fn with(base: &Value, extra: Value) -> Value {
 }
 
 /// Anchor points (content and mask ones) below layer `reader` in its texture set: (effect id, its name, or "layer / name" where two share a name; marked off in a mask turned off)
-pub(crate) fn anchors_below(project: &texturecraft_engine::core::Project, reader: LayerId) -> Vec<(LayerId, String)> {
+pub(crate) fn anchors_below(project: &add_texture_engine::core::Project, reader: LayerId) -> Vec<(LayerId, String)> {
     let Some((texture_set, _, _)) = project.locate(reader) else { return Vec::new() };
 
     // (id, layer name, anchor name, in a mask, the mask off)
@@ -2892,12 +2892,12 @@ pub(crate) fn anchors_below(project: &texturecraft_engine::core::Project, reader
 }
 
 /// Anchor choices valid below both the effect's owner and its displayed instance
-pub(crate) fn effect_anchors_below(app: &TextureCraftApp, layer: LayerId, effect: LayerId) -> Vec<(LayerId, String)> {
+pub(crate) fn effect_anchors_below(app: &AddTextureApp, layer: LayerId, effect: LayerId) -> Vec<(LayerId, String)> {
     project_effect_anchors_below(&app.session.doc.project, layer, effect)
 }
 
 /// Anchor choices for the Properties source picker
-pub(crate) fn project_effect_anchors_below(project: &texturecraft_engine::core::Project, layer: LayerId, effect: LayerId) -> Vec<(LayerId, String)> {
+pub(crate) fn project_effect_anchors_below(project: &add_texture_engine::core::Project, layer: LayerId, effect: LayerId) -> Vec<(LayerId, String)> {
     let owner = project.effect(effect).map_or(layer, |(owner, _)| owner);
     let owner_anchors = anchors_below(project, owner);
     if owner == layer {
@@ -2909,7 +2909,7 @@ pub(crate) fn project_effect_anchors_below(project: &texturecraft_engine::core::
 }
 
 /// Whether anchor point `anchor` sits in a mask (it then records the mask's gray, whatever the channel).
-pub(crate) fn anchor_in_mask(app: &TextureCraftApp, anchor: LayerId) -> bool {
+pub(crate) fn anchor_in_mask(app: &AddTextureApp, anchor: LayerId) -> bool {
     let project = &app.session.doc.project;
     project
         .effect(anchor)
@@ -2918,21 +2918,21 @@ pub(crate) fn anchor_in_mask(app: &TextureCraftApp, anchor: LayerId) -> bool {
 }
 
 /// Whether this mask anchor currently records a value
-fn mask_anchor_enabled(app: &TextureCraftApp, anchor: LayerId) -> Option<bool> {
+fn mask_anchor_enabled(app: &AddTextureApp, anchor: LayerId) -> Option<bool> {
     let project = &app.session.doc.project;
     let (owner, _) = project.effect(anchor)?;
     let mask = project.layers.get(&owner)?.mask.as_ref()?;
     mask.effects.iter().any(|effect| effect.id == anchor).then_some(mask.enabled)
 }
 
-pub(crate) fn anchor_label(app: &TextureCraftApp, anchor: LayerId, channel: Channel) -> String {
+pub(crate) fn anchor_label(app: &AddTextureApp, anchor: LayerId, channel: Channel) -> String {
     let name = app.session.doc.project.effect(anchor).map(|(_, e)| e.name.clone()).unwrap_or_else(|| tr("missing").into());
     let label = trf("Anchor: {name} ({channel})", &[("name", &name), ("channel", &tr(channel.label()))]);
     if mask_anchor_enabled(app, anchor) == Some(false) { format!("{label} ({})", tr("Off")) } else { label }
 }
 
 /// A mask fill effect: its Fill, Symmetry and Grayscale sections as one sheet (its blending is on its row)
-fn mask_fill_properties(app: &mut TextureCraftApp, ui: &mut Ui, layer_id: LayerId, effect_id: LayerId) {
+fn mask_fill_properties(app: &mut AddTextureApp, ui: &mut Ui, layer_id: LayerId, effect_id: LayerId) {
     let Some((source, projection, sampling)) =
         mask_fill_of(&app.session.doc.project, effect_id).map(|(source, projection, sampling)| (source.clone(), projection.clone(), sampling))
     else {
@@ -2957,7 +2957,7 @@ const FILL_OFFSET_RANGE: std::ops::RangeInclusive<f32> = -1.0..=1.0;
 const TRIPLANAR_HARDNESS_RANGE: std::ops::RangeInclusive<f32> = 1.0..=64.0;
 
 /// A fill's projection kind, axis and hardness, then its collapsible UV transformations
-fn projection_editor(app: &mut TextureCraftApp, ui: &mut Ui, projection: &Projection, command: &str, base: &Value, salt: &str) {
+fn projection_editor(app: &mut AddTextureApp, ui: &mut Ui, projection: &Projection, command: &str, base: &Value, salt: &str) {
     let projection_label = projection.label();
     combo(ui, tr("Projection"), tr(projection_label), |ui| {
         for (id, label) in [
@@ -3133,7 +3133,7 @@ fn axis_combo(ui: &mut Ui, axis: u8) -> Option<u8> {
 }
 
 /// The properties of effect `effect_id` of `layer`: each kind's own settings.
-fn effect_properties(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, effect_id: LayerId) {
+fn effect_properties(app: &mut AddTextureApp, ui: &mut Ui, layer: &Layer, effect_id: LayerId) {
     let tokens = Tokens::get(ui.ctx());
     let Some(effect) = app.session.doc.project.effect(effect_id).map(|(_, effect)| effect.clone()) else { return };
 
@@ -3352,9 +3352,9 @@ mod texture_set_list_tests {
 
     #[test]
     fn keyboard_selection_updates_the_texture_set_list_items() {
-        let session = texturecraft_engine::Session::new_project(
+        let session = add_texture_engine::Session::new_project(
             "Texture set selection",
-            texturecraft_engine::geom::primitives::material_ball(),
+            add_texture_engine::geom::primitives::material_ball(),
             "builtin:material_ball",
             None,
             128,
@@ -3365,7 +3365,7 @@ mod texture_set_list_tests {
         let mut harness = Harness::builder()
             .with_size(vec2(1600.0, 960.0))
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|context| TextureCraftApp::new(context, session));
+            .build_eframe(|context| AddTextureApp::new(context, session));
         harness.run_steps(4);
 
         harness.get_by_role_and_label(egui::Role::ListItem, &second).focus();

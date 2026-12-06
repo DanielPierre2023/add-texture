@@ -1,8 +1,8 @@
 //! Warp projections: the frame a new warp starts from, and Reset frame, which puts a warp's frame and corners back there
 
+use add_texture_core::{Decal, Projection, Projector};
+use add_texture_geom::Mesh;
 use serde_json::Value;
-use texturecraft_core::{Decal, Projection, Projector};
-use texturecraft_geom::Mesh;
 
 use crate::commands::{CommandSpec, bad, has_layer};
 use crate::layer_cmds::{fill_target, placement_mut};

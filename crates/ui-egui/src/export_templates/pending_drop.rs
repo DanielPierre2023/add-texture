@@ -1,4 +1,4 @@
-use texturecraft_engine::formats::SourceRef;
+use add_texture_engine::formats::SourceRef;
 
 use super::ChannelTarget;
 

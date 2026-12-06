@@ -1,10 +1,10 @@
 use crate::commands::{CommandSpec, always, bad, boolp, f32p, strp, u64p};
 use crate::{Result, Session, cmd};
+use add_texture_bake::BakePaintMap;
+use add_texture_core::{BakePaintTarget, BakedMap};
+use add_texture_geom::glam::Vec2;
 use serde_json::Value;
 use std::sync::Arc;
-use texturecraft_bake::BakePaintMap;
-use texturecraft_core::{BakePaintTarget, BakedMap};
-use texturecraft_geom::glam::Vec2;
 
 pub(super) fn specs() -> Vec<CommandSpec> {
     vec![
@@ -168,7 +168,7 @@ fn load_image(path: &str) -> Result<BakePaintMap> {
         return Err(bad("bake.paint", "image exceeds 256 MiB"));
     }
     let bytes = std::fs::read(path).map_err(|error| bad("bake.paint", error.to_string()))?;
-    let image = texturecraft_formats::decode_image_within(&bytes, texturecraft_bake::MAX_TEXELS).map_err(|error| bad("bake.paint", error.to_string()))?;
+    let image = add_texture_formats::decode_image_within(&bytes, add_texture_bake::MAX_TEXELS).map_err(|error| bad("bake.paint", error.to_string()))?;
     Ok(BakePaintMap {
         width: image.width,
         height: image.height,

@@ -1,12 +1,15 @@
-TextureCraft app icon (texturecraft.svg, texturecraft-small.svg and every file derived from them in this
-directory: texturecraft-1024.png, texturecraft.icns, texturecraft.ico, hicolor/).
+ADD Texture app icon (add-texture.svg, add-texture-small.svg and every file derived from them in this
+directory: the PNG renders, add-texture.icns, add-texture.ico, the add-texture-nightly.* and nightly/ variants and
+hicolor/).
 
-Original artwork made for this project by the project owner, drawn in ArtCraft and vectorised for
-TextureCraft (no third-party material). Licensed like the rest of TextureCraft, under either of
+The ADD brand mark with the TEXTURE label: original work by ADD Individual Solutions Ltd. The letters
+are outlines of glyphs from Fraunces ExtraBold (Copyright 2020 The Fraunces Project Authors,
+SIL Open Font License 1.1, which allows glyphs in artwork such as logos and icons); no font file
+is included. Licensed like the rest of ADD Texture, under either of
 
   * Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
   * MIT license (https://opensource.org/licenses/MIT)
 
-at your option.
+at your option. The ADD name and mark are ADD Individual Solutions Ltd's.
 
 Regenerate the derived files with packaging/icons.sh.

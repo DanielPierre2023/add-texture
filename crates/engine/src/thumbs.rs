@@ -8,7 +8,7 @@
 //!   It is rebuilt only when the document really changed, at most every [`DEBOUNCE`] seconds
 //!   (a slider drag renders at that pace, not once per frame).
 //! * A **worker thread** evaluates one target at a time from a snapshot with
-//!   [`texturecraft_compose::thumb::render`]. On wasm32 (no threads) one job runs per
+//!   [`add_texture_compose::thumb::render`]. On wasm32 (no threads) one job runs per
 //!   [`ThumbService::poll`] instead.
 //! * Results are kept in a small LRU **cache** ([`CACHE_ENTRIES`]). A result computed from an
 //!   older snapshot than the current one is dropped, so a slow job can never overwrite a newer
@@ -19,10 +19,10 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
-use texturecraft_compose::{BakedMaps, ImageStore, Inputs, PixelStore, THUMB_TEXELS, ThumbImage, ThumbTarget, thumb};
-use texturecraft_core::Project;
-use texturecraft_geom::glam::Vec3;
-use texturecraft_geom::{Mesh, UvGBuffer};
+use add_texture_compose::{BakedMaps, ImageStore, Inputs, PixelStore, THUMB_TEXELS, ThumbImage, ThumbTarget, thumb};
+use add_texture_core::Project;
+use add_texture_geom::glam::Vec3;
+use add_texture_geom::{Mesh, UvGBuffer};
 
 use crate::Session;
 
@@ -449,8 +449,8 @@ impl ThumbService {
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use super::*;
-    use texturecraft_core::Channel;
-    use texturecraft_geom::primitives;
+    use add_texture_core::Channel;
+    use add_texture_geom::primitives;
 
     fn test_session() -> crate::Result<Session> {
         Session::new_project("thumb", primitives::plane(1.0, 1), "builtin:plane", None, 128)
@@ -468,12 +468,12 @@ mod tests {
         let mut session = test_session().unwrap();
         let baked = session.doc.baked.entry(0).or_default();
         baked.resolution = 1;
-        baked.maps.insert(texturecraft_core::BakedMap::Height, Arc::new(vec![f32::NAN]));
+        baked.maps.insert(add_texture_core::BakedMap::Height, Arc::new(vec![f32::NAN]));
         let snapshot = ThumbSnapshot::new(&session, 0, &mut GbufCache::default()).unwrap();
 
         assert!(snapshot.matches(&session, 0), "unchanged shared data must not invalidate every frame");
 
-        let map = session.doc.baked.get_mut(&0).unwrap().maps.get_mut(&texturecraft_core::BakedMap::Height).unwrap();
+        let map = session.doc.baked.get_mut(&0).unwrap().maps.get_mut(&add_texture_core::BakedMap::Height).unwrap();
         Arc::make_mut(map)[0] = 0.5;
         assert!(!snapshot.matches(&session, 0), "a copy-on-write edit must invalidate the snapshot");
     }
@@ -484,8 +484,8 @@ mod tests {
         let mut session = test_session().unwrap();
         let baked = session.doc.baked.entry(0).or_default();
         baked.resolution = 4096;
-        baked.maps.insert(texturecraft_core::BakedMap::Normal, Arc::new(vec![0.5; 4096 * 4096 * 3]));
-        baked.maps.insert(texturecraft_core::BakedMap::AmbientOcclusion, Arc::new(vec![0.5; 4096 * 4096]));
+        baked.maps.insert(add_texture_core::BakedMap::Normal, Arc::new(vec![0.5; 4096 * 4096 * 3]));
+        baked.maps.insert(add_texture_core::BakedMap::AmbientOcclusion, Arc::new(vec![0.5; 4096 * 4096]));
         let snapshot = ThumbSnapshot::new(&session, 0, &mut GbufCache::default()).unwrap();
         let start = std::time::Instant::now();
 
@@ -499,7 +499,7 @@ mod tests {
     #[test]
     fn a_target_the_document_lacks_is_not_rendered() {
         let session = test_session().unwrap();
-        let removed_anchor = ThumbTarget::Stage { effect: texturecraft_core::LayerId(u64::MAX), channel: Channel::Height };
+        let removed_anchor = ThumbTarget::Stage { effect: add_texture_core::LayerId(u64::MAX), channel: Channel::Height };
         let (mut service, jobs, _results) = held_worker();
         service.begin_frame(&session, 0.0);
 
@@ -618,7 +618,7 @@ mod tests {
         eprintln!("2,000 edits: {} queued jobs, {retained} live snapshots, {retained_pixel_bytes} retained pixel bytes", queued.len());
         assert!(queued.len() <= IN_FLIGHT, "{} queued jobs bypassed the worker limit", queued.len());
         assert!(retained <= IN_FLIGHT + 1, "{retained} document snapshots retained across edits");
-        assert!(retained_pixel_bytes <= (IN_FLIGHT + 1) * texturecraft_texel::TILE_AREA * 4 * std::mem::size_of::<u16>());
+        assert!(retained_pixel_bytes <= (IN_FLIGHT + 1) * add_texture_texel::TILE_AREA * 4 * std::mem::size_of::<u16>());
 
         // Finishing stale work frees a slot for the newest document, without caching old results
         for job in queued {

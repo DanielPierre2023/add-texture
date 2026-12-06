@@ -1,6 +1,6 @@
+use add_texture_core::{TextureSet, TileGrid};
+use add_texture_texel::{ColorSpace, DilationMap};
 use rayon::prelude::*;
-use texturecraft_core::{TextureSet, TileGrid};
-use texturecraft_texel::{ColorSpace, DilationMap};
 
 use super::rendered_map::RenderedMap;
 use super::{At, Dest, ExportInput, ExportOptions, FileFormat, Padding, Sampler, diffuse_blocks, layout, resize, scale_export_side, tile_side};

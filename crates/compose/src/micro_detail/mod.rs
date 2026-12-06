@@ -13,6 +13,7 @@ mod slot_key;
 
 use std::sync::Arc;
 
+use add_texture_core::{BakedMap, MicroCurvatureType, MicroDetails};
 pub(crate) use anchor_height_cache::AnchorHeightCache;
 pub use anchor_heights::AnchorHeights;
 use cache_key::CacheKey;
@@ -21,7 +22,6 @@ use micro_cache::MicroCache;
 pub use micro_curvature::MicroCurvature;
 use rayon::prelude::*;
 use slot::Slot;
-use texturecraft_core::{BakedMap, MicroCurvatureType, MicroDetails};
 
 use crate::eval::{BLUR_BOX_PASSES, Inputs};
 use crate::working_field::REFERENCE_TILE_TEXELS;
@@ -324,7 +324,7 @@ fn occlusion_factor(micro: &MicroDetails, height: &Slot, size: (u32, u32)) -> Ve
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_core::GeneratorKind;
+    use add_texture_core::GeneratorKind;
 
     use super::*;
 

@@ -6,10 +6,10 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
+use add_texture_engine::link_cmds::{CookedMaterial, cook_link_file};
+use add_texture_engine::materials::Place;
 use serde_json::{Value, json};
-use texturecraft_engine::link_cmds::{CookedMaterial, cook_link_file};
-use texturecraft_engine::materials::Place;
 
 type ImportedMaterial = (Arc<Vec<u8>>, &'static str, CookedMaterial);
 
@@ -20,7 +20,7 @@ pub(super) struct LinkImport {
     set: usize,
     resolution: u32,
     place: Place,
-    result: Receiver<texturecraft_engine::Result<ImportedMaterial>>,
+    result: Receiver<add_texture_engine::Result<ImportedMaterial>>,
 }
 
 impl Drop for LinkImport {
@@ -29,10 +29,10 @@ impl Drop for LinkImport {
     }
 }
 
-impl TextureCraftApp {
+impl AddTextureApp {
     pub(super) fn start_link_import(&mut self, path: &str, params: &Value) -> Option<Value> {
         if !self.link_imports.is_empty() || !self.link_cooks.is_empty() {
-            self.toast("Another MaterialCraft cook is still running", true);
+            self.toast("Another ADD Material cook is still running", true);
             return None;
         }
 
@@ -59,14 +59,14 @@ impl TextureCraftApp {
         let canceled = Arc::new(AtomicBool::new(false));
         let worker_canceled = Arc::clone(&canceled);
         let budget = self.session.link_memory_budget();
-        let rx = super::spawn_worker("texturecraft-material-import", move || {
+        let rx = super::spawn_worker("add-texture-material-import", move || {
             let (source, cooked) = cook_link_file(&path, resolution, baked, budget, worker_canceled)?;
 
             // A pending installation only needs its source package and cooked outputs
             Ok((source.package, source.source_ext, cooked))
         });
         self.link_imports.push(LinkImport { project: self.session.project_id, mesh: self.session.mesh_id, canceled, set, resolution, place, result: rx });
-        self.toast("Cooking MaterialCraft material", false);
+        self.toast("Cooking ADD Material material", false);
         Some(json!({"pending":true}))
     }
 
@@ -101,7 +101,7 @@ impl TextureCraftApp {
                     self.link_imports.push(job);
                     continue;
                 }
-                Err(TryRecvError::Disconnected) => Err(texturecraft_engine::EngineError::Other("the material import stopped".into())),
+                Err(TryRecvError::Disconnected) => Err(add_texture_engine::EngineError::Other("the material import stopped".into())),
                 Ok(result) => result,
             };
 
@@ -118,24 +118,24 @@ impl TextureCraftApp {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use add_texture_engine::{Session, execute};
     use std::time::Duration;
-    use texturecraft_engine::{Session, execute};
 
     #[test]
     fn pending_import_keeps_its_original_layer_position() {
         let Some(cli) = std::env::var_os("MATERIALCRAFT_CLI") else { return };
-        let path = std::env::temp_dir().join(format!("texturecraft-pending-import-{}.mcraft", std::process::id()));
+        let path = std::env::temp_dir().join(format!("add-texture-pending-import-{}.mcraft", std::process::id()));
         let source = std::process::Command::new(cli).args(["new", "pbr"]).arg(&path).args(["--size", "32"]).output().unwrap();
         assert!(source.status.success());
-        let session = Session::new_project("Paint", texturecraft_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
+        let session = Session::new_project("Paint", add_texture_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
         let context = eframe::CreationContext::_new_kittest(egui::Context::default());
-        let mut app = TextureCraftApp::new(&context, session);
+        let mut app = AddTextureApp::new(&context, session);
         execute(&mut app.session, "layer.add.paint", &json!({"name":"Drop target"})).unwrap();
         let target = app.session.selected_layer().unwrap();
 
         let pixels = Arc::new(vec![0.25; 128 * 128]);
         let replaced = Arc::downgrade(&pixels);
-        let baked = texturecraft_engine::compose::BakedMaps { resolution: 128, maps: [(texturecraft_engine::core::BakedMap::Curvature, pixels)].into() };
+        let baked = add_texture_engine::compose::BakedMaps { resolution: 128, maps: [(add_texture_engine::core::BakedMap::Curvature, pixels)].into() };
         app.session.doc.baked.insert(0, baked);
 
         app.start_link_import(path.to_str().unwrap(), &Value::Null).unwrap();

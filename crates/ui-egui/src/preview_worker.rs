@@ -112,10 +112,10 @@ impl PreviewWorker {
         let queued_inputs = std::sync::Arc::downgrade(&pending);
         let (result_tx, results) = channel();
         let ctx = ctx.clone();
-        let spawned = std::thread::Builder::new().name("texturecraft-shelf-previews".into()).spawn(move || {
+        let spawned = std::thread::Builder::new().name("add-texture-shelf-previews".into()).spawn(move || {
             // A separate pool keeps previews from queuing ahead of the UI's work
             let threads = std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).max(1));
-            let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).thread_name(|i| format!("texturecraft-preview-{i}")).build();
+            let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).thread_name(|i| format!("add-texture-preview-{i}")).build();
             if let Err(e) = &pool {
                 log::warn!("shelf previews share the global thread pool: {e}");
             }
@@ -175,9 +175,9 @@ mod tests {
     use std::collections::HashMap;
     use std::time::{Duration, Instant};
 
-    use texturecraft_engine::core::{Generator, GeneratorKind};
-    use texturecraft_engine::materials::MATERIALS;
-    use texturecraft_engine::smart_masks::SMART_MASKS;
+    use add_texture_engine::core::{Generator, GeneratorKind};
+    use add_texture_engine::materials::MATERIALS;
+    use add_texture_engine::smart_masks::SMART_MASKS;
 
     use super::*;
     use crate::shelf_preview::ShelfPreview;

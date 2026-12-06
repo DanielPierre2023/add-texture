@@ -1,4 +1,4 @@
-use texturecraft_geom::glam::Vec3;
+use add_texture_geom::glam::Vec3;
 
 pub(crate) struct Traced {
     pub ao: f32,

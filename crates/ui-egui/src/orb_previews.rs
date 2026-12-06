@@ -196,9 +196,9 @@ mod tests {
     use std::collections::BTreeMap;
     use std::time::{Duration, Instant};
 
+    use add_texture_engine::compose::ImageRes;
+    use add_texture_engine::core::{Channel, Fill, Source};
     use egui::Color32;
-    use texturecraft_engine::compose::ImageRes;
-    use texturecraft_engine::core::{Channel, Fill, Source};
 
     use super::*;
     use crate::orb_material::OrbMaterial;

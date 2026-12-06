@@ -1,12 +1,12 @@
 //! Acceptance: an agent completes realistic texturing tasks over MCP, checked only through MCP
 //! results (plus the exported files on disk), and the server holds its security line.
 
+use add_texture_automation::{AddTextureMcp, AuthorizedWorkspace, BridgeClient, Filesystem, Headless, rpc};
 use base64::Engine as _;
 use rmcp::model::{CallToolRequestParams, CallToolResult, ClientConfig};
 use rmcp::service::RunningService;
 use rmcp::{ClientHandler, RoleClient, ServiceExt};
 use serde_json::{Value, json};
-use texturecraft_automation::{AuthorizedWorkspace, BridgeClient, Filesystem, Headless, TexturecraftMcp, rpc};
 
 #[derive(Clone, Default)]
 struct Client;
@@ -21,9 +21,9 @@ type Server = tokio::task::JoinHandle<()>;
 
 async fn connect(fs: Filesystem) -> (Conn, Server) {
     let (s, c) = tokio::io::duplex(1 << 22);
-    let session = texturecraft_engine::Session::new_project("t", texturecraft_engine::geom::primitives::cube(2.0), "builtin:cube", None, 128).unwrap();
+    let session = add_texture_engine::Session::new_project("t", add_texture_engine::geom::primitives::cube(2.0), "builtin:cube", None, 128).unwrap();
     let server = tokio::spawn(async move {
-        if let Ok(running) = TexturecraftMcp::headless(Headless::new(session, fs)).serve(s).await {
+        if let Ok(running) = AddTextureMcp::headless(Headless::new(session, fs)).serve(s).await {
             let _ = running.waiting().await;
         }
     });
@@ -400,7 +400,7 @@ async fn every_tool_rejects_junk_without_panicking() {
 /// Bridge mode against a control-protocol server (the headless one speaks the app's protocol).
 #[tokio::test(flavor = "multi_thread")]
 async fn bridge_mode_forwards_to_a_control_server() {
-    let session = texturecraft_engine::Session::new_project("t", texturecraft_engine::geom::primitives::cube(2.0), "builtin:cube", None, 128).unwrap();
+    let session = add_texture_engine::Session::new_project("t", add_texture_engine::geom::primitives::cube(2.0), "builtin:cube", None, 128).unwrap();
     let h = std::sync::Arc::new(std::sync::Mutex::new(Headless::new(session, Filesystem::Denied)));
     let token = "bridge-test-token-0123456789".to_string();
     let (tx, rx) = std::sync::mpsc::channel();
@@ -410,7 +410,7 @@ async fn bridge_mode_forwards_to_a_control_server() {
 
     let (s, c) = tokio::io::duplex(1 << 20);
     let server = tokio::spawn(async move {
-        if let Ok(running) = TexturecraftMcp::bridge(BridgeClient::new(port, token)).serve(s).await {
+        if let Ok(running) = AddTextureMcp::bridge(BridgeClient::new(port, token)).serve(s).await {
             let _ = running.waiting().await;
         }
     });
@@ -430,7 +430,7 @@ async fn bridge_mode_forwards_to_a_control_server() {
 
     let (s, c) = tokio::io::duplex(1 << 20);
     let server = tokio::spawn(async move {
-        if let Ok(running) = TexturecraftMcp::bridge(BridgeClient::new(port, "wrong-token-0123456789".into())).serve(s).await {
+        if let Ok(running) = AddTextureMcp::bridge(BridgeClient::new(port, "wrong-token-0123456789".into())).serve(s).await {
             let _ = running.waiting().await;
         }
     });

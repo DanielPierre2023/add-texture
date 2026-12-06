@@ -1,10 +1,10 @@
 //! Solo: a view-only preview of one layer on its own. The compositor draws a copy of the project
 //! in which the other layers of the soloed layer's texture set are hidden (see
-//! [`texturecraft_compose::solo_project`]); the document, the undo history, saving, exporting and
+//! [`add_texture_compose::solo_project`]); the document, the undo history, saving, exporting and
 //! baking never see it.
 
+use add_texture_core::{LayerId, Project};
 use serde_json::{Value, json};
-use texturecraft_core::{LayerId, Project};
 
 use crate::commands::{CommandSpec, always, bad, boolp, layer_param};
 use crate::{Result, Session, cmd};
@@ -64,13 +64,13 @@ impl Session {
     /// The project as the compositor draws it: the soloed layer's, or None for the document's own.
     pub(crate) fn solo_view(&self) -> Option<Project> {
         let solo = self.solo?;
-        texturecraft_compose::solo_project(&self.doc.project, solo.layer, solo.ignore_mask)
+        add_texture_compose::solo_project(&self.doc.project, solo.layer, solo.ignore_mask)
     }
 
     /// Sample document pixels while solo keeps its own composite in the viewport cache.
-    pub(crate) fn document_composite(&self, ts: usize, tiles: &[(u32, u32)]) -> Option<std::borrow::Cow<'_, texturecraft_compose::Composite>> {
+    pub(crate) fn document_composite(&self, ts: usize, tiles: &[(u32, u32)]) -> Option<std::borrow::Cow<'_, add_texture_compose::Composite>> {
+        use add_texture_compose::{Composite, composite_tiles, pad_tiles};
         use std::borrow::Cow;
-        use texturecraft_compose::{Composite, composite_tiles, pad_tiles};
 
         let cache = self.caches.get(ts)?;
         if self.solo.is_none() {

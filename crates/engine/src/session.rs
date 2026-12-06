@@ -3,15 +3,15 @@
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 use std::sync::Arc;
 
-use serde::{Deserialize, Serialize};
-use texturecraft_compose::{
+use add_texture_compose::{
     BakedMaps, BelowCache, Composite, PaintTarget, PixelStore, StackKey, StrokePreview, covered_tiles, pad_tiles, stack_reads_neighbours,
 };
-use texturecraft_core::{Channel, Layer, LayerId, LayerKind, Project, TextureSet};
-use texturecraft_geom::glam::Vec2;
-use texturecraft_geom::{Bvh, Mesh, OrbitCamera, UvGBuffer};
-use texturecraft_paint::{BrushSettings, EyeDepth, Stroke, StrokeCanvas};
-use texturecraft_texel::DilationMap;
+use add_texture_core::{Channel, Layer, LayerId, LayerKind, Project, TextureSet};
+use add_texture_geom::glam::Vec2;
+use add_texture_geom::{Bvh, Mesh, OrbitCamera, UvGBuffer};
+use add_texture_paint::{BrushSettings, EyeDepth, Stroke, StrokeCanvas};
+use add_texture_texel::DilationMap;
+use serde::{Deserialize, Serialize};
 
 use crate::fill_mode::FillMode;
 pub use crate::stencil_look::StencilLook;
@@ -28,7 +28,7 @@ pub struct Document {
     pub project: Project,
     pub pixels: PixelStore,
     pub baked: BTreeMap<usize, BakedMaps>,
-    pub bake_paint: BTreeMap<(usize, texturecraft_core::BakePaintTarget), Arc<texturecraft_bake::BakePaintMap>>,
+    pub bake_paint: BTreeMap<(usize, add_texture_core::BakePaintTarget), Arc<add_texture_bake::BakePaintMap>>,
     /// Imported image resources by name: original file bytes.
     pub resources: BTreeMap<String, Arc<Vec<u8>>>,
     /// High-definition meshes and cage for baking (saved inside the project)
@@ -69,7 +69,7 @@ impl SetCache {
         // Padding stays inside each UV tile
         let dilation = DilationMap::in_blocks(&gbuf.coverage_mask(), w, h, Some(DISPLAY_PADDING), ts.block_resolution());
         let covered = covered_tiles(&gbuf);
-        let all: BTreeSet<(u32, u32)> = texturecraft_compose::all_tiles(w, h).into_iter().collect();
+        let all: BTreeSet<(u32, u32)> = add_texture_compose::all_tiles(w, h).into_iter().collect();
         SetCache {
             size: (w, h),
             gbuf: Arc::new(gbuf),
@@ -151,7 +151,7 @@ pub enum ViewMode {
     /// One channel, unlit.
     Channel(Channel),
     /// A baked mesh map.
-    MeshMap(texturecraft_core::BakedMap),
+    MeshMap(add_texture_core::BakedMap),
     /// UV checker (texel density and seams).
     UvChecker,
     /// One layer's mask, in grayscale (Alt+click a mask).
@@ -362,15 +362,15 @@ pub(crate) struct ActiveStroke {
     pub viewport: Vec2,
     pub values: BTreeMap<Channel, [f32; 3]>,
     /// What a mask stroke paints, resolved once so staging, preview and commit read one image
-    pub mask_gray: texturecraft_compose::MaskGray,
+    pub mask_gray: add_texture_compose::MaskGray,
     pub erase: bool,
     /// Projection tool: the stencil captured with the stroke's camera.
-    pub stencil: Option<texturecraft_compose::Stencil>,
+    pub stencil: Option<add_texture_compose::Stencil>,
     /// History snapshot taken when the stroke began.
     pub before: Document,
     pub label: String,
     /// The commit's destination tiles, copied as the stroke reaches them.
-    pub staging: texturecraft_paint::Staging,
+    pub staging: add_texture_paint::Staging,
 }
 
 /// A stroke visibility buffer and what it was rendered for: camera, size, mesh id.
@@ -470,7 +470,7 @@ pub struct Session {
     /// Channel blending copied from an effect (see [`crate::effect_blending_cmds`])
     pub blending_clipboard: Option<crate::effect_blending_cmds::CopiedBlending>,
     /// Decoded image resources (rebuilt from `doc.resources` by `Session::sync_images`).
-    pub images: texturecraft_compose::ImageStore,
+    pub images: add_texture_compose::ImageStore,
     /// Resource names whose decoded pixels match a library alpha.
     pub(crate) library_alphas: BTreeSet<String>,
     /// Resources whose file was read for the Resources Updater, by name: the verdict stays while the file's size and time do
@@ -505,7 +505,7 @@ pub struct Session {
     /// are unchanged, so back-to-back dabs start instantly.
     pub(crate) depth_cache: Option<DepthCache>,
     /// Projection fill depth maps shared by this session's tile batches.
-    projector_depth_cache: texturecraft_compose::ProjectorDepthCache,
+    projector_depth_cache: add_texture_compose::ProjectorDepthCache,
     /// The polygon fill box being dragged
     pub(crate) polygon_fill_drag: Option<crate::polygon_fill_drag::PolygonFillDrag>,
     /// The user's export presets (kept when another project opens).
@@ -597,7 +597,7 @@ impl Session {
     /// shows; project-dependent commands are refused.
     pub fn closed() -> Result<Session> {
         // The hidden placeholder uses the minimum supported texture resolution
-        let mut session = Session::new_project("", texturecraft_geom::primitives::plane(1.0, 1), "builtin:plane", None, texturecraft_core::MIN_RESOLUTION)?;
+        let mut session = Session::new_project("", add_texture_geom::primitives::plane(1.0, 1), "builtin:plane", None, add_texture_core::MIN_RESOLUTION)?;
         session.project_open = false;
 
         Ok(session)
@@ -816,7 +816,7 @@ impl Session {
         let is_added = |name: &str| added_resource_names.contains(name);
         let added_environment = self.doc.project.display.environment_resource().is_some_and(is_added);
         let uses_added_resource = |texture_set_index: usize| {
-            use texturecraft_core::{EffectKind, Fill, Filter};
+            use add_texture_core::{EffectKind, Fill, Filter};
 
             let uses_link = |fill: &Fill| fill.link.as_ref().is_some_and(|link| is_added(&link.package));
             let uses_fill = |fill: &Fill| fill.sources.values().any(|source| source.images().into_iter().any(is_added)) || uses_link(fill);
@@ -929,7 +929,7 @@ impl Session {
                     let (want, scales) = (ts.channel_list(), ts.block_scales());
                     if c.composite.channels.keys().copied().collect::<Vec<_>>() != want || c.composite.block_scales != scales {
                         c.composite = Composite { block_scales: scales, ..Composite::with_size(&want, c.size.0, c.size.1) };
-                        c.upload.extend(texturecraft_compose::all_tiles(c.size.0, c.size.1));
+                        c.upload.extend(add_texture_compose::all_tiles(c.size.0, c.size.1));
                         c.invalidate_all();
                     }
                 }
@@ -1156,7 +1156,7 @@ impl Session {
                 }
 
                 let empty = BakedMaps::default();
-                let inputs = texturecraft_compose::Inputs {
+                let inputs = add_texture_compose::Inputs {
                     project: solo_view.as_ref().unwrap_or(&self.doc.project),
                     ts,
                     mesh: &self.mesh,
@@ -1171,7 +1171,7 @@ impl Session {
 
                 // Look ahead so sliced updates filter a run of tiles once
                 cache.below.ahead = if budget_ms.is_finite() { tiles_ahead(&cache.dirty, &tiles) } else { Vec::new() };
-                texturecraft_compose::composite_tiles_with_projectors(
+                add_texture_compose::composite_tiles_with_projectors(
                     &inputs,
                     &self.mesh,
                     &mut self.projector_depth_cache,
@@ -1258,10 +1258,10 @@ impl Session {
 
     /// `f` on the compositor inputs of texture set `ts` (without a live stroke; None for a set
     /// not ready).
-    pub(crate) fn with_inputs<R>(&self, ts: usize, f: impl FnOnce(&texturecraft_compose::Inputs) -> Option<R>) -> Option<R> {
+    pub(crate) fn with_inputs<R>(&self, ts: usize, f: impl FnOnce(&add_texture_compose::Inputs) -> Option<R>) -> Option<R> {
         let cache = self.caches.get(ts)?;
         let empty = BakedMaps::default();
-        f(&texturecraft_compose::Inputs {
+        f(&add_texture_compose::Inputs {
             project: &self.doc.project,
             ts,
             mesh: &self.mesh,
@@ -1278,7 +1278,7 @@ impl Session {
     /// Grayscale RGBA8 of layer `id`'s mask at `size²` for the mask view (None without a mask).
     pub fn mask_view_rgba(&self, id: LayerId, size: u32) -> Option<Vec<u8>> {
         let (ts, _, _) = self.doc.project.locate(id)?;
-        let gray = self.with_inputs(ts, |inp| texturecraft_compose::mask_image(inp, id, size))?;
+        let gray = self.with_inputs(ts, |inp| add_texture_compose::mask_image(inp, id, size))?;
         Some(gray.iter().flat_map(|g| [*g, *g, *g, 255]).collect())
     }
 
@@ -1286,7 +1286,7 @@ impl Session {
     /// values as stored; HDR values clamp to 1). Returns None for a missing image, excessive
     /// resolution or allocation failure.
     pub fn image_view_rgba(&self, size: u32) -> Option<Vec<u8>> {
-        if size > texturecraft_core::MAX_RESOLUTION {
+        if size > add_texture_core::MAX_RESOLUTION {
             return None;
         }
 
@@ -1320,22 +1320,22 @@ impl Session {
     /// Uncovered and out-of-range texels read zero; neighbourhood filters also read surrounding texels
     pub fn mask_at(&self, id: LayerId, texels: &[(u32, u32)]) -> Option<Vec<f32>> {
         let (texture_set, _, _) = self.doc.project.locate(id)?;
-        self.with_inputs(texture_set, |inputs| texturecraft_compose::mask_at(inputs, id, texels))
+        self.with_inputs(texture_set, |inputs| add_texture_compose::mask_at(inputs, id, texels))
     }
 
     /// Histogram (`bins` buckets over 0..1) of the values entering effect `effect`: its layer's
     /// mask, or for a content effect the layer's `channel` (None for an unknown effect).
-    pub fn effect_histogram(&self, effect: LayerId, channel: Channel, bins: usize) -> Option<texturecraft_compose::EffectHistogram> {
+    pub fn effect_histogram(&self, effect: LayerId, channel: Channel, bins: usize) -> Option<add_texture_compose::EffectHistogram> {
         let (owner, _) = self.doc.project.effect(effect)?;
         let (ts, _, _) = self.doc.project.locate(owner)?;
-        self.with_inputs(ts, |inp| texturecraft_compose::effect_histogram(inp, effect, channel, bins))
+        self.with_inputs(ts, |inp| add_texture_compose::effect_histogram(inp, effect, channel, bins))
     }
 
     /// Histograms (`bins` buckets over 0..1) of what the two sides of compare mask `effect` read, left then right (None for an unknown effect or one that is no compare mask)
     pub fn compare_histograms(&self, effect: LayerId, bins: usize) -> Option<[Vec<u32>; 2]> {
         let (owner, _) = self.doc.project.effect(effect)?;
         let (ts, _, _) = self.doc.project.locate(owner)?;
-        self.with_inputs(ts, |inp| texturecraft_compose::compare_histograms(inp, effect, bins))
+        self.with_inputs(ts, |inp| add_texture_compose::compare_histograms(inp, effect, bins))
     }
 
     pub fn baked(&self, ts: usize) -> Option<&BakedMaps> {
@@ -1345,7 +1345,7 @@ impl Session {
     /// Bytes held by painted layer pixels, the composites of every texture set and their
     /// hot-layer caches.
     pub fn memory(&self) -> Memory {
-        let composites = self.caches.iter().flat_map(|c| c.composite.channels.values()).map(texturecraft_texel::TileImage::bytes).sum();
+        let composites = self.caches.iter().flat_map(|c| c.composite.channels.values()).map(add_texture_texel::TileImage::bytes).sum();
         Memory { pixels: self.doc.pixels.bytes(), composites, cache: self.caches.iter().map(|c| c.below.bytes()).sum() }
     }
 }
@@ -1382,7 +1382,7 @@ fn next_chunk(dirty: &mut BTreeSet<(u32, u32)>, max_tiles: usize) -> Vec<(u32, u
     }
 
     // Keep only the earliest block-ordered tiles in this chunk
-    let block_order = |(x, y)| (y / texturecraft_compose::BLOCK, x / texturecraft_compose::BLOCK, y, x);
+    let block_order = |(x, y)| (y / add_texture_compose::BLOCK, x / add_texture_compose::BLOCK, y, x);
     let mut keys = dirty.iter().copied().map(block_order);
     let mut selected: BinaryHeap<_> = keys.by_ref().take(max_tiles).collect();
     for key in keys {
@@ -1408,7 +1408,7 @@ const FILTER_AHEAD: usize = 64;
 
 /// The dirty tiles composited after `chunk` in its 16 × 16 tile blocks, in the order [`next_chunk`] takes them, at most [`FILTER_AHEAD`].
 fn tiles_ahead(dirty: &BTreeSet<(u32, u32)>, chunk: &[(u32, u32)]) -> Vec<(u32, u32)> {
-    let block = |&(x, y): &(u32, u32)| (y / texturecraft_compose::BLOCK, x / texturecraft_compose::BLOCK);
+    let block = |&(x, y): &(u32, u32)| (y / add_texture_compose::BLOCK, x / add_texture_compose::BLOCK);
     let blocks: BTreeSet<(u32, u32)> = chunk.iter().map(block).collect();
     let mut ahead: Vec<(u32, u32)> = dirty.iter().copied().filter(|tile| blocks.contains(&block(tile))).collect();
     ahead.sort_by_key(|tile| (block(tile), tile.1, tile.0));
@@ -1428,12 +1428,12 @@ pub fn check_resolution(r: u32) -> Result<u32> {
 /// A texture set's texels over all its UV tiles must stay within what bakes and caches hold.
 pub fn check_size(ts: &TextureSet) -> Result<()> {
     let (w, h) = ts.size();
-    if u64::from(w) * u64::from(h) > texturecraft_bake::MAX_TEXELS {
+    if u64::from(w) * u64::from(h) > add_texture_bake::MAX_TEXELS {
         return Err(EngineError::Other(format!(
             "{} UV tiles at {} exceed {} texels: lower the resolution",
             ts.uv_tiles.len(),
             ts.resolution,
-            texturecraft_bake::MAX_TEXELS
+            add_texture_bake::MAX_TEXELS
         )));
     }
     Ok(())

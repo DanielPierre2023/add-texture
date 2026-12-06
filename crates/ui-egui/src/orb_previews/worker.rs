@@ -13,10 +13,10 @@ impl Worker {
     pub(super) fn start() -> Option<Worker> {
         let (jobs, job_rx) = std::sync::mpsc::channel::<(OrbJob, Context)>();
         let (result_tx, results) = std::sync::mpsc::channel();
-        let spawned = std::thread::Builder::new().name("texturecraft-material-orbs".into()).spawn(move || {
+        let spawned = std::thread::Builder::new().name("add-texture-material-orbs".into()).spawn(move || {
             // Its own pool keeps orbs from queuing ahead of painting and compositing
             let threads = std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).max(1));
-            let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).thread_name(|i| format!("texturecraft-orb-{i}")).build();
+            let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).thread_name(|i| format!("add-texture-orb-{i}")).build();
             let mut waiting: Vec<OrbJob> = Vec::new();
             let mut repaint: Option<Context> = None;
             loop {

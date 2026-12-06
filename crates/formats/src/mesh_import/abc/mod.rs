@@ -3,7 +3,7 @@
 #[cfg(test)]
 mod tests;
 
-use texturecraft_geom::glam::{Mat3, Mat4, Vec2, Vec3};
+use add_texture_geom::glam::{Mat3, Mat4, Vec2, Vec3};
 
 use super::{Corner, PolygonSink, RawMesh};
 use crate::{FormatError, Result, malformed};
@@ -17,7 +17,7 @@ const MAX_DEPTH: usize = 256;
 fn limits() -> craft_mesh::Limits {
     craft_mesh::Limits {
         max_vertices: super::MAX_VERTICES,
-        max_triangles: texturecraft_geom::MAX_TRIANGLES,
+        max_triangles: add_texture_geom::MAX_TRIANGLES,
         max_face_corners: super::MAX_VERTICES,
         max_meshes: super::MAX_VERTICES,
         max_parts: super::MAX_VERTICES,

@@ -1,8 +1,8 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Mutex};
 
-use texturecraft_core::BakedMap;
-use texturecraft_geom::NO_TRI;
+use add_texture_core::BakedMap;
+use add_texture_geom::NO_TRI;
 
 use crate::eval::Inputs;
 use crate::field_cache_key::FieldCacheKey;

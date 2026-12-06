@@ -1,6 +1,6 @@
-# TextureCraft features
+# ADD Texture features
 
-Everything TextureCraft does today, by area. What's still missing is in [`ROADMAP.md`](../ROADMAP.md).
+Everything ADD Texture does today, by area. What's still missing is in [`ROADMAP.md`](../ROADMAP.md).
 
 ## Paint in 3D
 
@@ -105,19 +105,19 @@ Everything TextureCraft does today, by area. What's still missing is in [`ROADMA
   updated image, and an imported mesh map refreshes while it still matches the previous source.
   *Select new resource* links an image to another file. The list refreshes while the window is open,
   and a notice offers *Update* when changed files are found on opening a project or regaining focus.
-  Linked MaterialCraft packages appear without a source file. Re-cooking a linked fill layer refreshes
+  Linked ADD Material packages appear without a source file. Re-cooking a linked fill layer refreshes
   its cooked maps.
 - **Your own library:** right-click a layer or folder, choose *Create smart material*, and it
   appears under *My smart materials*, pixels and images included. *Create smart mask* in the same
   menu saves just the layer's mask (all its effects, painted pixels and images); it appears under
   *My smart masks* and applies to any layer like a built-in smart mask.
-- **MaterialCraft materials:** *File › Import material*, a drop on the window, or MaterialCraft's
-  *File › Send to TextureCraft* (it lands under *My smart materials*) adds a `.mcmat` portable
+- **ADD Material materials:** *File › Import material*, a drop on the window, or ADD Material's
+  *File › Send to ADD Texture* (it lands under *My smart materials*) adds a `.mcmat` portable
   material, or a `.mcraft` package, as a fill layer. Its exposed graph inputs (numbers, vectors,
   toggles, options, colors) and presets appear in the layer's properties. Editing them re-cooks
-  the maps through MaterialCraft's command line at the selected resolution, on a worker
+  the maps through ADD Material's command line at the selected resolution, on a worker
   thread, with the set's baked mesh maps (curvature, AO, thickness…) feeding graph inputs of the
-  same name. *Open in MaterialCraft* edits the graph itself. In the browser the cooked maps paint,
+  same name. *Open in ADD Material* edits the graph itself. In the browser the cooked maps paint,
   but the inputs are read-only.
 
 ## Files and texture sets
@@ -139,7 +139,7 @@ Everything TextureCraft does today, by area. What's still missing is in [`ROADMA
 - **File › New project...** opens a setup form with BASIC SETTINGS (*Select...* a mesh file,
   the project template, the document resolution; Create waits for a mesh) and ADVANCED SETTINGS (normal
   map format, *Use UV Tile workflow*, *Import cameras*, *Rebuild mesh UVs*, *Import baked maps*, physical size, color
-  management). The project is named after the mesh file. Settings TextureCraft does not have yet
+  management). The project is named after the mesh file. Settings ADD Texture does not have yet
   (tangent space per fragment, UV tiles as separate texture sets, a custom unit scale, OpenColorIO)
   are shown disabled with a hint; projects use Legacy color
   management. In the browser, *Select...* opens the browser's file picker.
@@ -211,7 +211,7 @@ Everything TextureCraft does today, by area. What's still missing is in [`ROADMA
   channels of one file. A UDIM map that lost a tile to an earlier texture set's file name or to a
   UDIM pattern an earlier MaterialX document of the export uses gets no binding, and a mesh with no materials gets one implicit "default" material bound to the Default
   texture set. Ambient occlusion, height and specular are not bound (the material has occlusion,
-  displacement and specularColor inputs, but TextureCraft does not fill them), nor are glossiness
+  displacement and specularColor inputs, but ADD Texture does not fill them), nor are glossiness
   (no matching input) and baked maps; sheen, anisotropy, transmission, scatter and coat normal have no
   UsdPreviewSurface input. Colour maps written as sRGB are tagged sRGB, other maps raw; a DirectX normal map is
   flipped back in the material. A texture set outside the export has no textures in the file. A
@@ -279,9 +279,9 @@ Everything TextureCraft does today, by area. What's still missing is in [`ROADMA
   desktops that leave the frame to the app, such as GNOME), the macOS traffic lights over the same
   strip, and the system's frame instead with `prefs.system_title_bar` through `ui.set` (for now).
 - **A pen on a Linux Wayland desktop** can move the cursor and paint as a pointer through Xwayland.
-  At launch, TextureCraft uses Xwayland when it detects a pen, finds the X11 libraries and the
+  At launch, ADD Texture uses Xwayland when it detects a pen, finds the X11 libraries and the
   local X server accepts setup. Otherwise it uses native Wayland. Set
-  `TEXTURECRAFT_NATIVE_WAYLAND=1` to keep native Wayland. The Flatpak grants X11 access only as a
+  `ADD_TEXTURE_NATIVE_WAYLAND=1` to keep native Wayland. The Flatpak grants X11 access only as a
   fallback when Wayland is unavailable. Linux pen pressure is tracked separately in
   [#818](https://github.com/storytold/texturecraft/pull/818) and
   [#816](https://github.com/storytold/texturecraft/issues/816).
@@ -304,7 +304,7 @@ Everything TextureCraft does today, by area. What's still missing is in [`ROADMA
 - **No project at launch**: empty views, panels and toolbars until you create or open one (File ›
   New project, Open, Recent projects, Open sample project); File › Close returns to that state.
 - A **data folder** of your choice for autosaves, smart materials, presets, templates and UI
-  layouts, on any drive (Settings › General › Files › Data folder, with `Documents/TextureCraft` as
+  layouts, on any drive (Settings › General › Files › Data folder, with `Documents/ADD Texture` as
   the default). Nightly shows its fixed profile path in the same row.
 - **Autosave**: each project keeps its own copy in the data folder's `autosave`, named
   `<name>-copy-<suffix>.tcraft` after its saved file (or, until it is saved, the project), so projects made from
@@ -323,7 +323,7 @@ Everything TextureCraft does today, by area. What's still missing is in [`ROADMA
   channel to a text file with each entry's recorded UTC time, severity and source. The desktop app asks
   for a destination, and the browser downloads the file.
 - A **History** panel: click any step to go back to it, or forward again to an undone one.
-- **11 languages:** English, French, German, Spanish, Portuguese, Italian, Russian, Japanese,
+- **12 languages:** English, French, German, Spanish, Portuguese, Italian, Romanian, Russian, Japanese,
   Chinese, Korean and Arabic, switchable live. A build without the shared craft-i18n catalogs
   offers English only, and Japanese, Chinese, Korean and Arabic can be picked only where a font
   for their script is available (craft-fonts or the system's); otherwise they show greyed out.
@@ -334,9 +334,9 @@ Everything TextureCraft does today, by area. What's still missing is in [`ROADMA
 
 Everything you can do in the window, an agent can do too:
 
-- **CLI:** `texturecraft-cli new builtin:material_ball out.tcraft`, `bake`, `export`, `render`,
+- **CLI:** `add-texture-cli new builtin:material_ball out.tcraft`, `bake`, `export`, `render`,
   `run <command> <params>`, `batch`, `commands`, `info`.
-- **MCP server:** `texturecraft-cli mcp` gives Claude and other agents tools to create projects,
+- **MCP server:** `add-texture-cli mcp` gives Claude and other agents tools to create projects,
   add layers and masks, paint strokes, add high polys and a cage, bake, export textures and the
   mesh, reimport a changed mesh, render previews and inspect everything they changed, with file
   access limited to the folders you give it.

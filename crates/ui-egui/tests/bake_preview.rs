@@ -1,16 +1,16 @@
 //! Bake mode: while a bake runs the 3D view shows the maps landing on the model, the previous view
 //! mode comes back when the bake ends, is cancelled or Bake mode is left, and painting is paused.
 
+use add_texture_engine::ViewMode;
+use add_texture_engine::core::{BakeResolution, BakedMap};
+use add_texture_ui_egui::AddTextureApp;
+use add_texture_ui_egui::state::Mode;
 use egui_kittest::Harness;
-use texturecraft_engine::ViewMode;
-use texturecraft_engine::core::{BakeResolution, BakedMap};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::Mode;
 
 const MAPS: [BakedMap; 3] = [BakedMap::Id, BakedMap::AmbientOcclusion, BakedMap::Height];
 
-fn harness() -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> Harness<'static, AddTextureApp> {
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     for texture_set in &mut session.doc.project.texture_sets {
         texture_set.bake = Default::default();
         texture_set.bake.common.resolution = BakeResolution::R64;
@@ -21,15 +21,15 @@ fn harness() -> Harness<'static, TextureCraftApp> {
     session.view = ViewMode::UvChecker;
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1400.0, 900.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|context| AddTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Baking;
     harness.run_steps(3);
     harness
 }
 
 /// Frames until the bake is gone, with the view mode after each one.
-fn run_to_the_end(harness: &mut Harness<'static, TextureCraftApp>) -> Vec<ViewMode> {
+fn run_to_the_end(harness: &mut Harness<'static, AddTextureApp>) -> Vec<ViewMode> {
     let mut seen = Vec::new();
     for _ in 0..4000 {
         harness.run_steps(1);
@@ -81,7 +81,7 @@ fn cancelling_before_a_map_finishes_restores_the_view_and_leaves_the_document_al
 
     assert!(harness.state().session.bake_preview_active());
 
-    let (at, viewport) = (texturecraft_engine::geom::glam::Vec2::new(5.0, 5.0), texturecraft_engine::geom::glam::Vec2::new(100.0, 100.0));
+    let (at, viewport) = (add_texture_engine::geom::glam::Vec2::new(5.0, 5.0), add_texture_engine::geom::glam::Vec2::new(100.0, 100.0));
     assert!(harness.state_mut().session.begin_stroke(at, viewport, 1.0).is_err(), "painting is paused");
 
     harness.state_mut().cancel_bake();
@@ -111,14 +111,14 @@ fn leaving_bake_mode_closes_the_preview_but_the_bake_goes_on() {
 
 #[test]
 fn the_painting_message_is_a_translated_key() {
-    assert_eq!(texturecraft_ui_egui::PAINTING_PAUSED, texturecraft_engine::bake_preview::PAINTING_PAUSED);
+    assert_eq!(add_texture_ui_egui::PAINTING_PAUSED, add_texture_engine::bake_preview::PAINTING_PAUSED);
 }
 
 #[test]
 fn a_ready_result_waits_for_the_map_stream_to_close() {
+    use add_texture_engine::bake::Progress;
+    use add_texture_ui_egui::{BakeJob, RunningBake};
     use std::sync::{Arc, atomic::AtomicUsize, mpsc};
-    use texturecraft_engine::bake::Progress;
-    use texturecraft_ui_egui::{BakeJob, RunningBake};
 
     let mut harness = harness();
     let before = harness.state().session.doc.baked.clone();

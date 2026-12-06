@@ -1,4 +1,4 @@
-use texturecraft_core::BakedMap;
+use add_texture_core::BakedMap;
 
 /// What the 3D view shows while a bake runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

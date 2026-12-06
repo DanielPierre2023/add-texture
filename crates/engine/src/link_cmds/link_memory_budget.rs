@@ -25,7 +25,7 @@ impl LinkMemoryBudget {
         let required_bytes = u128::from(self.retained_bytes) + u128::from(additional_bytes);
         if required_bytes > u128::from(self.cap_bytes) {
             return Err(EngineError::Other(format!(
-                "MaterialCraft cook requires an estimated {required_bytes} bytes of RAM, exceeding the configured cap of {} bytes",
+                "ADD Material cook requires an estimated {required_bytes} bytes of RAM, exceeding the configured cap of {} bytes",
                 self.cap_bytes
             )));
         }
@@ -43,7 +43,7 @@ impl LinkMemoryBudget {
 
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn child_allowance(self) -> u64 {
-        let allowance = self.remaining().min(texturecraft_formats::available_save_resources().1);
+        let allowance = self.remaining().min(add_texture_formats::available_save_resources().1);
         #[cfg(any(target_os = "linux", target_os = "macos", target_os = "freebsd"))]
         let allowance = allowance.min(rustix::process::getrlimit(rustix::process::Resource::As).current.unwrap_or(u64::MAX));
 
@@ -52,7 +52,7 @@ impl LinkMemoryBudget {
 
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn check_available(self, temporary_bytes: u64) -> Result<()> {
-        let available_bytes = texturecraft_formats::available_save_resources().1;
+        let available_bytes = add_texture_formats::available_save_resources().1;
         #[cfg(any(target_os = "linux", target_os = "macos", target_os = "freebsd"))]
         let available_bytes = match rustix::process::getrlimit(rustix::process::Resource::As).current {
             // Physical memory can be plentiful while the host has little address space left
@@ -62,7 +62,7 @@ impl LinkMemoryBudget {
 
         if temporary_bytes > available_bytes {
             return Err(EngineError::Other(format!(
-                "MaterialCraft cook requires an estimated {temporary_bytes} additional bytes of RAM, with {available_bytes} bytes currently available and a configured cap of {} bytes",
+                "ADD Material cook requires an estimated {temporary_bytes} additional bytes of RAM, with {available_bytes} bytes currently available and a configured cap of {} bytes",
                 self.cap_bytes
             )));
         }

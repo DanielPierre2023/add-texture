@@ -1,18 +1,18 @@
 //! The Log panel as in the reference: "[Source] message" lines, multi-selection, and the
 //! right-click menu with Copy to clipboard, Clear (GENERAL) and Clear all / Clear selected (ASSETS)
 
+use add_texture_ui_egui::AddTextureApp;
+use add_texture_ui_egui::docking::Panel;
 use egui::{Event, Modifiers, OutputCommand};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
 
-fn app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn app() -> Harness<'static, AddTextureApp> {
+    let session = add_texture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     {
         let log = &mut h.state_mut().session.log;
@@ -28,12 +28,12 @@ fn app() -> Harness<'static, TextureCraftApp> {
     h
 }
 
-fn line<'h>(h: &'h Harness<'_, TextureCraftApp>, text: &'h str) -> egui_kittest::Node<'h> {
+fn line<'h>(h: &'h Harness<'_, AddTextureApp>, text: &'h str) -> egui_kittest::Node<'h> {
     // The status bar repeats the last message; the panel's line is the topmost one
     h.get_all_by_label(text).min_by(|a, b| a.rect().top().total_cmp(&b.rect().top())).unwrap_or_else(|| panic!("{text}"))
 }
 
-fn key_click(h: &mut Harness<'_, TextureCraftApp>, text: &str, modifiers: Modifiers) {
+fn key_click(h: &mut Harness<'_, AddTextureApp>, text: &str, modifiers: Modifiers) {
     let at = line(h, text).rect().center();
     h.hover_at(at);
     h.step();
@@ -142,16 +142,16 @@ fn assets_has_a_greyed_filter_button_with_the_hint() {
     h.run_steps(2);
     h.hover_at(at);
     h.run_steps(30);
-    assert!(h.query_by_label(texturecraft_ui_egui::unavailable::NOT_AVAILABLE).is_some());
+    assert!(h.query_by_label(add_texture_ui_egui::unavailable::NOT_AVAILABLE).is_some());
 }
 
 #[test]
 fn renderer_settings_stays_open_when_opened_in_rendering_mode() {
     let mut h = app();
-    h.state_mut().ui.mode = texturecraft_ui_egui::state::Mode::Rendering;
+    h.state_mut().ui.mode = add_texture_ui_egui::state::Mode::Rendering;
     h.run_steps(3);
     let ctx = h.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.view.renderer");
+    add_texture_ui_egui::menus::invoke(h.state_mut(), &ctx, "ui.view.renderer");
     h.run_steps(5);
     assert!(h.state().ui.dock.is_open(Panel::Renderer));
     assert!(h.query_by_label("Tracer").is_some());

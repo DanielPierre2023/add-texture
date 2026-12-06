@@ -1,13 +1,13 @@
 //! A plain right click in a view opens the Properties panel's contents at the cursor; right drags keep their gestures
 
+use add_texture_engine::core::LayerKind;
+use add_texture_ui_egui::AddTextureApp;
+use add_texture_ui_egui::properties_popup::{self, PropertiesPopup};
+use add_texture_ui_egui::state::{Mode, ViewLayout};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Role, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::core::LayerKind;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::properties_popup::{self, PropertiesPopup};
-use texturecraft_ui_egui::state::{Mode, ViewLayout};
 
 use crate::{BAKE_RESOLUTION, DRAG_STEP_FRAMES, SETTLE_FRAMES, STARTUP_FRAMES, TEXTURE_RESOLUTION};
 
@@ -35,17 +35,17 @@ const SCROLL_FRAMES: usize = 25;
 /// How far left of the popup a click lands on the model
 const MODEL_LEFT_OF_POPUP: f32 = 60.0;
 
-fn harness() -> Harness<'static, TextureCraftApp> {
+fn harness() -> Harness<'static, AddTextureApp> {
     harness_sized(WINDOW_SIZE)
 }
 
 /// The sample project's app in a window of `size`, speaking English
-fn harness_sized(size: egui::Vec2) -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn harness_sized(size: egui::Vec2) -> Harness<'static, AddTextureApp> {
+    let session = add_texture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     let mut harness = Harness::builder()
         .with_size(size)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
 
     // The labels below are English; a first run would speak the system's language
     harness.state_mut().ui.prefs.language = "en".into();
@@ -53,16 +53,16 @@ fn harness_sized(size: egui::Vec2) -> Harness<'static, TextureCraftApp> {
     harness
 }
 
-fn view_center(harness: &Harness<'_, TextureCraftApp>) -> Pos2 {
+fn view_center(harness: &Harness<'_, AddTextureApp>) -> Pos2 {
     harness.state().viewport_rect.center()
 }
 
-fn is_open(harness: &Harness<'_, TextureCraftApp>) -> bool {
+fn is_open(harness: &Harness<'_, AddTextureApp>) -> bool {
     matches!(harness.state().properties_popup, Some(PropertiesPopup::Open { .. }))
 }
 
 /// Press and release `button` at `at` without moving
-fn click(harness: &mut Harness<'_, TextureCraftApp>, button: PointerButton, at: Pos2) {
+fn click(harness: &mut Harness<'_, AddTextureApp>, button: PointerButton, at: Pos2) {
     harness.hover_at(at);
     harness.event(Event::PointerButton { pos: at, button, pressed: true, modifiers: Modifiers::NONE });
     harness.run_steps(1);
@@ -71,7 +71,7 @@ fn click(harness: &mut Harness<'_, TextureCraftApp>, button: PointerButton, at: 
 }
 
 /// Drag with `button` from `from` by `by` in a few moves while `modifiers` are held
-fn drag(harness: &mut Harness<'_, TextureCraftApp>, button: PointerButton, from: Pos2, by: egui::Vec2, modifiers: Modifiers) {
+fn drag(harness: &mut Harness<'_, AddTextureApp>, button: PointerButton, from: Pos2, by: egui::Vec2, modifiers: Modifiers) {
     harness.event(Event::ModifiersChanged(modifiers));
     harness.hover_at(from);
     harness.event(Event::PointerButton { pos: from, button, pressed: true, modifiers });
@@ -179,11 +179,11 @@ fn dragging_its_size_slider_changes_the_brush() {
 fn it_shows_what_the_properties_panel_shows() {
     let mut harness = harness();
     let fill = harness.state().session.doc.project.layers.values().find(|layer| matches!(layer.kind, LayerKind::Fill(_))).map(|layer| layer.id.0).unwrap();
-    let selected = texturecraft_engine::execute(&mut harness.state_mut().session, "layer.select", &json!({"layer": fill}));
+    let selected = add_texture_engine::execute(&mut harness.state_mut().session, "layer.select", &json!({"layer": fill}));
 
     assert!(selected.is_ok(), "{selected:?}");
 
-    let projected = texturecraft_engine::execute(&mut harness.state_mut().session, "layer.fill.projection", &json!({"layer": fill, "projection": "uv"}));
+    let projected = add_texture_engine::execute(&mut harness.state_mut().session, "layer.fill.projection", &json!({"layer": fill, "projection": "uv"}));
 
     assert!(projected.is_ok(), "{projected:?}");
 
@@ -198,7 +198,7 @@ fn it_shows_what_the_properties_panel_shows() {
 }
 
 /// Whether the jump tab `name` inside `area` is the lit one
-fn tab_lit(harness: &Harness<'_, TextureCraftApp>, area: egui::Rect, name: &str) -> bool {
+fn tab_lit(harness: &Harness<'_, AddTextureApp>, area: egui::Rect, name: &str) -> bool {
     let tab = harness.get_all_by_role_and_label(Role::Tab, name).find(|tab| area.contains_rect(tab.rect()));
     tab.unwrap_or_else(|| panic!("a {name} tab in {area:?}")).accesskit_node().toggled() == Some(egui::accesskit::Toggled::True)
 }
@@ -207,8 +207,8 @@ fn tab_lit(harness: &Harness<'_, TextureCraftApp>, area: egui::Rect, name: &str)
 fn its_jump_tabs_scroll_to_a_section_and_light_it_without_moving_the_docked_panel() {
     let mut harness = harness_sized(JUMP_TAB_WINDOW);
     let fill = harness.state().session.doc.project.layers.values().find(|layer| matches!(layer.kind, LayerKind::Fill(_))).map(|layer| layer.id.0).unwrap();
-    texturecraft_engine::execute(&mut harness.state_mut().session, "layer.select", &json!({"layer": fill})).unwrap();
-    texturecraft_engine::execute(&mut harness.state_mut().session, "layer.fill.projection", &json!({"layer": fill, "projection": "uv"})).unwrap();
+    add_texture_engine::execute(&mut harness.state_mut().session, "layer.select", &json!({"layer": fill})).unwrap();
+    add_texture_engine::execute(&mut harness.state_mut().session, "layer.fill.projection", &json!({"layer": fill, "projection": "uv"})).unwrap();
     harness.run_steps(SELECT_FRAMES);
 
     let center = view_center(&harness);
@@ -217,7 +217,7 @@ fn its_jump_tabs_scroll_to_a_section_and_light_it_without_moving_the_docked_pane
     let docked_fill = harness.get_all_by_role_and_label(Role::Tab, "Fill").map(|tab| tab.rect()).find(|tab| !popup.contains_rect(*tab)).unwrap();
 
     let docked = egui::Rect::from_min_max(docked_fill.min, docked_fill.max + vec2(DOCKED_STRIP_WIDTH, 0.0));
-    let in_popup = |harness: &Harness<'_, TextureCraftApp>, label: &str| harness.query_all_by_label(label).any(|node| popup.contains_rect(node.rect()));
+    let in_popup = |harness: &Harness<'_, AddTextureApp>, label: &str| harness.query_all_by_label(label).any(|node| popup.contains_rect(node.rect()));
 
     assert!(tab_lit(&harness, popup, "Fill"), "it opens on Fill");
     assert!(in_popup(&harness, "UV projection"));
@@ -249,7 +249,7 @@ fn bake_and_render_modes_never_open_it() {
 #[test]
 fn the_colour_picker_opened_in_the_popup_takes_its_presses_and_the_first_escape() {
     let mut harness = harness();
-    texturecraft_engine::execute(&mut harness.state_mut().session, "layer.add.fill", &json!({"color": [0.2, 0.2, 0.2]})).unwrap();
+    add_texture_engine::execute(&mut harness.state_mut().session, "layer.add.fill", &json!({"color": [0.2, 0.2, 0.2]})).unwrap();
     harness.run_steps(SETTLE_FRAMES);
     let center = view_center(&harness);
     click(&mut harness, PointerButton::Secondary, center);
@@ -285,7 +285,7 @@ fn the_colour_picker_opened_in_the_popup_takes_its_presses_and_the_first_escape(
 #[test]
 fn an_eyedropper_pick_from_the_popup_keeps_the_popup_open_for_its_colour() {
     let mut harness = harness();
-    texturecraft_engine::execute(&mut harness.state_mut().session, "layer.add.fill", &json!({"color": [0.2, 0.2, 0.2]})).unwrap();
+    add_texture_engine::execute(&mut harness.state_mut().session, "layer.add.fill", &json!({"color": [0.2, 0.2, 0.2]})).unwrap();
     harness.run_steps(SETTLE_FRAMES);
     let center = view_center(&harness);
     click(&mut harness, PointerButton::Secondary, center);

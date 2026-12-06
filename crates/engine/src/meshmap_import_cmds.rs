@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use add_texture_core::{BakedMap, MeshMapSlot, ResourceSource};
 use serde_json::{Value, json};
-use texturecraft_core::{BakedMap, MeshMapSlot, ResourceSource};
 
 use crate::commands::{CommandSpec, always, bad, strp};
 use crate::meshmap_cmds::{FIRST_TILE, image_map_size, tile_number, use_images};
@@ -137,11 +137,11 @@ fn slot_of(s: &Session, set_names: &[&str], path: &str, given_map: Option<BakedM
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_core::BakeResolution;
+    use add_texture_core::BakeResolution;
 
     #[test]
     fn import_budget_counts_decoded_images_and_resampled_maps() {
-        let dir = std::env::temp_dir().join(format!("texturecraft-import-budget-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("add-texture-import-budget-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let paths = [dir.join("ao.png"), dir.join("height.png")];
         for path in &paths {
@@ -152,7 +152,7 @@ mod tests {
         let map_bytes = 2 * 16 * 16 * 4;
         let required_bytes = file_bytes + decoded_bytes + map_bytes;
         let params = json!({"files": paths.map(|path| json!({"path": path}))});
-        let mut session = Session::new_project("budget", texturecraft_geom::primitives::cube(2.0), "builtin:cube", None, 128).unwrap();
+        let mut session = Session::new_project("budget", add_texture_geom::primitives::cube(2.0), "builtin:cube", None, 128).unwrap();
         session.doc.project.texture_sets[0].bake.common.resolution = BakeResolution::R16;
         let revision = session.revision;
 

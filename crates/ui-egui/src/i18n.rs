@@ -37,7 +37,7 @@ pub struct Language {
     pub english: &'static str,
 }
 
-const COUNT: usize = 11;
+const COUNT: usize = 12;
 
 pub static LANGUAGES: [Language; COUNT] = [
     Language { code: "en", name: "English", english: "English" },
@@ -46,6 +46,7 @@ pub static LANGUAGES: [Language; COUNT] = [
     Language { code: "es", name: "Español", english: "Spanish" },
     Language { code: "pt-BR", name: "Português (Brasil)", english: "Portuguese (Brazil)" },
     Language { code: "it", name: "Italiano", english: "Italian" },
+    Language { code: "ro", name: "Română", english: "Romanian" },
     Language { code: "ru", name: "Русский", english: "Russian" },
     Language { code: "ja", name: "日本語", english: "Japanese" },
     Language { code: "zh-Hans", name: "简体中文", english: "Chinese (Simplified)" },
@@ -59,8 +60,8 @@ thread_local! {
 }
 
 /// How a fill reads its images, as the Filtering combo names it
-pub(crate) fn filtering_label(filtering: texturecraft_engine::core::Filtering) -> &'static str {
-    use texturecraft_engine::core::Filtering;
+pub(crate) fn filtering_label(filtering: add_texture_engine::core::Filtering) -> &'static str {
+    use add_texture_engine::core::Filtering;
     match filtering {
         Filtering::BilinearHq => n_("Bilinear | HQ"),
         Filtering::BilinearSharp => n_("Bilinear | Sharp"),
@@ -69,8 +70,8 @@ pub(crate) fn filtering_label(filtering: texturecraft_engine::core::Filtering) -
 }
 
 /// Whether a fill repeats past its tile, as the UV Wrap combo names it
-pub(crate) fn wrap_label(wrap: texturecraft_engine::core::UvWrap) -> &'static str {
-    use texturecraft_engine::core::UvWrap;
+pub(crate) fn wrap_label(wrap: add_texture_engine::core::UvWrap) -> &'static str {
+    use add_texture_engine::core::UvWrap;
     match wrap {
         UvWrap::None => n_("None"),
         UvWrap::RepeatHorizontally => n_("Repeat horizontally"),
@@ -80,8 +81,8 @@ pub(crate) fn wrap_label(wrap: texturecraft_engine::core::UvWrap) -> &'static st
 }
 
 /// Display labels belong to the UI; the model exposes only map identities
-pub(crate) fn baked_map_label(map: texturecraft_engine::core::BakedMap) -> &'static str {
-    use texturecraft_engine::core::BakedMap;
+pub(crate) fn baked_map_label(map: add_texture_engine::core::BakedMap) -> &'static str {
+    use add_texture_engine::core::BakedMap;
 
     match map {
         BakedMap::Normal => n_("Normal"),
@@ -98,8 +99,8 @@ pub(crate) fn baked_map_label(map: texturecraft_engine::core::BakedMap) -> &'sta
 }
 
 /// Why a baked map is out of date: one sentence for what changed after its bake
-pub(crate) fn bake_change_reason(change: texturecraft_engine::core::BakeChange) -> &'static str {
-    use texturecraft_engine::core::BakeChange;
+pub(crate) fn bake_change_reason(change: add_texture_engine::core::BakeChange) -> &'static str {
+    use add_texture_engine::core::BakeChange;
 
     match change {
         BakeChange::LowPoly => n_("The mesh changed after this bake."),
@@ -161,7 +162,7 @@ fn tr_history_with(label: &str, translate: impl Fn(&str) -> String) -> String {
 /// The engine template a history label was made from, its placeholder name and the value in it.
 /// The template with the longest fixed start wins.
 fn history_template(label: &str) -> Option<(&'static str, &'static str, &str)> {
-    texturecraft_engine::HISTORY_TEMPLATES
+    add_texture_engine::HISTORY_TEMPLATES
         .iter()
         .filter_map(|template| {
             let (open, close) = (template.find('{')?, template.find('}')?);
@@ -255,10 +256,10 @@ mod tests {
     /// The labels of the menu catalog, panels, shortcuts, shelf tabs and engine enums that are
     /// translated where they are shown.
     fn catalog_keys() -> Vec<&'static str> {
-        use texturecraft_engine::core::{
+        use add_texture_engine::core::{
             BlendMode, Channel, EffectKind, GeneratorKind, ProceduralKind, TileBlending, TileInputDistribution, TileShape, TileSizeMode, TileSymmetry,
         };
-        use texturecraft_engine::filter_lib::{FILTERS, build, scalar_params};
+        use add_texture_engine::filter_lib::{FILTERS, build, scalar_params};
         let mut keys: Vec<&'static str> = Vec::new();
         keys.extend(crate::menus::TOP);
         for item in crate::menus::CATALOG.iter().filter(|item| item.label != "-") {
@@ -273,12 +274,12 @@ mod tests {
         keys.extend(crate::shelf::TABS.iter().map(|tab| tab.2));
         keys.extend(Channel::ALL.iter().flat_map(|channel| [channel.label(), channel.short()]));
         keys.extend(BlendMode::all().map(|mode| mode.label()));
-        keys.extend(texturecraft_engine::formats::export::VirtualMap::ALL.iter().map(|map| map.label()));
-        keys.extend(texturecraft_engine::Tool::ALL.iter().map(|tool| tool.label()));
-        keys.extend(texturecraft_engine::ResourceStatus::ALL.iter().map(|status| status.label()));
+        keys.extend(add_texture_engine::formats::export::VirtualMap::ALL.iter().map(|map| map.label()));
+        keys.extend(add_texture_engine::Tool::ALL.iter().map(|tool| tool.label()));
+        keys.extend(add_texture_engine::ResourceStatus::ALL.iter().map(|status| status.label()));
         let notice = crate::toast_action::ToastAction::UpdateResources { project: 0 };
         keys.extend([notice.label(), notice.accessible_name()]);
-        keys.extend(texturecraft_engine::HISTORY_TEMPLATES);
+        keys.extend(add_texture_engine::HISTORY_TEMPLATES);
         keys.extend(ProceduralKind::ALL.iter().map(|kind| kind.label()));
         keys.extend(GeneratorKind::ALL.iter().map(|kind| kind.label()));
         keys.extend(TileShape::ALL.iter().map(|shape| shape.label()));
@@ -286,8 +287,8 @@ mod tests {
         keys.extend(TileInputDistribution::ALL.iter().map(|distribution| distribution.label()));
         keys.extend(TileSymmetry::ALL.iter().map(|symmetry| symmetry.label()));
         keys.extend(TileBlending::ALL.iter().map(|blending| blending.label()));
-        keys.extend(texturecraft_engine::paint::BrushAlpha::ALL.iter().map(|alpha| alpha.label()));
-        keys.extend(texturecraft_engine::geom::primitives::BUILTINS.iter().map(|(_, label)| *label));
+        keys.extend(add_texture_engine::paint::BrushAlpha::ALL.iter().map(|alpha| alpha.label()));
+        keys.extend(add_texture_engine::geom::primitives::BUILTINS.iter().map(|(_, label)| *label));
         for filter in FILTERS {
             keys.extend([filter.label, filter.group]);
             if let Some(about) = filter.about() {
@@ -311,7 +312,7 @@ mod tests {
             "Compare mask",
             "Anchor point",
             "Layer mask",
-            texturecraft_engine::camera_cmds::DEFAULT_CAMERA,
+            add_texture_engine::camera_cmds::DEFAULT_CAMERA,
             crate::dock::SOLO_HINT,
         ]);
         keys.retain(|key| !key.is_empty() && !UNTRANSLATED.contains(key));

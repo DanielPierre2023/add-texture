@@ -1,11 +1,11 @@
 #!/bin/sh
-# The TextureCraft Nightly launcher for the Arch handoff (packaging/linux/nightly-arch-tar.sh):
-# the real GUI stays in .texturecraft-nightly/, and this starts it with the Launcher's private
+# The ADD Texture Nightly launcher for the Arch handoff (packaging/linux/nightly-arch-tar.sh):
+# the real GUI stays in .add-texture-nightly/, and this starts it with the Launcher's private
 # profile, as every other Nightly package does.
 set -eu
 
-bin="$(dirname "$0")/.texturecraft-nightly/texturecraft"
-profile="${XDG_DATA_HOME:-${HOME:-}/.local/share}/TextureCraft-Nightly"
+bin="$(dirname "$0")/.add-texture-nightly/add-texture"
+profile="${XDG_DATA_HOME:-${HOME:-}/.local/share}/ADD Texture-Nightly"
 
 # The Launcher's protocol, and a bare version query, pass through untouched.
 case "${1-}" in

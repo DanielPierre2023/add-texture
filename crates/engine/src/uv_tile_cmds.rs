@@ -5,11 +5,11 @@
 
 use std::sync::Arc;
 
+use add_texture_compose::BakedMaps;
+use add_texture_core::{TextureSet, udim_at};
+use add_texture_texel::TileImage;
 use rayon::prelude::*;
 use serde_json::{Value, json};
-use texturecraft_compose::BakedMaps;
-use texturecraft_core::{TextureSet, udim_at};
-use texturecraft_texel::TileImage;
 
 use crate::commands::{CommandSpec, always, bad, boolp, u64p};
 use crate::session::{Document, check_resolution, check_size, detect_uv_tiles};
@@ -180,7 +180,7 @@ pub(crate) fn remap_image(
 ) -> TileImage {
     let mut out = TileImage::new(size.0, size.1, img.comps());
     let skip = |tx: u32, ty: u32| {
-        let t = texturecraft_texel::TILE as f32;
+        let t = add_texture_texel::TILE as f32;
         let (x0, y0) = (tx as f32 * t + 0.5, ty as f32 * t + 0.5);
         let (x1, y1) = (((tx as f32 + 1.0) * t).min(size.0 as f32) - 0.5, ((ty as f32 + 1.0) * t).min(size.1 as f32) - 0.5);
         let corners: Option<Vec<(f32, f32)>> = [(x0, y0), (x1, y0), (x0, y1), (x1, y1)].iter().map(|(x, y)| map(*x, *y)).collect();
@@ -235,7 +235,7 @@ fn remapped_size((width, height): (u32, u32), old: &TextureSet, new: &TextureSet
     let ((old_columns, old_rows), (new_columns, new_rows)) = (grid(old), grid(new));
     let width = (width / old_columns.max(1)).max(1).checked_mul(new_columns)?;
     let height = (height / old_rows.max(1)).max(1).checked_mul(new_rows)?;
-    (u64::from(width) * u64::from(height) <= texturecraft_bake::MAX_TEXELS).then_some((width, height))
+    (u64::from(width) * u64::from(height) <= add_texture_bake::MAX_TEXELS).then_some((width, height))
 }
 
 fn remap_bake_paint(
@@ -245,8 +245,8 @@ fn remap_bake_paint(
     new: &TextureSet,
     map: &(dyn Fn([f32; 2]) -> Option<[f32; 2]> + Sync),
 ) -> Result<()> {
-    use texturecraft_bake::BakePaintMap;
-    use texturecraft_core::BakePaintTarget;
+    use add_texture_bake::BakePaintMap;
+    use add_texture_core::BakePaintTarget;
     for ((index, target), painted) in &mut document.bake_paint {
         if *index != texture_set {
             continue;
@@ -261,7 +261,7 @@ fn remap_bake_paint(
         values.par_chunks_mut(width as usize).enumerate().for_each(|(y, row)| {
             for (x, value) in row.iter_mut().enumerate() {
                 if let Some(uv) = map([(x as f32 + 0.5) / width as f32, (y as f32 + 0.5) / height as f32]) {
-                    *value = painted.sample(texturecraft_geom::glam::Vec2::from_array(uv));
+                    *value = painted.sample(add_texture_geom::glam::Vec2::from_array(uv));
                 }
             }
         });
@@ -274,8 +274,8 @@ fn remap_bake_paint(
 mod tests {
     use super::*;
     use crate::execute;
-    use texturecraft_core::Channel;
-    use texturecraft_geom::primitives;
+    use add_texture_core::Channel;
+    use add_texture_geom::primitives;
 
     fn udim_session() -> Session {
         let mut s = Session::new_project("u", primitives::builtin("udim_plane").unwrap(), "builtin:udim_plane", None, 256).unwrap();
@@ -306,7 +306,7 @@ mod tests {
         let gbuf = &s.caches[0].gbuf;
         let (mut sum, mut n) = (0.0, 0.0);
         for (i, t) in gbuf.tri.iter().enumerate() {
-            if *t != texturecraft_geom::NO_TRI {
+            if *t != add_texture_geom::NO_TRI {
                 let (x, y) = (i as u32 % gbuf.width, i as u32 / gbuf.width);
                 sum += img.get(x, y)[3] as f64 / 65535.0;
                 n += 1.0;
@@ -435,7 +435,7 @@ mod tests {
         let (mut s, _, _) = half_res_tile();
         s.doc.project.texture_sets[0].height_strength = 8.0;
         // The same height ramp across each tile.
-        paint_across_tiles(&mut s, Channel::Height, |u| vec![texturecraft_texel::to_u16_signed(0.5 * u), 65535]);
+        paint_across_tiles(&mut s, Channel::Height, |u| vec![add_texture_texel::to_u16_signed(0.5 * u), 65535]);
         let opts = crate::file_cmds::export_options(&s, &json!({"preset": "Document channels + Normal + AO", "format": "png"}), "t").unwrap();
         let files = s.export_files(&[0], &opts).unwrap();
         // The red (x) of the exported normal at the middle of a tile.
@@ -478,8 +478,8 @@ mod tests {
 
 #[test]
 fn bake_maps_follow_uv_layout_without_losing_rectangular_dimensions() {
-    use texturecraft_core::{BakePaintTarget, BakedMap};
-    let mut session = Session::new_project("UV", texturecraft_geom::primitives::builtin("udim_plane").unwrap(), "builtin:udim_plane", None, 256).unwrap();
+    use add_texture_core::{BakePaintTarget, BakedMap};
+    let mut session = Session::new_project("UV", add_texture_geom::primitives::builtin("udim_plane").unwrap(), "builtin:udim_plane", None, 256).unwrap();
     crate::execute(&mut session, "bake.settings", &json!({"model": {"common": {"resolution": "R64", "resolution_height": "R128"}}})).unwrap();
     crate::execute(&mut session, "bake.run", &json!({"maps": ["normal"]})).unwrap();
     crate::execute(&mut session, "bake.skew.paint", &json!({"points": [[0.125, 0.25]], "radius": 0.06, "size": 64})).unwrap();
@@ -487,6 +487,6 @@ fn bake_maps_follow_uv_layout_without_losing_rectangular_dimensions() {
     let baked = &session.doc.baked[&0];
     assert_eq!((baked.resolution, baked.height(BakedMap::Normal)), (64, 128));
     let painted = &session.doc.bake_paint[&(0, BakePaintTarget::Skew)];
-    assert!(painted.sample(texturecraft_geom::glam::Vec2::new(0.25, 0.25)) > 0.9);
-    assert_eq!(painted.sample(texturecraft_geom::glam::Vec2::new(0.75, 0.75)), 0.0);
+    assert!(painted.sample(add_texture_geom::glam::Vec2::new(0.25, 0.25)) > 0.9);
+    assert_eq!(painted.sample(add_texture_geom::glam::Vec2::new(0.75, 0.75)), 0.0);
 }

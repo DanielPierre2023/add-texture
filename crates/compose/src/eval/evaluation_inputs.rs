@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::ops::Deref;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
-use texturecraft_core::{FillSymmetry, Filter, LayerId, PreparedGradient, Project, Projection, Sampling};
+use add_texture_core::{FillSymmetry, Filter, LayerId, PreparedGradient, Project, Projection, Sampling};
 
 use super::Inputs;
 use crate::ProjectorDepthCache;
@@ -144,7 +144,7 @@ impl<'a> Deref for EvaluationInputs<'a> {
 }
 
 fn collect_instance_draws(project: &Project, layers: &[LayerId], parent: usize, depth: usize, draws: &mut HashMap<(usize, LayerId), usize>) {
-    if depth > texturecraft_core::project::MAX_DEPTH {
+    if depth > add_texture_core::project::MAX_DEPTH {
         return;
     }
 

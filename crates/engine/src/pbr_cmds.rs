@@ -1,7 +1,7 @@
 //! `file.importPbrFolder` and `file.scanPbrFolder`: a folder (or selected files, or a `.zip`) of
 //! PBR texture maps becomes one fill layer, like `file.importMaterialX` does for a `.mtlx`.
 //!
-//! The maps are found by file name ([`texturecraft_formats::pbr_maps`]: albedo, roughness,
+//! The maps are found by file name ([`add_texture_formats::pbr_maps`]: albedo, roughness,
 //! metallic, normal with its OpenGL / DirectX convention, height, occlusion, emissive, opacity,
 //! packed ORM). A packed ORM image is split into three single-channel resources, a glossiness
 //! map is inverted into roughness, and every other map keeps its original bytes as the resource.
@@ -14,9 +14,9 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use add_texture_core::{Channel, Fill, Layer, LayerKind, NormalFormat, Source};
+use add_texture_formats::pbr_maps::{self, MapKind, PbrSet};
 use serde_json::{Value, json};
-use texturecraft_core::{Channel, Fill, Layer, LayerKind, NormalFormat, Source};
-use texturecraft_formats::pbr_maps::{self, MapKind, PbrSet};
 
 use crate::commands::{CommandSpec, always, bad, strp};
 use crate::{EngineError, Result, Session, cmd};
@@ -39,7 +39,7 @@ const IMPORT_TEMP_BYTES_PER_TEXEL: u64 = 32;
 
 fn import_memory_budget() -> u64 {
     #[cfg(not(target_arch = "wasm32"))]
-    let available_bytes = texturecraft_formats::available_save_resources().1;
+    let available_bytes = add_texture_formats::available_save_resources().1;
     #[cfg(target_arch = "wasm32")]
     let available_bytes = MAX_IMPORT_MEMORY_BYTES;
 
@@ -82,7 +82,7 @@ pub type FileList = Vec<(String, u64)>;
 pub type Loader<'a> = &'a dyn Fn(&str) -> std::result::Result<Vec<u8>, String>;
 /// The file on disk a file of the list is read from (None: an archive entry or bytes in memory),
 /// asked right before reading it.
-type Locator<'a> = &'a dyn Fn(&str) -> Option<texturecraft_core::ResourceSource>;
+type Locator<'a> = &'a dyn Fn(&str) -> Option<add_texture_core::ResourceSource>;
 
 mod pbr_options;
 mod take;
@@ -134,7 +134,7 @@ fn report(set: &PbrSet, forced: Option<NormalFormat>) -> Value {
 }
 
 /// A file's bytes and its decoded image.
-type Loaded = (Arc<Vec<u8>>, texturecraft_formats::DecodedImage);
+type Loaded = (Arc<Vec<u8>>, add_texture_formats::DecodedImage);
 
 impl Session {
     /// Import the maps found among `files` as one fill layer on the active texture set; `load`
@@ -204,8 +204,8 @@ impl Session {
         let mut decoded = Vec::new();
 
         // Disk files read by name, and the resources that hold one of them unchanged
-        let mut file_sources: BTreeMap<String, texturecraft_core::ResourceSource> = BTreeMap::new();
-        let mut resource_sources: Vec<(String, texturecraft_core::ResourceSource)> = Vec::new();
+        let mut file_sources: BTreeMap<String, add_texture_core::ResourceSource> = BTreeMap::new();
+        let mut resource_sources: Vec<(String, add_texture_core::ResourceSource)> = Vec::new();
         let mut channels: Vec<Channel> = Vec::new();
         let mut total_texels = 0u64;
         let mut retained_bytes = 0u64;
@@ -252,7 +252,7 @@ impl Session {
                                 return Err(format!("the file is over {} MB", MAX_FILE_BYTES >> 20));
                             }
 
-                            let image = texturecraft_formats::decode_image_within(&bytes, allowed_texels).map_err(|e| e.to_string())?;
+                            let image = add_texture_formats::decode_image_within(&bytes, allowed_texels).map_err(|e| e.to_string())?;
                             let texels = u64::from(image.width) * u64::from(image.height);
                             total_texels = total_texels.saturating_add(texels);
                             if total_texels > MAX_TOTAL_TEXELS {
@@ -294,7 +294,7 @@ impl Session {
                             if invert { 1.0 - v } else { v }
                         });
                         let (png, generated_image) =
-                            texturecraft_formats::gray16_resource(image.width, image.height, values).map_err(|error| EngineError::Other(error.to_string()))?;
+                            add_texture_formats::gray16_resource(image.width, image.height, values).map_err(|error| EngineError::Other(error.to_string()))?;
 
                         if last_use {
                             sources.remove(&file);
@@ -303,7 +303,7 @@ impl Session {
                         (format!("{stem}_{suffix}.png"), Arc::new(png), generated_image)
                     }
                 };
-                let base = texturecraft_formats::sanitize_resource_name(&resource_name);
+                let base = add_texture_formats::sanitize_resource_name(&resource_name);
                 let unique = crate::resource_cmds::unique_resource_name(base, |name| {
                     self.doc.resources.contains_key(name) || added.iter().any(|(added_name, _)| added_name == name)
                 });
@@ -381,7 +381,7 @@ pub fn common_name(files: &[String]) -> Option<String> {
 // Parameters and sources (native)
 
 /// The import options in `p`; a warp projection is fitted to `mesh`
-fn options(cmd: &str, p: &Value, mesh: &texturecraft_geom::Mesh) -> Result<PbrOptions> {
+fn options(cmd: &str, p: &Value, mesh: &add_texture_geom::Mesh) -> Result<PbrOptions> {
     let normal_format = match strp(p, "normalFormat") {
         None | Some("auto") => None,
         Some("openGl" | "opengl") => Some(NormalFormat::OpenGl),
@@ -484,7 +484,7 @@ mod tests {
 
     #[test]
     fn import_rejects_an_image_before_decoding_when_memory_is_insufficient() {
-        let bytes = texturecraft_formats::gray16_png(2, 2, [0.5; 4].into_iter()).unwrap();
+        let bytes = add_texture_formats::gray16_png(2, 2, [0.5; 4].into_iter()).unwrap();
         let files = vec![("tile_albedo.png".to_string(), bytes.len() as u64)];
         let mut session = Session::new_project("test", crate::geom::primitives::builtin("plane").unwrap(), "builtin:plane", None, 128).unwrap();
         let load = |_: &str| Ok(bytes.clone());

@@ -1,7 +1,7 @@
 use crate::{BakePaintMap, HighPoly};
+use add_texture_core::BakeSettings;
+use add_texture_geom::{BaseColor, Bvh, Mesh};
 use std::sync::Arc;
-use texturecraft_core::BakeSettings;
-use texturecraft_geom::{BaseColor, Bvh, Mesh};
 
 #[derive(Clone, Copy, Debug)]
 pub struct BakeRequest<'a> {

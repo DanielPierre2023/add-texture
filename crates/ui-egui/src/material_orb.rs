@@ -2,11 +2,11 @@
 //! included) lit by a photographed studio, or one channel unlit as the viewport's channel view shows it, rendered at its
 //! on-screen size in physical pixels, off the UI thread, cached by look
 
+use add_texture_engine::core::{Channel, DIELECTRIC_REFLECTANCE};
+use add_texture_engine::geom::glam::Vec3;
+use add_texture_engine::texel::linear_to_srgb;
 use egui::{Color32, ColorImage, Painter, Rect, pos2};
 use rayon::prelude::*;
-use texturecraft_engine::core::{Channel, DIELECTRIC_REFLECTANCE};
-use texturecraft_engine::geom::glam::Vec3;
-use texturecraft_engine::texel::linear_to_srgb;
 
 use crate::orb_environment::OrbEnvironment;
 use crate::orb_material::{OrbMaterial, OrbSample, orb_coords};
@@ -151,7 +151,7 @@ fn environment_brdf(roughness: f32, normal_dot_view: f32) -> (f32, f32) {
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_engine::core::{Channel, Fill, Procedural, ProceduralKind, Source};
+    use add_texture_engine::core::{Channel, Fill, Procedural, ProceduralKind, Source};
 
     use super::*;
 
@@ -241,8 +241,8 @@ mod tests {
 
     #[test]
     fn an_image_source_shows_on_the_orb() {
+        use add_texture_engine::compose::ImageRes;
         use std::sync::Arc;
-        use texturecraft_engine::compose::ImageRes;
 
         // Left half black, right half white
         let rgba = (0..64 * 64).map(|i| if i % 64 < 32 { [0.0, 0.0, 0.0, 1.0] } else { [1.0; 4] }).collect();
@@ -294,13 +294,13 @@ mod tests {
         }
     }
 
-    /// Milliseconds per orb, written by `cargo test --release -p texturecraft-ui-egui --lib -- orb_render_timing --ignored --nocapture`
+    /// Milliseconds per orb, written by `cargo test --release -p add-texture-ui-egui --lib -- orb_render_timing --ignored --nocapture`
     #[test]
     #[ignore = "a timing, not a check"]
     fn orb_render_timing() {
         use std::time::Instant;
 
-        use texturecraft_engine::compose::ImageRes;
+        use add_texture_engine::compose::ImageRes;
 
         let started = Instant::now();
         crate::orb_environment::OrbEnvironment::get();

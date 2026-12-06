@@ -12,10 +12,10 @@ use std::future::Future;
 use std::sync::Arc;
 use std::task::{Context, Poll, Waker};
 
+use add_texture_compose::DisplayKind;
+use add_texture_geom::glam::{Vec3, Vec4};
+use add_texture_geom::{Mesh, OrbitCamera};
 use bytemuck::{Pod, Zeroable};
-use texturecraft_compose::DisplayKind;
-use texturecraft_geom::glam::{Vec3, Vec4};
-use texturecraft_geom::{Mesh, OrbitCamera};
 use wgpu::util::DeviceExt;
 
 use crate::Renderer;
@@ -746,7 +746,7 @@ impl GpuTracer {
 /// GPU buffers of the mesh: (BVH nodes, triangles in BVH order), vertices.
 type GeometryData = ((Vec<[u32; 4]>, Vec<[u32; 4]>), Vec<[f32; 4]>);
 
-fn geometry_data(mesh: &Mesh, bvh: &texturecraft_geom::Bvh, tri_set: &[usize]) -> GeometryData {
+fn geometry_data(mesh: &Mesh, bvh: &add_texture_geom::Bvh, tri_set: &[usize]) -> GeometryData {
     let vcount = mesh.positions.len();
     let rows = bvh_rows(bvh, (0, 0), |o| {
         let idx = [0, 1, 2].map(|k| mesh.indices.get(o * 3 + k).copied().filter(|i| (*i as usize) < vcount).unwrap_or(0));
@@ -770,7 +770,7 @@ fn geometry_data(mesh: &Mesh, bvh: &texturecraft_geom::Bvh, tri_set: &[usize]) -
 /// triangle (p0, w0), (p1, w1), (p2, w2), `last`, where `(w, last) = per_tri(original index)`.
 /// An empty BVH gets one leaf over one degenerate triangle.
 pub(crate) fn bvh_rows(
-    bvh: &texturecraft_geom::Bvh,
+    bvh: &add_texture_geom::Bvh,
     (node_base, tri_base): (u32, u32),
     per_tri: impl Fn(usize) -> ([u32; 3], [u32; 4]),
 ) -> (Vec<[u32; 4]>, Vec<[u32; 4]>) {
@@ -798,9 +798,9 @@ mod tests {
     use super::*;
     use crate::headless::Headless;
     use crate::trace::{TraceSet, Tracer};
-    use texturecraft_compose::{BakedMaps, Composite, all_tiles, tile_bytes};
-    use texturecraft_core::Channel;
-    use texturecraft_geom::{Bvh, primitives};
+    use add_texture_compose::{BakedMaps, Composite, all_tiles, tile_bytes};
+    use add_texture_core::Channel;
+    use add_texture_geom::{Bvh, primitives};
 
     fn camera() -> OrbitCamera {
         let mut cam = OrbitCamera::default();
@@ -814,7 +814,7 @@ mod tests {
         let chans: Vec<Channel> = values.iter().map(|(c, _)| *c).collect();
         let mut composite = Composite::new(&chans, 64);
         for (c, v) in values {
-            let raw: Vec<u16> = v[..c.components()].iter().map(|x| texturecraft_texel::to_u16(*x)).collect();
+            let raw: Vec<u16> = v[..c.components()].iter().map(|x| add_texture_texel::to_u16(*x)).collect();
             let img = composite.channels.get_mut(c).unwrap();
             for y in 0..64 {
                 for x in 0..64 {
@@ -947,7 +947,7 @@ mod tests {
             let d = TraceDisplay { exposure: 0.5, aces: false, env_opacity: 1.0, denoise: false, background: crate::DEFAULT_BACKGROUND };
             let (w, _, px) = t.render(&h.device, &h.queue, &h.renderer, &scene, &camera(), &TraceSettings { bounces: 8 }, &d, [64, 48], 256).unwrap();
             assert!(accumulation(&h, &t).iter().all(|v| v.iter().all(|c| c.is_finite())), "{name}: no NaN or infinity");
-            let at = |x: u32, y: u32| texturecraft_texel::srgb_to_linear(px[((y * w + x) * 4 + 1) as usize] as f32 / 255.0);
+            let at = |x: u32, y: u32| add_texture_texel::srgb_to_linear(px[((y * w + x) * 4 + 1) as usize] as f32 / 255.0);
             assert!((at(0, 0) - 0.5).abs() < 0.02, "{name}: background {}", at(0, 0));
             let block: Vec<f32> = (18..30).flat_map(|y| (26..38).map(move |x| (x, y))).map(|(x, y)| at(x, y)).collect();
             let mean = block.iter().sum::<f32>() / block.len() as f32;
@@ -994,8 +994,8 @@ mod tests {
         for y in 0..64 {
             for x in 0..64 {
                 let rough = if x < 32 { 0.05 } else { 0.9 };
-                composite.channels.get_mut(&Roughness).unwrap().set(x, y, &[texturecraft_texel::to_u16(rough)]);
-                composite.channels.get_mut(&Metallic).unwrap().set(x, y, &[texturecraft_texel::to_u16(1.0)]);
+                composite.channels.get_mut(&Roughness).unwrap().set(x, y, &[add_texture_texel::to_u16(rough)]);
+                composite.channels.get_mut(&Metallic).unwrap().set(x, y, &[add_texture_texel::to_u16(1.0)]);
             }
         }
         h.renderer.set_texture_sets(&h.device, &h.queue, &[((64, 64), 0)], 1);
@@ -1033,7 +1033,7 @@ mod tests {
         let mut sphere_brightness = Vec::new();
 
         for ior_specular in [false, true] {
-            let display = texturecraft_core::DisplaySettings { ior: 1.8, ior_specular, ..Default::default() };
+            let display = add_texture_core::DisplaySettings { ior: 1.8, ior_specular, ..Default::default() };
             let mut scene = sphere_scene(&mut h, crate::ibl::environment("Studio Contrast", 256), &values);
             (scene.ior, scene.dielectric_f0_scale) = (display.ior, display.dielectric_f0_scale());
             let (_, _, gpu) = t.render(&h.device, &h.queue, &h.renderer, &scene, &camera(), &settings, &d, [48, 36], 1024).unwrap();
@@ -1072,7 +1072,7 @@ mod tests {
     }
 
     /// Samples per second at 1080p on the material ball, GPU against CPU:
-    /// `cargo test -p texturecraft-render --release --lib -- --ignored --nocapture speed`.
+    /// `cargo test -p add-texture-render --release --lib -- --ignored --nocapture speed`.
     #[test]
     #[ignore]
     fn speed_at_1080p() {

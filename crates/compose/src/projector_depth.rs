@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use texturecraft_core::Projection;
-use texturecraft_geom::Mesh;
-use texturecraft_geom::glam::{Vec2, Vec3};
+use add_texture_core::Projection;
+use add_texture_geom::Mesh;
+use add_texture_geom::glam::{Vec2, Vec3};
 
 use crate::fill_copy::FillCopy;
 use crate::organic::smoothstep;
@@ -184,7 +184,7 @@ const FADE: f32 = 0.1;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_core::{Projector, UvTransform};
+    use add_texture_core::{Projector, UvTransform};
 
     /// Two squares facing +Z, one at z = `front` covering x 0..1, one at z = `back` covering x -1..1
     fn two_squares(front: f32, back: f32) -> Mesh {

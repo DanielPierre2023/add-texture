@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use texturecraft_engine::Session;
-use texturecraft_engine::geom::Mesh;
-use texturecraft_render::BakeVisualization;
+use add_texture_engine::Session;
+use add_texture_engine::geom::Mesh;
+use add_texture_render::BakeVisualization;
 
 use super::CageUpload;
 use super::cage_link::CageLink;
@@ -157,7 +157,7 @@ mod tests {
     /// Every part of the visualization shown
     fn everything() -> BakeVisualization {
         let parts = BakeVisualization::default();
-        let shown = |overlay: texturecraft_render::BakeOverlay| texturecraft_render::BakeOverlay { shown: true, ..overlay };
+        let shown = |overlay: add_texture_render::BakeOverlay| add_texture_render::BakeOverlay { shown: true, ..overlay };
         BakeVisualization {
             high_poly: shown(parts.high_poly),
             matching_error: shown(parts.matching_error),
@@ -177,7 +177,7 @@ mod tests {
     fn session() -> Session {
         const HIGH_POLY_OFFSET: f32 = 0.02;
 
-        let mut session = texturecraft_engine::sample_session(128, 128).unwrap();
+        let mut session = add_texture_engine::sample_session(128, 128).unwrap();
         let low = session.mesh.clone();
         let mut obj = String::new();
         for (position, normal) in low.positions.iter().zip(&low.normals) {
@@ -209,7 +209,7 @@ mod tests {
     }
 
     fn set_distances(session: &mut Session, max_frontal: f32) {
-        texturecraft_engine::execute(session, "bake.settings", &json!({"ts": "all", "maxFrontal": max_frontal})).unwrap();
+        add_texture_engine::execute(session, "bake.settings", &json!({"ts": "all", "maxFrontal": max_frontal})).unwrap();
     }
 
     #[test]
@@ -228,7 +228,7 @@ mod tests {
         assert_eq!(moved_topology, topology, "a distance only moves the corners");
         assert_ne!(moved_cage.corners, cage.corners);
 
-        texturecraft_engine::execute(&mut session, "bake.settings", &json!({"ts": "all", "averageNormals": false})).unwrap();
+        add_texture_engine::execute(&mut session, "bake.settings", &json!({"ts": "all", "averageNormals": false})).unwrap();
         let rebuilt = sync(&mut link, &session, everything());
         assert_ne!(rebuilt.bake_cages.first().unwrap().2, *topology, "new settings rebuild the cage");
 
@@ -253,7 +253,7 @@ mod tests {
             let shells: Vec<_> = frame.bake_cages.drain(..).filter_map(|(_, cage, _)| cage.map(|upload| Arc::downgrade(&upload.shell))).collect();
             assert!(shells.len() > 1);
 
-            let empty = Session::new_project("Empty", texturecraft_engine::geom::primitives::plane(1.0, 1), "builtin:plane", None, 128).unwrap();
+            let empty = Session::new_project("Empty", add_texture_engine::geom::primitives::plane(1.0, 1), "builtin:plane", None, 128).unwrap();
             let mut hidden = SceneSync::default();
             link.sync(&empty, None, &mut hidden);
 
@@ -317,7 +317,7 @@ mod tests {
         set_distances(&mut session, 0.0);
         let by_name = |session: &mut Session, low_suffix: &str| {
             for set in &mut session.doc.project.texture_sets {
-                set.bake.high_poly.match_mode = texturecraft_engine::core::MeshMatchMode::ByMeshName;
+                set.bake.high_poly.match_mode = add_texture_engine::core::MeshMatchMode::ByMeshName;
                 set.bake.high_poly.low_suffix = low_suffix.into();
             }
         };
@@ -326,7 +326,7 @@ mod tests {
         assert!(by_name_red > 0.5, "matching by name and other suffixes works out the reach again: {by_name_red}");
 
         let no_set = BakeVisualization { only_set: Some(session.doc.project.texture_sets.len()), ..everything() };
-        let hidden = texturecraft_engine::bake::HIDDEN_HIGH_POLY_VERTEX;
+        let hidden = add_texture_engine::bake::HIDDEN_HIGH_POLY_VERTEX;
         assert_eq!(red_share(&mut link, &session, no_set), hidden, "a filter that keeps no set hides the whole high poly");
     }
 }

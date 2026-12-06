@@ -1,14 +1,14 @@
 //! The Display Settings panel: the view mode, then environment, camera, post effect and viewer settings on one scrolling page
 
+use add_texture_engine::ViewMode;
+use add_texture_engine::camera_cmds::DEFAULT_CAMERA;
+use add_texture_engine::core::ToneMapping;
+use add_texture_engine::core::project::{DisplaySettings, EnvAlignment, ShadowMode};
 use egui::{RichText, Ui};
 use egui_phosphor::regular as ic;
 use serde_json::json;
-use texturecraft_engine::ViewMode;
-use texturecraft_engine::camera_cmds::DEFAULT_CAMERA;
-use texturecraft_engine::core::ToneMapping;
-use texturecraft_engine::core::project::{DisplaySettings, EnvAlignment, ShadowMode};
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 use crate::i18n::tr;
 use crate::section_page::{self, PageSection};
 use crate::theme::Tokens;
@@ -31,7 +31,7 @@ const WIREFRAME_COLOR_SHOWN: [u8; 3] = [89, 89, 89];
 const ROW_INDENT: f32 = 12.0;
 
 /// The Display Settings panel body (a dock tab or rail popup)
-pub(crate) fn body(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn body(app: &mut AddTextureApp, ui: &mut Ui) {
     ui.horizontal(|ui| {
         ui.label(tr("View mode"));
         crate::viewport::view_mode_picker(app, ui, "display_view_mode", ui.available_width());
@@ -90,7 +90,7 @@ fn percent_slider(ui: &mut Ui, label: &str, fraction: &mut f32) {
 }
 
 /// Environment and Shadows, greyed while a mesh map shows (it ignores lighting); true when Import HDR was picked
-fn environment(app: &mut TextureCraftApp, ui: &mut Ui, display: &mut DisplaySettings) -> bool {
+fn environment(app: &mut AddTextureApp, ui: &mut Ui, display: &mut DisplaySettings) -> bool {
     let mesh_map_shown = matches!(app.session.view, ViewMode::MeshMap(_));
     ui.add_enabled_ui(!mesh_map_shown, |ui| {
         let mut import_hdr = false;
@@ -132,8 +132,8 @@ fn environment(app: &mut TextureCraftApp, ui: &mut Ui, display: &mut DisplaySett
 }
 
 /// The camera preset and its restore, the lens, the saved cameras and depth of field
-fn camera(app: &mut TextureCraftApp, ui: &mut Ui, display: &mut DisplaySettings) {
-    let current = texturecraft_engine::camera_cmds::current(&app.session);
+fn camera(app: &mut AddTextureApp, ui: &mut Ui, display: &mut DisplaySettings) {
+    let current = add_texture_engine::camera_cmds::current(&app.session);
     let names: Vec<String> = app.session.doc.project.cameras.iter().map(|camera| camera.name.clone()).collect();
     let shown = current.and_then(|index| names.get(index)).map_or(tr(DEFAULT_CAMERA), String::as_str).to_string();
     ui.horizontal(|ui| {
@@ -191,8 +191,8 @@ fn camera(app: &mut TextureCraftApp, ui: &mut Ui, display: &mut DisplaySettings)
 
 /// The camera list: rename (edit the name), view or delete saved and imported cameras, save the
 /// current view.
-fn cameras(app: &mut TextureCraftApp, ui: &mut Ui) {
-    let current = texturecraft_engine::camera_cmds::current(&app.session);
+fn cameras(app: &mut AddTextureApp, ui: &mut Ui) {
+    let current = add_texture_engine::camera_cmds::current(&app.session);
     let names: Vec<String> = app.session.doc.project.cameras.iter().map(|camera| camera.name.clone()).collect();
     let mut remove_index = None;
     for (index, name) in names.iter().enumerate() {
@@ -255,7 +255,7 @@ fn post_effects(ui: &mut Ui, display: &mut DisplaySettings) {
 }
 
 /// Temporal anti-aliasing and the viewport texture resolution (an app setting, not the project's)
-fn render_settings(app: &mut TextureCraftApp, ui: &mut Ui, display: &mut DisplaySettings) {
+fn render_settings(app: &mut AddTextureApp, ui: &mut Ui, display: &mut DisplaySettings) {
     ui.checkbox(&mut display.taa, tr("Temporal anti-aliasing (refines the 3D view while it is still)"));
     ui.horizontal(|ui| {
         ui.label(tr("Texture resolution"));
@@ -270,7 +270,7 @@ fn render_settings(app: &mut TextureCraftApp, ui: &mut Ui, display: &mut Display
 }
 
 /// The mesh wireframe and the single-channel views
-fn visualization(app: &mut TextureCraftApp, ui: &mut Ui, display: &mut DisplaySettings) {
+fn visualization(app: &mut AddTextureApp, ui: &mut Ui, display: &mut DisplaySettings) {
     sub_heading(ui, tr("Mesh wireframe"));
     indented(ui, |ui| {
         // One switch for the mesh edges in the 3D view and the UV edges in the 2D view
@@ -294,13 +294,13 @@ mod tests {
 
     use super::*;
 
-    fn display_harness() -> Harness<'static, TextureCraftApp> {
-        let session = texturecraft_engine::sample_session(128, 32).unwrap();
+    fn display_harness() -> Harness<'static, AddTextureApp> {
+        let session = add_texture_engine::sample_session(128, 32).unwrap();
         let mut harness = Harness::builder()
             .with_size(egui::vec2(1600.0, 1200.0))
             .with_step_dt(0.01)
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|cc| TextureCraftApp::new(cc, session));
+            .build_eframe(|cc| AddTextureApp::new(cc, session));
         harness.state_mut().ui.prefs.language = "en".into();
         harness.state_mut().ui.dock.focus(crate::docking::Panel::Display);
         harness.run_steps(4);

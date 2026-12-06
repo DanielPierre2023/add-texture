@@ -1,24 +1,24 @@
 //! Sharing bake settings between texture sets from the Mesh Map Bakers panel
 
+use add_texture_engine::core::{BakeResolution, BakeSyncGroup, BakedMap};
+use add_texture_ui_egui::AddTextureApp;
+use add_texture_ui_egui::docking::Panel;
+use add_texture_ui_egui::state::Mode;
 use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_engine::core::{BakeResolution, BakeSyncGroup, BakedMap};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::state::Mode;
 
 /// A bake-mode app on the two-set sample with Mesh Map Bakers in front
-fn harness() -> Harness<'static, TextureCraftApp> {
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> Harness<'static, AddTextureApp> {
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     for set in &mut session.doc.project.texture_sets {
         set.bake = Default::default();
         set.bake.common.resolution = BakeResolution::R64;
     }
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1500.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|context| AddTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Baking;
     harness.run_steps(4);
     harness.state_mut().ui.dock.focus(Panel::MeshMapBakers);
@@ -26,12 +26,12 @@ fn harness() -> Harness<'static, TextureCraftApp> {
     harness
 }
 
-fn click(harness: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn click(harness: &mut Harness<'_, AddTextureApp>, label: &str) {
     harness.get_by_label(label).click();
     harness.run_steps(3);
 }
 
-fn second_name(harness: &Harness<'_, TextureCraftApp>) -> String {
+fn second_name(harness: &Harness<'_, AddTextureApp>) -> String {
     harness.state().session.doc.project.texture_sets[1].name.clone()
 }
 
@@ -120,7 +120,7 @@ fn replacing_the_project_discards_the_open_sync_picker() {
     click(&mut harness, "Synchronize Common Settings");
     harness.get_by_label("Common Settings Sync");
 
-    harness.state_mut().session = texturecraft_engine::sample_session(256, 64).unwrap();
+    harness.state_mut().session = add_texture_engine::sample_session(256, 64).unwrap();
     harness.run_steps(3);
 
     assert!(harness.query_by_label("Common Settings Sync").is_none());

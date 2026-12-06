@@ -36,11 +36,11 @@ pub mod tracing;
 use std::collections::BTreeMap;
 use std::sync::atomic::Ordering::Relaxed;
 
+use add_texture_core::{BakedMap, CurvatureMethod};
+use add_texture_geom::glam::{Vec2, Vec3};
+use add_texture_geom::{Mesh, NO_TRI, Surface, UvGBuffer};
+use add_texture_texel::DilationMap;
 use rayon::prelude::*;
-use texturecraft_core::{BakedMap, CurvatureMethod};
-use texturecraft_geom::glam::{Vec2, Vec3};
-use texturecraft_geom::{Mesh, NO_TRI, Surface, UvGBuffer};
-use texturecraft_texel::DilationMap;
 
 mod bake_paint_map;
 use crate::tracing::{CpuTracer, RayScene, Tracer};

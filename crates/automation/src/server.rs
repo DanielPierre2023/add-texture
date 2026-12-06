@@ -31,7 +31,7 @@ pub enum Backend {
 }
 
 #[derive(Clone)]
-pub struct TexturecraftMcp {
+pub struct AddTextureMcp {
     backend: Arc<Backend>,
     tool_router: ToolRouter<Self>,
 }
@@ -309,7 +309,7 @@ fn params<T: Serialize>(p: &T) -> Value {
     serde_json::to_value(p).unwrap_or(Value::Null)
 }
 
-impl TexturecraftMcp {
+impl AddTextureMcp {
     pub fn headless(h: Headless) -> Self {
         Self::with_backend(Backend::Headless(Arc::new(Mutex::new(h))))
     }
@@ -319,7 +319,7 @@ impl TexturecraftMcp {
     }
 
     pub fn with_backend(backend: Backend) -> Self {
-        TexturecraftMcp { backend: Arc::new(backend), tool_router: Self::tool_router() }
+        AddTextureMcp { backend: Arc::new(backend), tool_router: Self::tool_router() }
     }
 
     /// Serve MCP on stdin/stdout until the client disconnects.
@@ -372,7 +372,7 @@ impl TexturecraftMcp {
             self.call(method, p).await
         } else {
             Err(bad(format!(
-                "`{method}` needs the running app: start `texturecraft --control <port>` and run `texturecraft-cli mcp --bridge <port>` (headless renders: viewport_render)"
+                "`{method}` needs the running app: start `add-texture --control <port>` and run `add-texture-cli mcp --bridge <port>` (headless renders: viewport_render)"
             )))
         }
     }
@@ -398,7 +398,7 @@ impl TexturecraftMcp {
 // Tools
 
 #[tool_router]
-impl TexturecraftMcp {
+impl AddTextureMcp {
     #[tool(description = "The whole session as JSON: project, mesh, texture sets (resolution, channels, baked maps), the layer stack \
         top to bottom (fill sources, masks, effects, painted tile counts), tool, camera, display and history.")]
     async fn session_inspect(&self) -> Result<CallToolResult, McpError> {
@@ -553,14 +553,14 @@ impl TexturecraftMcp {
 
 #[tool_handler(
     router = self.tool_router,
-    name = "texturecraft",
-    instructions = "TextureCraft 3D texture painter. Every edit is an engine command: `command_list` shows ids and params, \
+    name = "add-texture",
+    instructions = "ADD Texture 3D texture painter. Every edit is an engine command: `command_list` shows ids and params, \
         `command_run`/`command_batch` run them. Start with `project_new` (built-in mesh) or `project_open`/`mesh_import` (files \
         relative to the workspace root), check your work with `session_inspect` and `viewport_render`, paint with `paint_stroke`, \
         bake with `bake` (high polys and the cage: `bake_mesh_add`), then `project_save` (.tcraft), `textures_export` and \
         `mesh_export`. Undo: command_run edit.undo."
 )]
-impl ServerHandler for TexturecraftMcp {}
+impl ServerHandler for AddTextureMcp {}
 
 #[cfg(test)]
 mod tests {
@@ -569,8 +569,8 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn a_panic_does_not_wedge_the_session() {
-        let s = texturecraft_engine::Session::new_project("t", texturecraft_engine::geom::primitives::cube(2.0), "builtin:cube", None, 128).unwrap();
-        let mcp = TexturecraftMcp::headless(Headless::new(s, Filesystem::Denied));
+        let s = add_texture_engine::Session::new_project("t", add_texture_engine::geom::primitives::cube(2.0), "builtin:cube", None, 128).unwrap();
+        let mcp = AddTextureMcp::headless(Headless::new(s, Filesystem::Denied));
         let Backend::Headless(h) = &*mcp.backend else { panic!("headless") };
         let h2 = h.clone();
         let _ = tokio::task::spawn_blocking(move || {

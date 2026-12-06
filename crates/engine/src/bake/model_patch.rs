@@ -1,5 +1,5 @@
+use add_texture_core::BakeSettings;
 use serde_json::{Value, json};
-use texturecraft_core::BakeSettings;
 
 use crate::Result;
 use crate::commands::bad;

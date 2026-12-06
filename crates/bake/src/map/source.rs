@@ -2,12 +2,12 @@ use super::part_key::part_key;
 use super::sampling::{generated_hue, interpolate, splitmix64};
 use crate::BakeRequest;
 use crate::tracing::{ANY, TraceMesh};
+use add_texture_core::{HighPolySettings, IdColorGenerator, IdColorSource, IdSettings};
+use add_texture_geom::glam::{Vec2, Vec4};
+use add_texture_geom::{BaseColor, Bvh, Mesh, Surface};
+use add_texture_texel::{linear_to_srgb, srgb_to_linear};
 use std::collections::HashMap;
 use std::sync::Arc;
-use texturecraft_core::{HighPolySettings, IdColorGenerator, IdColorSource, IdSettings};
-use texturecraft_geom::glam::{Vec2, Vec4};
-use texturecraft_geom::{BaseColor, Bvh, Mesh, Surface};
-use texturecraft_texel::{linear_to_srgb, srgb_to_linear};
 
 pub(super) struct Source<'a> {
     pub(super) mesh: &'a Mesh,

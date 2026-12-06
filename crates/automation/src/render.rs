@@ -4,17 +4,17 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Weak};
 
+use add_texture_engine::compose::{DisplayKind, ImageRes, all_tiles, tile_bytes};
+use add_texture_engine::{Session, ViewMode};
+use add_texture_render::displace::trace_geometry;
+use add_texture_render::gpu_trace::GpuTracer;
+use add_texture_render::trace::{TraceDisplay, TraceScene, TraceSet, TraceSettings, Tracer};
+use add_texture_render::{Frame, Shade, ViewKind};
 use rayon::prelude::*;
-use texturecraft_engine::compose::{DisplayKind, ImageRes, all_tiles, tile_bytes};
-use texturecraft_engine::{Session, ViewMode};
-use texturecraft_render::displace::trace_geometry;
-use texturecraft_render::gpu_trace::GpuTracer;
-use texturecraft_render::trace::{TraceDisplay, TraceScene, TraceSet, TraceSettings, Tracer};
-use texturecraft_render::{Frame, Shade, ViewKind};
 
 /// A headless GPU device that remembers what it already holds of the session.
 pub struct Gpu {
-    h: texturecraft_render::headless::Headless,
+    h: add_texture_render::headless::Headless,
     mesh_id: u64,
     sets: Vec<((u32, u32), usize)>,
     env: (String, Option<Weak<ImageRes>>),
@@ -25,7 +25,7 @@ pub struct Gpu {
 impl Gpu {
     /// Errors when there is no GPU (or software) adapter.
     pub fn new() -> Result<Gpu, String> {
-        Ok(Gpu { h: texturecraft_render::headless::Headless::new()?, mesh_id: 0, sets: Vec::new(), env: Default::default(), tracer: None })
+        Ok(Gpu { h: add_texture_render::headless::Headless::new()?, mesh_id: 0, sets: Vec::new(), env: Default::default(), tracer: None })
     }
 
     pub fn adapter(&self) -> &str {
@@ -82,10 +82,10 @@ impl Gpu {
             }
 
             // The aux texture behind the mesh-map and mask views (rebuilt every render)
-            let resolution = texturecraft_render::aux_size(cache.size);
+            let resolution = add_texture_render::aux_size(cache.size);
             let aux = match session.view {
                 ViewMode::MeshMap(map) => {
-                    Some(texturecraft_render::mesh_maps::mesh_map_rgba(session.doc.baked.get(&set_index), map, resolution, cache.size, &composite.block_scales))
+                    Some(add_texture_render::mesh_maps::mesh_map_rgba(session.doc.baked.get(&set_index), map, resolution, cache.size, &composite.block_scales))
                 }
                 ViewMode::Mask(id) if session.doc.project.locate(id).is_some_and(|(set, _, _)| set == set_index) => session.mask_view_rgba(id, resolution),
                 _ => None,
@@ -101,7 +101,7 @@ impl Gpu {
         let mut sets_by_resolution = BTreeMap::<u32, Vec<usize>>::new();
         for (index, set) in session.doc.project.texture_sets.iter().enumerate() {
             if set.visible && !matches!(kind, ViewKind::Uv { ts, .. } if ts != index) {
-                sets_by_resolution.entry(texturecraft_render::aux_size(set.size())).or_default().push(index);
+                sets_by_resolution.entry(add_texture_render::aux_size(set.size())).or_default().push(index);
             }
         }
 
@@ -114,7 +114,7 @@ impl Gpu {
     }
 
     /// Render `s` with `kind` at `size` through `camera`; RGBA8 (sRGB) pixels.
-    pub fn render(&mut self, s: &mut Session, kind: ViewKind, size: [u32; 2], camera: texturecraft_engine::geom::OrbitCamera) -> Option<(u32, u32, Vec<u8>)> {
+    pub fn render(&mut self, s: &mut Session, kind: ViewKind, size: [u32; 2], camera: add_texture_engine::geom::OrbitCamera) -> Option<(u32, u32, Vec<u8>)> {
         self.sync(s);
         if s.view == ViewMode::Image {
             self.upload_view_image(s, kind);
@@ -138,7 +138,7 @@ impl Gpu {
         &mut self,
         s: &mut Session,
         size: [u32; 2],
-        camera: texturecraft_engine::geom::OrbitCamera,
+        camera: add_texture_engine::geom::OrbitCamera,
         samples: u32,
         settings: &TraceSettings,
     ) -> Result<(u32, u32, Vec<u8>), String> {
@@ -176,7 +176,7 @@ fn trace_inputs(s: &mut Session) -> (TraceScene, TraceDisplay) {
 pub fn path_trace(
     s: &mut Session,
     size: [u32; 2],
-    camera: texturecraft_engine::geom::OrbitCamera,
+    camera: add_texture_engine::geom::OrbitCamera,
     samples: u32,
     settings: &TraceSettings,
 ) -> (u32, u32, Vec<u8>) {
@@ -210,8 +210,8 @@ pub fn shade(s: &Session) -> Shade {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     /// A 64×32 Radiance `.hdr` (flat RGBE scanlines): a hot orange sky over a dim blue ground.
     fn sky_hdr() -> Vec<u8> {
@@ -230,7 +230,7 @@ mod tests {
 
     #[test]
     fn renders_with_an_imported_hdr_environment() {
-        let mesh = texturecraft_engine::geom::primitives::material_ball();
+        let mesh = add_texture_engine::geom::primitives::material_ball();
         let mut s = Session::new_project("t", mesh, "builtin:material_ball", None, 256).unwrap();
         let name = s.import_resource_bytes("sky.hdr", sky_hdr()).unwrap();
         assert!(s.images[&name].rgba[0][0] > 10.0, "the decoder keeps HDR values");
@@ -249,7 +249,7 @@ mod tests {
 
     #[test]
     fn removing_the_imported_environment_restores_the_builtin_lighting() {
-        let mut session = Session::new_project("Test", texturecraft_engine::geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
+        let mut session = Session::new_project("Test", add_texture_engine::geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
         session.doc.project.display.taa = false;
         let name = session.import_resource_bytes("sky.hdr", sky_hdr()).unwrap();
         let Ok(mut gpu) = Gpu::new() else {
@@ -273,8 +273,8 @@ mod tests {
 
     #[test]
     fn the_uv_image_view_uploads_only_the_drawn_texture_set() {
-        let mut mesh = texturecraft_engine::geom::primitives::plane(2.0, 1);
-        mesh.append(&texturecraft_engine::geom::primitives::plane(2.0, 1));
+        let mut mesh = add_texture_engine::geom::primitives::plane(2.0, 1);
+        mesh.append(&add_texture_engine::geom::primitives::plane(2.0, 1));
         let mut session = Session::new_project("Test", mesh, "two-planes", None, 128).unwrap();
 
         assert_eq!(session.caches.len(), 2);
@@ -303,7 +303,7 @@ mod tests {
 
     #[test]
     fn gpu_path_trace_matches_the_cpu_on_the_material_ball() {
-        let mesh = texturecraft_engine::geom::primitives::material_ball();
+        let mesh = add_texture_engine::geom::primitives::material_ball();
         let mut s = Session::new_project("t", mesh, "builtin:material_ball", None, 256).unwrap();
         execute(&mut s, "layer.add.fill", &json!({"color": [0.75, 0.42, 0.23], "roughness": 0.3, "metallic": 0.4})).unwrap();
         let Ok(mut gpu) = Gpu::new() else {
@@ -332,7 +332,7 @@ mod tests {
 
     #[test]
     fn uv_tile_atlas_renders_tiles_side_by_side() {
-        let mesh = texturecraft_engine::geom::primitives::udim_plane();
+        let mesh = add_texture_engine::geom::primitives::udim_plane();
         let mut s = Session::new_project("t", mesh, "builtin:udim_plane", None, 128).unwrap();
         execute(&mut s, "tool.material", &json!({"channel": "baseColor", "color": [1.0, 0.0, 0.0]})).unwrap();
         execute(&mut s, "tool.brush", &json!({"size": 10, "hardness": 100})).unwrap();

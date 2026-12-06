@@ -1,4 +1,4 @@
-//! GPU mesh-map baking: [`GpuBaker`] runs the ray casts of `texturecraft_bake` (a
+//! GPU mesh-map baking: [`GpuBaker`] runs the ray casts of `add_texture_bake` (a
 //! [`Tracer`]) as compute shaders (`shaders/bake.wgsl` on the path tracer's BVH traversal in
 //! `shaders/rays.wgsl`), on a device of its own created on the first bake. The CPU tracer is the
 //! oracle: the GPU gets the same rays and queries and casts the same secondary-ray directions,
@@ -7,13 +7,13 @@
 
 use std::sync::{Arc, OnceLock};
 
+use add_texture_bake::BakeError;
+use add_texture_bake::tracing::{ANY, Hemisphere, Query, Ray, RayKind, RayScene, TraceMesh, Tracer};
+use add_texture_core::{AmbientOcclusionAttenuation, BackfaceMode};
+use add_texture_geom::Hit;
+use add_texture_geom::glam::Vec3;
 use bytemuck::{Pod, Zeroable};
 use rayon::prelude::*;
-use texturecraft_bake::BakeError;
-use texturecraft_bake::tracing::{ANY, Hemisphere, Query, Ray, RayKind, RayScene, TraceMesh, Tracer};
-use texturecraft_core::{AmbientOcclusionAttenuation, BackfaceMode};
-use texturecraft_geom::Hit;
-use texturecraft_geom::glam::Vec3;
 
 use crate::gpu_trace::{STACK, buffer, bvh_depth, bvh_rows, entry, scoped, storage};
 
@@ -400,15 +400,15 @@ impl RayScene for GpuScene<'_> {
 
 #[cfg(test)]
 mod tests {
-    use std::time::Instant;
-    use texturecraft_core::{
+    use add_texture_core::{
         AmbientOcclusionSettings, BakeAntialiasing, BakeResolution, BentNormalSettings, CageSettings, CommonBakeSettings, CurvatureSettings, HighPolySettings,
         ThicknessSettings,
     };
+    use std::time::Instant;
 
-    use texturecraft_bake::{BakeOutput, BakeRequest, HighPoly, Progress, bake, bake_on};
-    use texturecraft_core::{BackfaceMode, BakeSettings, BakedMap, CurvatureMethod, RayDistribution, RaySettings, SelfOcclusion};
-    use texturecraft_geom::{Bvh, Mesh, primitives};
+    use add_texture_bake::{BakeOutput, BakeRequest, HighPoly, Progress, bake, bake_on};
+    use add_texture_core::{BackfaceMode, BakeSettings, BakedMap, CurvatureMethod, RayDistribution, RaySettings, SelfOcclusion};
+    use add_texture_geom::{Bvh, Mesh, primitives};
 
     use super::*;
 
@@ -543,7 +543,7 @@ mod tests {
             ]);
             base.cage = CageSettings { max_frontal: 0.02, max_rear: 0.02, ..base.cage };
             base.high_poly = HighPolySettings {
-                match_mode: texturecraft_core::MeshMatchMode::ByMeshName,
+                match_mode: add_texture_core::MeshMatchMode::ByMeshName,
                 low_suffix: String::new(),
                 use_low_as_high: false,
                 ..base.high_poly
@@ -560,7 +560,7 @@ mod tests {
         assert_agree(&run(&low, Some(&high), &settings, None), &run(&low, Some(&high), &settings, Some(&gpu)));
     }
 
-    /// `cargo test -p texturecraft-render --release -- --ignored --nocapture gpu_bake_speed`
+    /// `cargo test -p add-texture-render --release -- --ignored --nocapture gpu_bake_speed`
     #[test]
     #[ignore]
     fn gpu_bake_speed() {

@@ -1,7 +1,7 @@
+use add_texture_core::NormalMapCurvatureSettings;
+use add_texture_geom::glam::{Vec2, Vec3};
+use add_texture_geom::{Mesh, NO_TRI, UvGBuffer};
 use rayon::prelude::*;
-use texturecraft_core::NormalMapCurvatureSettings;
-use texturecraft_geom::glam::{Vec2, Vec3};
-use texturecraft_geom::{Mesh, NO_TRI, UvGBuffer};
 
 use super::TexelGrid;
 

@@ -1,9 +1,9 @@
 //! Text: an image resource drawn from text in an installed font (or a built-in one), to stamp
 //! with the brush as its alpha or to place as a decal.
 
+use add_texture_formats::sanitize_resource_name;
+use add_texture_paint::text::render_text;
 use serde_json::{Value, json};
-use texturecraft_formats::sanitize_resource_name;
-use texturecraft_paint::text::render_text;
 
 use crate::commands::{CommandSpec, always, bad, color_param, f32p, strp};
 use crate::{Result, Session, cmd};
@@ -33,9 +33,9 @@ const DEFAULT_FAMILIES: [&str; 6] = ["Arial", "Segoe UI", "Helvetica", "Liberati
 const MAX_FONT_BYTES: u64 = 128 << 20;
 
 #[cfg(not(target_arch = "wasm32"))]
-fn installed() -> &'static [texturecraft_formats::fonts::FontFace] {
-    static FONTS: std::sync::OnceLock<Vec<texturecraft_formats::fonts::FontFace>> = std::sync::OnceLock::new();
-    FONTS.get_or_init(texturecraft_formats::fonts::system_fonts)
+fn installed() -> &'static [add_texture_formats::fonts::FontFace] {
+    static FONTS: std::sync::OnceLock<Vec<add_texture_formats::fonts::FontFace>> = std::sync::OnceLock::new();
+    FONTS.get_or_init(add_texture_formats::fonts::system_fonts)
 }
 
 fn fonts() -> Value {
@@ -111,9 +111,9 @@ fn add_text(session: &mut Session, params: &Value) -> Result<Value> {
 
     let srgb_bytes = color_param(command, params, "color")?
         .unwrap_or([1.0; 3])
-        .map(|channel| (texturecraft_texel::linear_to_srgb(channel.clamp(0.0, 1.0)) * 255.0).round() as u8);
+        .map(|channel| (add_texture_texel::linear_to_srgb(channel.clamp(0.0, 1.0)) * 255.0).round() as u8);
     let (width, height) = (image.width, image.height);
-    let png_bytes = texturecraft_formats::coverage_png(width, height, &image.coverage, srgb_bytes).map_err(|error| bad(command, error.to_string()))?;
+    let png_bytes = add_texture_formats::coverage_png(width, height, &image.coverage, srgb_bytes).map_err(|error| bad(command, error.to_string()))?;
     drop(image);
 
     let label: String = strp(params, "name").unwrap_or_else(|| text.lines().next().unwrap_or_default()).chars().take(MAX_LABEL_CHARS).collect();

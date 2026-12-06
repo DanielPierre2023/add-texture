@@ -1,8 +1,8 @@
 //! Instance layers (linked copies that draw another layer, possibly in another texture set) and
 //! per-layer properties set through `layer.set`.
 
+use add_texture_core::{Layer, LayerId, LayerKind};
 use serde_json::{Value, json};
-use texturecraft_core::{Layer, LayerId, LayerKind};
 
 use crate::commands::{CommandSpec, bad, boolp, content_param, f32p, has_layer, layer_param, u64p};
 use crate::session::{Document, StackTarget};
@@ -107,7 +107,7 @@ pub(crate) fn detach(s: &mut Session, src: &Document, inst: LayerId) -> Result<L
 /// from `before`, the document before the removal), then pixels of removed layers are dropped.
 pub(crate) fn detach_orphans(s: &mut Session, before: &Document) -> Result<()> {
     // Copies can hold instances of removed layers in turn; the depth bounds the rounds.
-    for _ in 0..=texturecraft_core::project::MAX_DEPTH {
+    for _ in 0..=add_texture_core::project::MAX_DEPTH {
         let orphans: Vec<LayerId> = s
             .doc
             .project
@@ -140,7 +140,7 @@ pub(crate) fn prune_pixels(doc: &mut Document) {
 
 /// Show or hide the selected layer on the mesh part under viewport point `screen` (the Geometry
 /// mask tool): `{layer, part, shown, geometryMask}`.
-pub(crate) fn toggle_part_at(s: &mut Session, screen: texturecraft_geom::glam::Vec2, viewport: texturecraft_geom::glam::Vec2) -> Result<Value> {
+pub(crate) fn toggle_part_at(s: &mut Session, screen: add_texture_geom::glam::Vec2, viewport: add_texture_geom::glam::Vec2) -> Result<Value> {
     let cmd = "tool.click";
     let hit = s.pick(screen, viewport).ok_or_else(|| bad(cmd, "nothing under the point"))?;
     let first = hit.tri.saturating_mul(3);

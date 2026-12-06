@@ -1,10 +1,10 @@
 //! What the filter tests share: their sessions, adding, setting and refusing a filter, and reading the composite
 
+use add_texture_engine::core::{Channel, EffectKind, Filter, LayerId};
+use add_texture_engine::geom::glam::Vec2;
+use add_texture_engine::geom::primitives;
+use add_texture_engine::{Session, execute};
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, EffectKind, Filter, LayerId};
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
 
 /// The texture set side the filter tests paint on
 pub(crate) const SIZE: u32 = 128;

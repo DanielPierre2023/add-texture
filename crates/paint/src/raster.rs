@@ -5,9 +5,9 @@ use std::collections::BTreeSet;
 
 use rayon::prelude::*;
 
-use texturecraft_geom::glam::Vec3;
-use texturecraft_geom::{Bvh, Mesh, NO_TRI, UvGBuffer};
-use texturecraft_texel::{TILE, TileImage, from_u16, to_u16};
+use add_texture_geom::glam::Vec3;
+use add_texture_geom::{Bvh, Mesh, NO_TRI, UvGBuffer};
+use add_texture_texel::{TILE, TileImage, from_u16, to_u16};
 
 use crate::brush::Shape;
 use crate::pickup::Pickup;
@@ -345,7 +345,7 @@ pub fn fill_coverage(canvas: &mut StrokeCanvas, gbuf: &UvGBuffer, coverage: impl
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_geom::primitives;
+    use add_texture_geom::primitives;
 
     #[test]
     fn tilted_normals_do_not_hide_a_visible_grazing_plane() {
@@ -364,7 +364,7 @@ mod tests {
 
     #[test]
     fn mirrored_stamp_accepts_a_source_behind_its_surface() {
-        use texturecraft_geom::glam::{Mat3, Vec2};
+        use add_texture_geom::glam::{Mat3, Vec2};
 
         let corners = [Vec3::new(-1.0, 0.03, -1.0), Vec3::new(1.0, 0.03, -1.0), Vec3::new(1.0, 0.03, 1.0), Vec3::new(-1.0, 0.03, 1.0)];
         let source_corners = corners.map(|point| Vec3::new(point.x, -0.02, point.z));
@@ -415,7 +415,7 @@ mod tests {
     #[test]
     fn grazing_ray_detects_a_sheet_inside_the_depth_allowance() {
         let positions = vec![Vec3::new(-0.2, -0.2, 0.005), Vec3::new(0.2, -0.2, 0.005), Vec3::new(0.0, 0.2, 0.005)];
-        let mesh = Mesh::from_parts(positions, None, vec![texturecraft_geom::glam::Vec2::ZERO; 3], vec![0, 1, 2], "thin sheet").unwrap();
+        let mesh = Mesh::from_parts(positions, None, vec![add_texture_geom::glam::Vec2::ZERO; 3], vec![0, 1, 2], "thin sheet").unwrap();
         let camera = looking_down(3.0);
         let mesh_bvh = Bvh::new(&mesh);
         let uv_buffer = UvGBuffer::new(&mesh, 0, 4, 4);
@@ -446,8 +446,8 @@ mod tests {
     #[test]
     fn orthographic_occlusion_ray_stays_above_an_off_axis_point() {
         let positions = vec![Vec3::new(0.9, -0.2, 1.0), Vec3::new(1.1, -0.2, 1.0), Vec3::new(1.0, 0.2, 1.0)];
-        let mesh = Mesh::from_parts(positions, None, vec![texturecraft_geom::glam::Vec2::ZERO; 3], vec![0, 1, 2], "blocker").unwrap();
-        let camera = texturecraft_geom::OrbitCamera { pitch: 0.0, ortho: true, ..Default::default() };
+        let mesh = Mesh::from_parts(positions, None, vec![add_texture_geom::glam::Vec2::ZERO; 3], vec![0, 1, 2], "blocker").unwrap();
+        let camera = add_texture_geom::OrbitCamera { pitch: 0.0, ortho: true, ..Default::default() };
         let mesh_bvh = Bvh::new(&mesh);
         let uv_buffer = UvGBuffer::new(&mesh, 0, 4, 4);
         let depth = EyeDepth::render(&mesh, &camera, 128, 128);
@@ -471,7 +471,7 @@ mod tests {
     #[test]
     fn orthographic_ray_rejects_points_on_or_behind_the_eye_plane() {
         let mesh = primitives::plane(2.0, 8);
-        let camera = texturecraft_geom::OrbitCamera { ortho: true, ..Default::default() };
+        let camera = add_texture_geom::OrbitCamera { ortho: true, ..Default::default() };
         let bvh = Bvh::new(&mesh);
         let gbuf = UvGBuffer::new(&mesh, 0, 4, 4);
         let mut depth = EyeDepth::render(&mesh, &camera, 4, 4);
@@ -503,12 +503,12 @@ mod tests {
     fn orthographic_stamps_do_not_paint_behind_an_off_axis_shelf() {
         let floor = [Vec3::new(-2.0, 0.0, -2.0), Vec3::new(2.0, 0.0, -2.0), Vec3::new(2.0, 0.0, 2.0), Vec3::new(-2.0, 0.0, 2.0)];
         let shelf = [Vec3::new(0.95, 0.025, -2.0), Vec3::new(1.05, 0.025, -2.0), Vec3::new(1.05, 0.025, 2.0), Vec3::new(0.95, 0.025, 2.0)];
-        let floor_uvs = floor.iter().map(|point| texturecraft_geom::glam::Vec2::new((point.x + 2.0) / 4.0, (point.z + 2.0) / 4.0));
-        let uvs = floor_uvs.chain([texturecraft_geom::glam::Vec2::ZERO; 4]).collect();
+        let floor_uvs = floor.iter().map(|point| add_texture_geom::glam::Vec2::new((point.x + 2.0) / 4.0, (point.z + 2.0) / 4.0));
+        let uvs = floor_uvs.chain([add_texture_geom::glam::Vec2::ZERO; 4]).collect();
         let quad_indices = [0u32, 2, 1, 0, 3, 2];
         let indices = quad_indices.iter().copied().chain(quad_indices.iter().map(|index| index + 4)).collect();
         let mesh = Mesh::from_parts(floor.into_iter().chain(shelf).collect(), None, uvs, indices, "floor and shelf").unwrap();
-        let camera = texturecraft_geom::OrbitCamera { ortho: true, ..looking_down(3.0) };
+        let camera = add_texture_geom::OrbitCamera { ortho: true, ..looking_down(3.0) };
         let center = Vec3::new(1.0, 0.0, 0.0);
         let depth = EyeDepth::render(&mesh, &camera, 480, 270);
         let to_eye = -camera.forward();
@@ -528,11 +528,11 @@ mod tests {
 
     /// Texels a stamp of `radius` at `center` paints (alpha above 1 %) on `mesh` seen by `camera`,
     /// with the brush's visibility test (as a 3D stroke) or without it.
-    fn painted(mesh: &Mesh, camera: &texturecraft_geom::OrbitCamera, center: Vec3, radius: f32, culling: bool, visibility: bool) -> usize {
+    fn painted(mesh: &Mesh, camera: &add_texture_geom::OrbitCamera, center: Vec3, radius: f32, culling: bool, visibility: bool) -> usize {
         painted_texels(mesh, camera, center, radius, culling, visibility).len()
     }
 
-    fn painted_texels(mesh: &Mesh, camera: &texturecraft_geom::OrbitCamera, center: Vec3, radius: f32, culling: bool, visibility: bool) -> Vec<(u32, u32)> {
+    fn painted_texels(mesh: &Mesh, camera: &add_texture_geom::OrbitCamera, center: Vec3, radius: f32, culling: bool, visibility: bool) -> Vec<(u32, u32)> {
         let mesh_bvh = Bvh::new(mesh);
         let uv_buffer = UvGBuffer::new(mesh, 0, 256, 256);
         let mut canvas = StrokeCanvas::new(256, 256);
@@ -558,8 +558,8 @@ mod tests {
         (0..256).flat_map(|y| (0..256).map(move |x| (x, y))).filter(|&(x, y)| from_u16(canvas.alpha.get(x, y)[0]) > 0.01).collect()
     }
 
-    fn looking_down(pitch_degrees: f32) -> texturecraft_geom::OrbitCamera {
-        texturecraft_geom::OrbitCamera { pitch: pitch_degrees.to_radians(), ..Default::default() }
+    fn looking_down(pitch_degrees: f32) -> add_texture_geom::OrbitCamera {
+        add_texture_geom::OrbitCamera { pitch: pitch_degrees.to_radians(), ..Default::default() }
     }
 
     /// A plane seen almost edge-on: every texel of the stamp is in plain view, so the brush must
@@ -584,10 +584,10 @@ mod tests {
     fn geometry_in_front_still_hides_what_is_behind_it() {
         let floor = [Vec3::new(-1.0, 0.0, -1.0), Vec3::new(1.0, 0.0, -1.0), Vec3::new(1.0, 0.0, 1.0), Vec3::new(-1.0, 0.0, 1.0)];
         let shelf = [Vec3::new(-1.0, 0.3, -1.0), Vec3::new(0.0, 0.3, -1.0), Vec3::new(0.0, 0.3, 1.0), Vec3::new(-1.0, 0.3, 1.0)];
-        let uv = |point: Vec3| texturecraft_geom::glam::Vec2::new((point.x + 1.0) / 2.0, (point.z + 1.0) / 2.0);
+        let uv = |point: Vec3| add_texture_geom::glam::Vec2::new((point.x + 1.0) / 2.0, (point.z + 1.0) / 2.0);
 
         // The shelf maps to one corner point of the texture, so only the floor has texels
-        let uvs = floor.iter().map(|p| uv(*p)).chain([texturecraft_geom::glam::Vec2::ONE; 4]).collect();
+        let uvs = floor.iter().map(|p| uv(*p)).chain([add_texture_geom::glam::Vec2::ONE; 4]).collect();
 
         // Wound to face up (+Y), toward the camera
         let quad_indices = [0u32, 2, 1, 0, 3, 2];
@@ -659,7 +659,7 @@ mod tests {
     }
 
     /// Stamps straddling a sphere's perspective silhouette exercise visible and hidden texels.
-    /// `cargo test --release -p texturecraft-paint --lib -- --ignored benchmark_silhouette --nocapture`
+    /// `cargo test --release -p add-texture-paint --lib -- --ignored benchmark_silhouette --nocapture`
     #[test]
     #[ignore = "release performance measurement"]
     fn benchmark_silhouette_stamps() {
@@ -784,7 +784,7 @@ mod tests {
 /// A dab in texture space (2D view painting): center and radius in UV units.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct UvStamp {
-    pub center: texturecraft_geom::glam::Vec2,
+    pub center: add_texture_geom::glam::Vec2,
     pub radius: f32,
     pub angle: f32,
     pub flow: f32,

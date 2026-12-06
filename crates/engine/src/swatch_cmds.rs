@@ -1,7 +1,7 @@
 //! The project's colour swatches: the row under the colour picker, saved with the project
 
+use add_texture_core::MAX_SWATCHES;
 use serde_json::{Value, json};
-use texturecraft_core::MAX_SWATCHES;
 
 use crate::commands::{CommandSpec, always, bad, color_param, u64p};
 use crate::{Result, Session, cmd};

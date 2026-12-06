@@ -1,9 +1,9 @@
 //! Color selection effects: the ID colors they select, picked from the ID mesh map
 
+use add_texture_core::{BakedMap, ColorSelection, EffectKind, LayerId, SelectionBackground};
+use add_texture_geom::glam::Vec2;
+use add_texture_geom::surface_at;
 use serde_json::{Value, json};
-use texturecraft_core::{BakedMap, ColorSelection, EffectKind, LayerId, SelectionBackground};
-use texturecraft_geom::glam::Vec2;
-use texturecraft_geom::surface_at;
 
 use crate::commands::{CommandSpec, bad, f32p, has_layer, strp};
 use crate::mask_cmds::effect_id;

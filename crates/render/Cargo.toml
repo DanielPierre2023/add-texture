@@ -1,6 +1,6 @@
 [package]
-name = "texturecraft-render"
-description = "TextureCraft wgpu viewport renderer: PBR, image-based lighting, debug views, UV view"
+name = "add-texture-render"
+description = "ADD Texture wgpu viewport renderer: PBR, image-based lighting, debug views, UV view"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,10 +9,10 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-texturecraft-core = { workspace = true }
-texturecraft-texel = { workspace = true }
-texturecraft-geom = { workspace = true }
-texturecraft-compose = { workspace = true }
+add-texture-core = { workspace = true }
+add-texture-texel = { workspace = true }
+add-texture-geom = { workspace = true }
+add-texture-compose = { workspace = true }
 wgpu = { workspace = true }
 bytemuck = { workspace = true }
 half = { workspace = true }
@@ -21,7 +21,7 @@ rayon = { workspace = true }
 serde = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-texturecraft-bake = { workspace = true }
+add-texture-bake = { workspace = true }
 pollster = "0.4"
 
 # The browser's WebGPU resolves error scopes later: their results are awaited on the page.
@@ -30,4 +30,4 @@ wasm-bindgen-futures = "0.4"
 
 [dev-dependencies]
 image = { workspace = true }
-texturecraft-formats = { workspace = true }
+add-texture-formats = { workspace = true }

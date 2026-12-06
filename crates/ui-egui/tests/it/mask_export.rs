@@ -2,20 +2,20 @@
 
 use std::path::PathBuf;
 
+use add_texture_engine::geom::primitives;
+use add_texture_engine::{Session, execute};
+use add_texture_ui_egui::AddTextureApp;
+use add_texture_ui_egui::file_dialogs::Answer;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::{Value, json};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::file_dialogs::Answer;
 
 const RESOLUTION: u32 = 128;
 const LAYER: &str = "Masked layer";
 
 /// A project with a layer named [`LAYER`], whose mask is 0.5 where the mesh covers the texture
 /// when `mask` is set, and a harness showing it.
-fn harness(mask: bool) -> Harness<'static, TextureCraftApp> {
+fn harness(mask: bool) -> Harness<'static, AddTextureApp> {
     let mut session = Session::new_project("t", primitives::material_ball(), "builtin:material_ball", None, RESOLUTION).unwrap();
     execute(&mut session, "layer.add.fill", &json!({"name": LAYER})).unwrap();
     if mask {
@@ -24,25 +24,25 @@ fn harness(mask: bool) -> Harness<'static, TextureCraftApp> {
     }
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     h.run_steps(4);
     h
 }
 
-fn open_menu(h: &mut Harness<'_, TextureCraftApp>) {
+fn open_menu(h: &mut Harness<'_, AddTextureApp>) {
     h.get_by_label(LAYER).click_secondary();
     h.run_steps(3);
 }
 
 /// A path in a new temporary folder.
 fn temp_file(test: &str, name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("texturecraft-mask-export-ui-{test}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-texture-mask-export-ui-{test}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir.join(name)
 }
 
-fn copied_images(h: &Harness<'_, TextureCraftApp>) -> Vec<egui::ColorImage> {
+fn copied_images(h: &Harness<'_, AddTextureApp>) -> Vec<egui::ColorImage> {
     h.output()
         .platform_output
         .commands

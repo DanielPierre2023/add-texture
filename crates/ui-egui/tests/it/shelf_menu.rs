@@ -1,12 +1,12 @@
 //! An asset tile's right-click menu: the info block says what the asset is, and its rows act on it
 
+use add_texture_engine::materials::MATERIALS;
+use add_texture_ui_egui::AddTextureApp;
+use add_texture_ui_egui::file_dialogs::Answer;
 use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::materials::MATERIALS;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::file_dialogs::Answer;
 
 /// The types' positions in the shelf's type row (its table is crate-private)
 const MATERIALS_TYPE: usize = 0;
@@ -14,18 +14,18 @@ const BRUSHES_TYPE: usize = 4;
 const TEXTURES_TYPE: usize = 6;
 
 /// The sample project with the shelf on type `tab`
-fn shelf(tab: usize) -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn shelf(tab: usize) -> Harness<'static, AddTextureApp> {
+    let session = add_texture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.shelf_tab = tab;
     harness.run_steps(4);
     harness
 }
 
-fn right_click(harness: &mut Harness<'_, TextureCraftApp>, label: &str) {
+fn right_click(harness: &mut Harness<'_, AddTextureApp>, label: &str) {
     harness.get_all_by_label(label).next().unwrap_or_else(|| panic!("no tile {label}")).click_secondary();
     harness.run_steps(3);
 }
@@ -73,12 +73,12 @@ fn export_resource_writes_the_image_as_imported() {
     assert_eq!(std::fs::read(&target).unwrap(), bytes, "the exported file is the resource's own bytes");
 }
 
-fn preset_names(harness: &Harness<'_, TextureCraftApp>) -> Vec<String> {
+fn preset_names(harness: &Harness<'_, AddTextureApp>) -> Vec<String> {
     harness.state().session.brush_presets.list.iter().map(|preset| preset.name.clone()).collect()
 }
 
 /// Selects the menu's Name field text and types `text`
-fn type_name(harness: &mut Harness<'_, TextureCraftApp>, text: &str) {
+fn type_name(harness: &mut Harness<'_, AddTextureApp>, text: &str) {
     harness.get_by_role_and_label(egui::Role::TextInput, "Name").click();
     harness.run_steps(3);
     harness.key_press_modifiers(Modifiers::COMMAND, Key::A);
@@ -90,7 +90,7 @@ fn type_name(harness: &mut Harness<'_, TextureCraftApp>, text: &str) {
 fn a_saved_brush_menu_renames_replaces_and_deletes_it() {
     // A name that sorts before every built-in brush, so its tile is in view
     let mut harness = shelf(BRUSHES_TYPE);
-    texturecraft_engine::execute(&mut harness.state_mut().session, "brush.preset.store", &json!({"name": "Aa ink"})).unwrap();
+    add_texture_engine::execute(&mut harness.state_mut().session, "brush.preset.store", &json!({"name": "Aa ink"})).unwrap();
     harness.run_steps(3);
 
     right_click(&mut harness, "Aa ink");
@@ -105,7 +105,7 @@ fn a_saved_brush_menu_renames_replaces_and_deletes_it() {
     harness.run_steps(3);
     assert_eq!(preset_names(&harness), ["Aa pen"], "Enter renames the brush");
 
-    texturecraft_engine::execute(&mut harness.state_mut().session, "tool.brush", &json!({"size": 77})).unwrap();
+    add_texture_engine::execute(&mut harness.state_mut().session, "tool.brush", &json!({"size": 77})).unwrap();
     right_click(&mut harness, "Aa pen");
     harness.get_by_label("Replace with the current brush").click();
     harness.run_steps(3);
@@ -158,7 +158,7 @@ fn show_in_opens_the_folder_of_a_saved_brush() {
     let dir = super::temp_dir::TempDir::new("shelf-show-in");
     let mut harness = shelf(BRUSHES_TYPE);
     harness.state_mut().session.brush_presets.dir = Some(dir.to_path_buf());
-    texturecraft_engine::execute(&mut harness.state_mut().session, "brush.preset.store", &json!({"name": "Aa ink"})).unwrap();
+    add_texture_engine::execute(&mut harness.state_mut().session, "brush.preset.store", &json!({"name": "Aa ink"})).unwrap();
     harness.run_steps(3);
 
     right_click(&mut harness, "Aa ink");
@@ -201,7 +201,7 @@ fn shift_f10_opens_the_menu_of_the_focused_tile_on_its_first_row_and_escape_retu
 }
 
 /// Whether the tile `first` comes before the tile `second` in the grid (rows top to bottom, each left to right)
-fn comes_before(harness: &Harness<'_, TextureCraftApp>, first: &str, second: &str) -> bool {
+fn comes_before(harness: &Harness<'_, AddTextureApp>, first: &str, second: &str) -> bool {
     let place = |label: &str| {
         let rect = harness.get_by_label(label).rect();
         (rect.top(), rect.left())
@@ -209,7 +209,7 @@ fn comes_before(harness: &Harness<'_, TextureCraftApp>, first: &str, second: &st
     place(first) < place(second)
 }
 
-fn pick_from_menu(harness: &mut Harness<'_, TextureCraftApp>, tile: &str, row: &str) {
+fn pick_from_menu(harness: &mut Harness<'_, AddTextureApp>, tile: &str, row: &str) {
     right_click(harness, tile);
     harness.get_by_label(row).click();
     harness.run_steps(3);
@@ -247,8 +247,7 @@ fn set_custom_preview_shows_a_picked_picture_until_removed() {
     let answers = std::sync::Arc::new(std::sync::Mutex::new(vec![picture.clone(), not_a_picture]));
     let pick = answers.clone();
     harness.state_mut().file_dialogs.set_override(Some(Box::new(move |_| Answer::Paths(vec![pick.lock().unwrap().remove(0)]))));
-    let picked =
-        |harness: &Harness<'_, TextureCraftApp>| harness.state().ui.shelf_custom_previews.iter().map(|preview| preview.file.clone()).collect::<Vec<_>>();
+    let picked = |harness: &Harness<'_, AddTextureApp>| harness.state().ui.shelf_custom_previews.iter().map(|preview| preview.file.clone()).collect::<Vec<_>>();
 
     pick_from_menu(&mut harness, material.label, "Set custom preview...");
     harness.run_steps(2);

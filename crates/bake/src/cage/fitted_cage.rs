@@ -1,11 +1,11 @@
 use super::name_keys::NameKeys;
 use crate::map::interpolate;
 use crate::{BakeRequest, HighPoly, MeshExtent};
+use add_texture_geom::Mesh;
+use add_texture_geom::glam::Vec3;
 use rayon::prelude::*;
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
-use texturecraft_geom::Mesh;
-use texturecraft_geom::glam::Vec3;
 
 /// How much farther than the high poly the cage reaches, as a fraction of the fitted distance: the fit reads both meshes at their vertices only. Tuned with [`MARGIN_PER_DIAGONAL`] on two production meshes: the tightest pair whose rays miss no more texels than the default distances do
 const MARGIN_PER_DISTANCE: f32 = 0.5;

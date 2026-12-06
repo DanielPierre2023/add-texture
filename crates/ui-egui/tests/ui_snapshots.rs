@@ -1,39 +1,39 @@
 //! Offscreen UI snapshots at 1600x960, except the taller mesh-map panel
 //! Requires a GPU adapter
 //!
-//! Run with TC_UI_SNAPSHOTS=<dir> cargo test -p texturecraft-ui-egui --release --test ui_snapshots -- --ignored
+//! Run with TC_UI_SNAPSHOTS=<dir> cargo test -p add-texture-ui-egui --release --test ui_snapshots -- --ignored
 
 use std::path::{Path, PathBuf};
 
+use add_texture_engine::core::{BakeResolution, BakedMap, CurvatureMethod, HeightNormalization};
+use add_texture_ui_egui::AddTextureApp;
+use add_texture_ui_egui::docking::Panel;
+use add_texture_ui_egui::state::Mode;
+use add_texture_ui_egui::theme::Brightness;
+use add_texture_ui_egui::titlebar::TitleBar;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_engine::core::{BakeResolution, BakedMap, CurvatureMethod, HeightNormalization};
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::state::Mode;
-use texturecraft_ui_egui::theme::Brightness;
-use texturecraft_ui_egui::titlebar::TitleBar;
 
 #[path = "ui_snapshots/dropped_path.rs"]
 mod dropped_path;
 
 /// Click a map's row in Mesh Map Bakers, which shows its settings
-fn select_map(harness: &mut Harness<'_, TextureCraftApp>, name: &str) {
+fn select_map(harness: &mut Harness<'_, AddTextureApp>, name: &str) {
     harness.get_by_role_and_label(egui::Role::Button, name).click();
     harness.run_steps(3);
 }
 
 /// The lowest list showing `label`: Properties' (the Layers panel above it has a channel list showing "Base color" too)
-fn lowest_list<'a>(harness: &'a Harness<'_, TextureCraftApp>, label: &'a str) -> egui_kittest::Node<'a> {
+fn lowest_list<'a>(harness: &'a Harness<'_, AddTextureApp>, label: &'a str) -> egui_kittest::Node<'a> {
     harness.get_all_by_role_and_label(egui::Role::ComboBox, label).max_by(|a, b| a.rect().top().total_cmp(&b.rect().top())).unwrap()
 }
 
-fn save(harness: &mut Harness<'_, TextureCraftApp>, dir: &Path, name: &str) {
+fn save(harness: &mut Harness<'_, AddTextureApp>, dir: &Path, name: &str) {
     harness.run_steps(6);
 
     // Material orbs render off the UI thread: wait for their full pictures
     let start = std::time::Instant::now();
-    while !texturecraft_ui_egui::orb_previews::OrbPreviews::settled(&harness.ctx) && start.elapsed() < std::time::Duration::from_secs(20) {
+    while !add_texture_ui_egui::orb_previews::OrbPreviews::settled(&harness.ctx) && start.elapsed() < std::time::Duration::from_secs(20) {
         std::thread::sleep(std::time::Duration::from_millis(10));
         harness.run_steps(1);
     }
@@ -61,11 +61,11 @@ fn save(harness: &mut Harness<'_, TextureCraftApp>, dir: &Path, name: &str) {
 fn empty_start_snapshot() {
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let session = texturecraft_engine::Session::closed().unwrap();
+    let session = add_texture_engine::Session::closed().unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|context| AddTextureApp::new(context, session));
     harness.state_mut().ui.prefs.language = "en".into();
 
     save(&mut harness, &output_dir, "empty-start");
@@ -100,17 +100,17 @@ fn empty_start_snapshot() {
 #[test]
 #[ignore]
 fn close_releases_view_targets_and_rejects_immediate_capture() {
-    let session = texturecraft_engine::Session::closed().unwrap();
+    let session = add_texture_engine::Session::closed().unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(960.0, 640.0))
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|context| AddTextureApp::new(context, session));
     harness.state_mut().ui.prefs.language = "en".into();
 
     for mesh in ["cube", "plane"] {
         assert!(harness.state_mut().run("project.new", serde_json::json!({"mesh": mesh, "resolution": 128})).is_some());
-        harness.state_mut().ui.layout = texturecraft_ui_egui::state::ViewLayout::Split;
+        harness.state_mut().ui.layout = add_texture_ui_egui::state::ViewLayout::Split;
         harness.run_steps(4);
         harness.render().unwrap();
         let render_state = harness.state().render_state.as_ref().unwrap().clone();
@@ -127,20 +127,20 @@ fn close_releases_view_targets_and_rejects_immediate_capture() {
                 eprintln!("{mesh} {stage}: allocator report unavailable on this backend");
             }
         };
-        assert!(texturecraft_ui_egui::control::screenshot(harness.state(), texturecraft_ui_egui::viewport::VIEW_3D).is_some());
-        assert!(texturecraft_ui_egui::control::screenshot(harness.state(), texturecraft_ui_egui::viewport::VIEW_2D).is_some());
+        assert!(add_texture_ui_egui::control::screenshot(harness.state(), add_texture_ui_egui::viewport::VIEW_3D).is_some());
+        assert!(add_texture_ui_egui::control::screenshot(harness.state(), add_texture_ui_egui::viewport::VIEW_2D).is_some());
         report("before close");
         let ctx = harness.ctx.clone();
 
-        let reply = texturecraft_ui_egui::control::handle(harness.state_mut(), &ctx, "command.run", &serde_json::json!({"id": "file.close"}));
+        let reply = add_texture_ui_egui::control::handle(harness.state_mut(), &ctx, "command.run", &serde_json::json!({"id": "file.close"}));
 
         assert_eq!(reply["ok"], true);
-        assert!(texturecraft_ui_egui::control::screenshot(harness.state(), texturecraft_ui_egui::viewport::VIEW_3D).is_none());
+        assert!(add_texture_ui_egui::control::screenshot(harness.state(), add_texture_ui_egui::viewport::VIEW_3D).is_none());
         {
             let renderer = render_state.renderer.read();
-            let gpu = renderer.callback_resources.get::<texturecraft_ui_egui::gpu::GpuState>().unwrap();
+            let gpu = renderer.callback_resources.get::<add_texture_ui_egui::gpu::GpuState>().unwrap();
             assert!(
-                gpu.renderer.read_view(&render_state.device, &render_state.queue, texturecraft_ui_egui::viewport::VIEW_3D).is_some(),
+                gpu.renderer.read_view(&render_state.device, &render_state.queue, add_texture_ui_egui::viewport::VIEW_3D).is_some(),
                 "the stale target still exists before the next UI frame"
             );
         }
@@ -150,8 +150,8 @@ fn close_releases_view_targets_and_rejects_immediate_capture() {
 
         {
             let renderer = render_state.renderer.read();
-            let gpu = renderer.callback_resources.get::<texturecraft_ui_egui::gpu::GpuState>().unwrap();
-            for view in [texturecraft_ui_egui::viewport::VIEW_3D, texturecraft_ui_egui::viewport::VIEW_2D] {
+            let gpu = renderer.callback_resources.get::<add_texture_ui_egui::gpu::GpuState>().unwrap();
+            for view in [add_texture_ui_egui::viewport::VIEW_3D, add_texture_ui_egui::viewport::VIEW_2D] {
                 assert!(gpu.renderer.read_view(&render_state.device, &render_state.queue, view).is_none());
             }
         }
@@ -166,16 +166,16 @@ fn brush_presets_popover_snapshot() {
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
 
     std::fs::create_dir_all(&output_dir).unwrap();
-    let session = texturecraft_engine::sample_session(128, 32).unwrap();
+    let session = add_texture_engine::sample_session(128, 32).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1280.0, 800.0))
         .with_pixels_per_point(1.0)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|context| AddTextureApp::new(context, session));
     let brush = harness.state().session.tool.brush.clone();
     harness.state_mut().session.brush_presets.list.clear();
     harness.state_mut().ui.prefs.language = "en".into();
-    harness.state_mut().session.brush_presets.list.push(texturecraft_engine::brush_preset_cmds::UserBrush {
+    harness.state_mut().session.brush_presets.list.push(add_texture_engine::brush_preset_cmds::UserBrush {
         name: "Snapshot brush".into(),
         brush,
         channels: None,
@@ -199,19 +199,19 @@ fn pbr_import_dialog_keeps_choices_after_error() {
     std::fs::create_dir_all(&output_dir).unwrap();
     let source_dir = std::env::temp_dir().join(format!("tc_pbr_snapshot_{}", std::process::id()));
     std::fs::create_dir_all(&source_dir).unwrap();
-    let bytes = texturecraft_engine::formats::gray16_png(2, 2, [0.5; 4].into_iter()).unwrap();
+    let bytes = add_texture_engine::formats::gray16_png(2, 2, [0.5; 4].into_iter()).unwrap();
     for name in ["tile_albedo.png", "tile_normal_gl.png", "tile_normal_dx.png"] {
         std::fs::write(source_dir.join(name), &bytes).unwrap();
     }
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let session = add_texture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1280.0, 800.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|context| AddTextureApp::new(context, session));
     harness.state_mut().ui.prefs.language = "en".into();
-    texturecraft_ui_egui::pbr_import::begin(harness.state_mut(), serde_json::json!({"path": source_dir.display().to_string()}));
+    add_texture_ui_egui::pbr_import::begin(harness.state_mut(), serde_json::json!({"path": source_dir.display().to_string()}));
 
     harness.run_steps(3);
     harness.get_all_by_role(egui::Role::ComboBox).find(|node| node.value().as_deref() == Some("tile_normal_gl.png")).unwrap().click();
@@ -236,17 +236,17 @@ fn pbr_import_dialog_keeps_choices_after_error() {
 fn pbr_import_uses_displayed_default_after_folder_changes() {
     let source_dir = std::env::temp_dir().join(format!("tc_pbr_pin_{}", std::process::id()));
     std::fs::create_dir_all(&source_dir).unwrap();
-    let bytes = texturecraft_engine::formats::gray16_png(2, 2, [0.5; 4].into_iter()).unwrap();
+    let bytes = add_texture_engine::formats::gray16_png(2, 2, [0.5; 4].into_iter()).unwrap();
     std::fs::write(source_dir.join("tile_albedo_4k.png"), &bytes).unwrap();
 
-    let session = texturecraft_engine::sample_session(128, 64).unwrap();
+    let session = add_texture_engine::sample_session(128, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1280.0, 800.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
-    texturecraft_ui_egui::pbr_import::begin(harness.state_mut(), serde_json::json!({"path": source_dir.display().to_string()}));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|context| AddTextureApp::new(context, session));
+    add_texture_ui_egui::pbr_import::begin(harness.state_mut(), serde_json::json!({"path": source_dir.display().to_string()}));
     std::fs::write(source_dir.join("tile_albedo_8k.png"), &bytes).unwrap();
 
     harness.run_steps(3);
@@ -271,16 +271,16 @@ fn pbr_drop_candidates_and_project_replacement() {
     for file in &files {
         std::fs::write(file, b"fixture").unwrap();
     }
-    let reference = texturecraft_engine::formats::gray16_png(2, 2, [0.5; 4].into_iter()).unwrap();
+    let reference = add_texture_engine::formats::gray16_png(2, 2, [0.5; 4].into_iter()).unwrap();
     std::fs::write(&files[2], reference).unwrap();
 
-    let session = texturecraft_engine::sample_session(128, 64).unwrap();
+    let session = add_texture_engine::sample_session(128, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1280.0, 800.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|context| AddTextureApp::new(context, session));
     harness.input_mut().dropped_files = files.iter().cloned().map(dropped_path::handle).collect();
     harness.run_steps(1);
     assert!(harness.state().pbr_import.is_some());
@@ -296,7 +296,7 @@ fn pbr_drop_candidates_and_project_replacement() {
     assert!(harness.state().pbr_import.is_some());
     assert!(harness.state_mut().run("project.new", serde_json::json!({"resolution": 128})).is_some());
     assert!(harness.state().pbr_import.is_none());
-    assert!(texturecraft_ui_egui::pbr_import::dropped(harness.state_mut(), &files[1..]).is_empty());
+    assert!(add_texture_ui_egui::pbr_import::dropped(harness.state_mut(), &files[1..]).is_empty());
     std::fs::remove_dir_all(source_dir).unwrap();
 }
 
@@ -309,14 +309,14 @@ fn pbr_dialog_is_cleared_when_project_changes() {
     let source_dir = output_dir.join("pbr-replacement-source");
     std::fs::create_dir_all(&source_dir).unwrap();
     std::fs::write(source_dir.join("m_albedo.png"), b"fixture").unwrap();
-    let session = texturecraft_engine::sample_session(128, 64).unwrap();
+    let session = add_texture_engine::sample_session(128, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1280.0, 800.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
-    texturecraft_ui_egui::pbr_import::begin(harness.state_mut(), serde_json::json!({"path": source_dir.display().to_string()}));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|context| AddTextureApp::new(context, session));
+    add_texture_ui_egui::pbr_import::begin(harness.state_mut(), serde_json::json!({"path": source_dir.display().to_string()}));
     assert!(harness.state().pbr_import.is_some());
 
     assert!(harness.state_mut().run("project.new", serde_json::json!({"resolution": 128})).is_some());
@@ -331,13 +331,13 @@ fn rendering_mode_snapshots() {
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
 
     std::fs::create_dir_all(&output_dir).unwrap();
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let session = add_texture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1280.0, 800.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|context| AddTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Rendering;
     harness.state_mut().ui.render.max_samples = 16;
     eprintln!("Rendering-mode adapter: {}", harness.state().gpu.as_ref().unwrap().adapter);
@@ -365,13 +365,13 @@ fn symmetry_snapshots() {
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
 
     std::fs::create_dir_all(&output_dir).unwrap();
-    let session = texturecraft_engine::sample_session(1024, 256).unwrap();
+    let session = add_texture_engine::sample_session(1024, 256).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.state_mut().run("tool.brush", serde_json::json!({"symmetryY": true, "symmetryOffset": [0, 0.1, 0]})).unwrap();
     harness.state_mut().ui.symmetry.show_plane = true;
@@ -405,13 +405,13 @@ fn window_snapshots() {
     };
 
     std::fs::create_dir_all(&output_dir).unwrap();
-    let session = texturecraft_engine::sample_session(1024, 256).unwrap();
+    let session = add_texture_engine::sample_session(1024, 256).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     for (brightness, name) in [(Brightness::MediumDark, "main"), (Brightness::Dark, "brightness-dark"), (Brightness::Light, "brightness-light")] {
         harness.state_mut().ui.prefs.brightness = brightness;
         save(&mut harness, &output_dir, name);
@@ -489,7 +489,7 @@ fn window_snapshots() {
     harness.state_mut().ui.windows.settings = false;
 
     let context = harness.ctx.clone();
-    texturecraft_ui_egui::menus::invoke(harness.state_mut(), &context, "ui.projectConfig");
+    add_texture_ui_egui::menus::invoke(harness.state_mut(), &context, "ui.projectConfig");
     save(&mut harness, &output_dir, "window-project-configuration");
     harness.state_mut().ui.windows.project_config = None;
 
@@ -507,7 +507,7 @@ fn window_snapshots() {
         ("effect.add.fill", serde_json::json!({"target": "mask", "procedural": "clouds"})),
         ("effect.add.levels", serde_json::json!({"target": "mask", "inLow": 0.3, "inHigh": 0.8})),
     ] {
-        texturecraft_engine::execute(session, id, &params).unwrap();
+        add_texture_engine::execute(session, id, &params).unwrap();
     }
     save(&mut harness, &output_dir, "properties-levels");
 
@@ -519,7 +519,7 @@ fn window_snapshots() {
         ("layer.add.paint", serde_json::Value::Null),
         ("layer.group", serde_json::Value::Null),
     ] {
-        texturecraft_engine::execute(session, id, &params).unwrap();
+        add_texture_engine::execute(session, id, &params).unwrap();
     }
     let hidden = harness
         .state()
@@ -532,7 +532,7 @@ fn window_snapshots() {
         .find(|effect| effect.name == "Invert")
         .map(|effect| effect.id.0);
     if let Some(effect) = hidden {
-        texturecraft_engine::execute(&mut harness.state_mut().session, "effect.set", &serde_json::json!({"effect": effect, "visible": false})).unwrap();
+        add_texture_engine::execute(&mut harness.state_mut().session, "effect.set", &serde_json::json!({"effect": effect, "visible": false})).unwrap();
     }
     harness.state_mut().ui.dock.focus(Panel::Layers);
     harness.set_size(egui::vec2(1600.0, 1400.0));
@@ -553,14 +553,14 @@ fn window_snapshots() {
         ("tool.path", serde_json::json!({"uvPoints": [[0.2, 0.5], [0.5, 0.4], [0.8, 0.5]], "commit": true})),
         ("tool.path", serde_json::json!({"uvPoints": [[0.3, 0.7], [0.7, 0.7], [0.7, 0.9]], "closed": true, "fill": true, "commit": true})),
     ] {
-        texturecraft_engine::execute(session, id, &params).unwrap();
+        add_texture_engine::execute(session, id, &params).unwrap();
     }
 
     let effect = match session.target {
-        texturecraft_engine::StackTarget::Effect(e) => e.0,
+        add_texture_engine::StackTarget::Effect(e) => e.0,
         _ => 0,
     };
-    texturecraft_engine::execute(session, "path.edit", &serde_json::json!({"effect": effect, "index": 1})).unwrap();
+    add_texture_engine::execute(session, "path.edit", &serde_json::json!({"effect": effect, "index": 1})).unwrap();
     save(&mut harness, &output_dir, "properties-paths");
 
     // Show the brush cursor and readout during Ctrl+right drag
@@ -587,15 +587,15 @@ fn bake_uv_tiles_snapshot() {
 
     std::fs::create_dir_all(&output_dir).unwrap();
     let mut session =
-        texturecraft_engine::Session::new_project("UV tile baking", texturecraft_engine::geom::primitives::udim_plane(), "builtin:udim_plane", None, 256)
+        add_texture_engine::Session::new_project("UV tile baking", add_texture_engine::geom::primitives::udim_plane(), "builtin:udim_plane", None, 256)
             .unwrap();
-    texturecraft_engine::execute(&mut session, "textureSet.tile.resolution", &serde_json::json!({"tile": 1002, "resolution": 128})).unwrap();
+    add_texture_engine::execute(&mut session, "textureSet.tile.resolution", &serde_json::json!({"tile": 1002, "resolution": 128})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|context| AddTextureApp::new(context, session));
     harness.state_mut().ui.mode = Mode::Baking;
     save(&mut harness, &output_dir, "bake-uv-tiles");
 
@@ -633,20 +633,20 @@ fn smart_mask_shelf_snapshot() {
 
     std::fs::create_dir_all(&output_dir).unwrap();
     let session =
-        texturecraft_engine::Session::new_project("Mask previews", texturecraft_engine::geom::primitives::cube(2.0), "builtin:cube", None, 128).unwrap();
+        add_texture_engine::Session::new_project("Mask previews", add_texture_engine::geom::primitives::cube(2.0), "builtin:cube", None, 128).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.shelf_tab = 2;
     let context = harness.ctx.clone();
     let started = std::time::Instant::now();
     loop {
         harness.run_steps(1);
         let thumbnails = &mut harness.state_mut().thumbs;
-        if texturecraft_engine::smart_masks::SMART_MASKS.iter().all(|preset| thumbnails.smart_mask(&context, preset.id).is_some()) {
+        if add_texture_engine::smart_masks::SMART_MASKS.iter().all(|preset| thumbnails.smart_mask(&context, preset.id).is_some()) {
             break;
         }
         assert!(started.elapsed() < std::time::Duration::from_secs(60), "smart mask thumbnails did not arrive");
@@ -655,9 +655,9 @@ fn smart_mask_shelf_snapshot() {
     eprintln!("all smart mask thumbnails ready after {:.3} s", started.elapsed().as_secs_f64());
     save(&mut harness, &output_dir, "smart-mask-shelf");
 
-    let mask = &texturecraft_engine::smart_masks::SMART_MASKS[0];
+    let mask = &add_texture_engine::smart_masks::SMART_MASKS[0];
     harness.get_by_role_and_label(egui::Role::Button, mask.label).hover();
-    let preview = texturecraft_ui_egui::shelf_preview::ShelfPreview::SmartMask(mask.id);
+    let preview = add_texture_ui_egui::shelf_preview::ShelfPreview::SmartMask(mask.id);
     let started = std::time::Instant::now();
     loop {
         harness.run_steps(1);
@@ -675,8 +675,8 @@ fn smart_mask_shelf_snapshot() {
 #[test]
 #[ignore]
 fn smart_material_shelf_snapshot() {
-    use texturecraft_engine::materials::MATERIALS;
-    use texturecraft_ui_egui::shelf_preview::ShelfPreview;
+    use add_texture_engine::materials::MATERIALS;
+    use add_texture_ui_egui::shelf_preview::ShelfPreview;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else {
         eprintln!("set TC_UI_SNAPSHOTS=<dir> to write the pictures");
@@ -685,17 +685,17 @@ fn smart_material_shelf_snapshot() {
 
     std::fs::create_dir_all(&output_dir).unwrap();
     let session =
-        texturecraft_engine::Session::new_project("Smart material previews", texturecraft_engine::geom::primitives::cube(2.0), "builtin:cube", None, 128)
+        add_texture_engine::Session::new_project("Smart material previews", add_texture_engine::geom::primitives::cube(2.0), "builtin:cube", None, 128)
             .unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
         .build_eframe(|context| {
             let render_state = context.wgpu_render_state.as_ref().expect("the snapshot uses wgpu");
             eprintln!("snapshot adapter: {:?}", render_state.adapter.get_info());
-            TextureCraftApp::new(context, session)
+            AddTextureApp::new(context, session)
         });
     harness.state_mut().ui.shelf_tab = 1;
     let context = harness.ctx.clone();
@@ -730,7 +730,7 @@ fn smart_material_shelf_snapshot() {
 }
 
 /// Writes `name` and, beside it, where the pointer is (`<name>.pointer.txt`: x y), so a picture can draw the system's pointer
-fn save_with_pointer(harness: &mut Harness<'_, TextureCraftApp>, dir: &Path, name: &str) {
+fn save_with_pointer(harness: &mut Harness<'_, AddTextureApp>, dir: &Path, name: &str) {
     save(harness, dir, name);
     if let Some(pointer) = harness.ctx.input(|input| input.pointer.hover_pos()) {
         std::fs::write(dir.join(format!("{name}.pointer.txt")), format!("{} {}", pointer.x, pointer.y)).unwrap();
@@ -759,13 +759,13 @@ const EDGE_DRAG_STEP: f32 = 15.0;
 #[test]
 #[ignore]
 fn assets_pass_two_snapshots() {
+    use add_texture_engine::materials::MATERIALS;
+    use add_texture_ui_egui::file_dialogs::Answer;
     use egui::{Event, Modifiers, PointerButton, Role, vec2};
-    use texturecraft_engine::materials::MATERIALS;
-    use texturecraft_ui_egui::file_dialogs::Answer;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let files = std::env::temp_dir().join(format!("texturecraft-assets-pass-two-{}", std::process::id()));
+    let files = std::env::temp_dir().join(format!("add-texture-assets-pass-two-{}", std::process::id()));
     std::fs::create_dir_all(&files).unwrap();
     let brushes = files.join("brushes");
     let plate = files.join("rust_plate.png");
@@ -795,14 +795,14 @@ fn assets_pass_two_snapshots() {
         themes.extend([(Brightness::Dark, "dark"), (Brightness::Light, "light")]);
     }
     for (brightness, theme) in themes {
-        let session = texturecraft_engine::sample_session(256, 64).unwrap();
+        let session = add_texture_engine::sample_session(256, 64).unwrap();
         let mut harness = Harness::builder()
             .with_size(egui::vec2(1600.0, 960.0))
             .with_pixels_per_point(1.0)
             // The system draws the pointer, not the app
             .with_render_cursor(false)
             .wgpu()
-            .build_eframe(|context| TextureCraftApp::new(context, session));
+            .build_eframe(|context| AddTextureApp::new(context, session));
         let app = harness.state_mut();
         app.ui.prefs.brightness = brightness;
         app.ui.prefs.language = "en".into();
@@ -825,12 +825,12 @@ fn assets_pass_two_snapshots() {
             assert!(started.elapsed() < std::time::Duration::from_secs(120), "smart material thumbnails did not arrive");
             std::thread::sleep(std::time::Duration::from_millis(20));
         }
-        let shot = |harness: &mut Harness<'_, TextureCraftApp>, name: &str| save_with_pointer(harness, &output_dir, &format!("assets-{name}-{theme}"));
-        let right_click = |harness: &mut Harness<'_, TextureCraftApp>, tile: &str| {
+        let shot = |harness: &mut Harness<'_, AddTextureApp>, name: &str| save_with_pointer(harness, &output_dir, &format!("assets-{name}-{theme}"));
+        let right_click = |harness: &mut Harness<'_, AddTextureApp>, tile: &str| {
             harness.get_all_by_label(tile).next().unwrap_or_else(|| panic!("no tile {tile}")).click_secondary();
             harness.run_steps(3);
         };
-        let close_menu = |harness: &mut Harness<'_, TextureCraftApp>| {
+        let close_menu = |harness: &mut Harness<'_, AddTextureApp>| {
             harness.key_press(egui::Key::Escape);
             harness.run_steps(3);
         };
@@ -971,15 +971,15 @@ fn assets_pass_two_snapshots() {
 #[test]
 #[ignore]
 fn nested_layers_snapshot() {
+    use add_texture_engine::execute;
+    use add_texture_ui_egui::docking::Dock;
     use craft_behavior::dock::Node;
     use craft_behavior::dock::SplitSize;
     use serde_json::{Value, json};
-    use texturecraft_engine::execute;
-    use texturecraft_ui_egui::docking::Dock;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     execute(&mut session, "layer.add.fill", &json!({"color": "#336699"})).unwrap();
     execute(&mut session, "mask.add.white", &Value::Null).unwrap();
     execute(&mut session, "effect.add.filter", &json!({"target": "content", "filter": "invert"})).unwrap();
@@ -990,15 +990,15 @@ fn nested_layers_snapshot() {
         .with_size(egui::vec2(1600.0, 1600.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.run_steps(4);
     let workspace = harness.state().ui.dock.workspace().clone();
     let mut layout = workspace.layout().clone();
     let Some(Node::Split { second, .. }) = layout.root.as_mut() else { panic!("default columns") };
     let Node::Split { size, .. } = second.as_mut() else { panic!("viewport and right column") };
     *size = SplitSize::Ratio(0.99);
-    let workspace = texturecraft_ui_egui::docking::Workspace::from_parts(layout, workspace.hidden().to_vec(), workspace.floated().to_vec());
+    let workspace = add_texture_ui_egui::docking::Workspace::from_parts(layout, workspace.hidden().to_vec(), workspace.floated().to_vec());
     harness.state_mut().ui.dock = Dock::from_value(serde_json::to_value(workspace).unwrap());
     for _ in 0..100 {
         harness.run_steps(1);
@@ -1014,12 +1014,12 @@ fn nested_layers_snapshot() {
 #[test]
 #[ignore]
 fn mask_anchor_micro_detail_snapshot() {
+    use add_texture_engine::execute;
     use serde_json::{Value, json};
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let lower = execute(&mut session, "layer.add.fill", &Value::Null).unwrap()["layer"].as_u64().unwrap();
     execute(&mut session, "mask.add.black", &json!({"layer": lower})).unwrap();
     execute(&mut session, "effect.add.fill", &json!({"layer": lower, "value": 0.4})).unwrap();
@@ -1034,8 +1034,8 @@ fn mask_anchor_micro_detail_snapshot() {
         .with_size(egui::vec2(1600.0, 1200.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|context| AddTextureApp::new(context, session));
     harness.state_mut().ui.dock.focus(Panel::Properties);
     harness.run_steps(6);
     harness.get_by_role_and_label(egui::Role::Button, "Micro Details").scroll_to_me();
@@ -1055,21 +1055,21 @@ fn path_tool_snapshots() {
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
 
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
-    texturecraft_engine::execute(&mut session, "layer.add.paint", &serde_json::Value::Null).unwrap();
-    texturecraft_engine::execute(&mut session, "tool.path", &serde_json::json!({"uvPoints": [[0.25, 0.5], [0.5, 0.3], [0.75, 0.5]]})).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
+    add_texture_engine::execute(&mut session, "layer.add.paint", &serde_json::Value::Null).unwrap();
+    add_texture_engine::execute(&mut session, "tool.path", &serde_json::json!({"uvPoints": [[0.25, 0.5], [0.5, 0.3], [0.75, 0.5]]})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
-    harness.state_mut().ui.layout = texturecraft_ui_egui::state::ViewLayout::Only2D;
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
+    harness.state_mut().ui.layout = add_texture_ui_egui::state::ViewLayout::Only2D;
     harness.state_mut().session.select_path_point(1);
     harness.hover_at(egui::pos2(800.0, 600.0));
     save(&mut harness, &output_dir, "path-preview-2d");
 
-    harness.state_mut().session.commit_path(texturecraft_engine::geom::glam::Vec2::splat(400.0)).unwrap();
+    harness.state_mut().session.commit_path(add_texture_engine::geom::glam::Vec2::splat(400.0)).unwrap();
     save(&mut harness, &output_dir, "path-stored-2d");
 }
 
@@ -1082,13 +1082,13 @@ fn rail_window_snapshots() {
     };
 
     std::fs::create_dir_all(&output_dir).unwrap();
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let session = add_texture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.state_mut().ui.dock.close(Panel::TextureSetSettings);
     let context = harness.ctx.clone();
@@ -1100,18 +1100,18 @@ fn rail_window_snapshots() {
         ("ui.view.history", "rail-history"),
         ("ui.view.log", "rail-log"),
     ] {
-        texturecraft_ui_egui::menus::invoke(harness.state_mut(), &context, command);
+        add_texture_ui_egui::menus::invoke(harness.state_mut(), &context, command);
         save(&mut harness, &output_dir, name);
     }
 
     harness.set_size(egui::vec2(1600.0, 600.0));
-    texturecraft_ui_egui::menus::invoke(harness.state_mut(), &context, "ui.view.display");
+    add_texture_ui_egui::menus::invoke(harness.state_mut(), &context, "ui.view.display");
     harness.run_steps(6);
     harness.get_by_label("Temporal anti-aliasing (refines the 3D view while it is still)").scroll_to_me();
     save(&mut harness, &output_dir, "rail-display-short");
 
     harness.set_size(egui::vec2(1600.0, 400.0));
-    texturecraft_ui_egui::menus::invoke(harness.state_mut(), &context, "ui.view.history");
+    add_texture_ui_egui::menus::invoke(harness.state_mut(), &context, "ui.view.history");
     save(&mut harness, &output_dir, "rail-history-short");
 }
 
@@ -1122,35 +1122,35 @@ fn i18n_snapshots() {
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
     for code in ["en", "es", "ar"] {
-        assert!(texturecraft_ui_egui::i18n::available(code), "build with migrated catalogs for {code}");
-        let session = texturecraft_engine::sample_session(128, 32).unwrap();
+        assert!(add_texture_ui_egui::i18n::available(code), "build with migrated catalogs for {code}");
+        let session = add_texture_engine::sample_session(128, 32).unwrap();
         let mut harness = Harness::builder()
             .with_size(egui::vec2(1600.0, 960.0))
             .with_pixels_per_point(1.0)
             .wgpu()
-            .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-            .build_eframe(|cc| TextureCraftApp::new(cc, session));
+            .with_context_setup(add_texture_ui_egui::framework::install_headless)
+            .build_eframe(|cc| AddTextureApp::new(cc, session));
         harness.state_mut().ui.prefs.language = code.into();
         harness.state_mut().ui.windows.settings = true;
         save(&mut harness, &output_dir, &format!("i18n-{code}"));
     }
-    texturecraft_ui_egui::i18n::set_language("en");
+    add_texture_ui_egui::i18n::set_language("en");
 }
 
 /// The merged effect panel selects an image and exposes its projection controls
 #[test]
 #[ignore]
 fn mask_fill_image_snapshot() {
-    use serde_json::json;
-    use texturecraft_engine::{
+    use add_texture_engine::{
         core::{EffectKind, LayerId, Source},
         execute,
     };
+    use serde_json::json;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
 
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let mut png_bytes = Vec::new();
     image::RgbaImage::from_fn(16, 16, |x, y| {
         let value = if (x / 4 + y / 4) % 2 == 0 { 255 } else { 32 };
@@ -1166,8 +1166,8 @@ fn mask_fill_image_snapshot() {
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1100.0))
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|context| AddTextureApp::new(context, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(6);
 
@@ -1193,26 +1193,26 @@ fn mask_fill_image_snapshot() {
 
     let edited = &harness.state().session.doc.project.effect(LayerId(effect)).unwrap().1.kind;
 
-    assert!(matches!(edited, EffectKind::Fill { projection: texturecraft_engine::core::Projection::Triplanar { .. }, .. }));
+    assert!(matches!(edited, EffectKind::Fill { projection: add_texture_engine::core::Projection::Triplanar { .. }, .. }));
 }
 
 /// Every docked panel's header bar (names in capitals, a close × at the right), then the Properties × hovered
 #[test]
 #[ignore]
 fn panel_header_snapshots() {
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     execute(&mut session, "layer.add.fill", &json!({"color": [0.8, 0.3, 0.1]})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     for (brightness, name) in [(Brightness::MediumDark, "medium"), (Brightness::Dark, "dark"), (Brightness::Light, "light")] {
         harness.state_mut().ui.prefs.brightness = brightness;
@@ -1233,17 +1233,17 @@ fn panel_header_snapshots() {
 #[test]
 #[ignore]
 fn settings_pages_snapshot() {
-    use texturecraft_ui_egui::settings_window::SettingsPage;
+    use add_texture_ui_egui::settings_window::SettingsPage;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let session = texturecraft_engine::sample_session(128, 32).unwrap();
+    let session = add_texture_engine::sample_session(128, 32).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.state_mut().ui.windows.settings = true;
     save(&mut harness, &output_dir, "settings-general");
@@ -1277,12 +1277,12 @@ fn settings_pages_snapshot() {
 #[test]
 #[ignore]
 fn default_layout_snapshots() {
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     for color in [[0.2, 0.4, 0.7], [0.5, 0.5, 0.5], [0.8, 0.3, 0.1]] {
         execute(&mut session, "layer.add.fill", &json!({ "color": color })).unwrap();
     }
@@ -1290,8 +1290,8 @@ fn default_layout_snapshots() {
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     for (brightness, name) in [(Brightness::MediumDark, "medium"), (Brightness::Dark, "dark"), (Brightness::Light, "light")] {
         harness.state_mut().ui.prefs.brightness = brightness;
@@ -1311,20 +1311,20 @@ fn default_layout_snapshots() {
 #[test]
 #[ignore]
 fn fill_reset_snapshots() {
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({"color": [0.8, 0.3, 0.1]})).unwrap()["layer"].clone();
     execute(&mut session, "layer.fill.projection", &json!({"layer": layer, "tiling": [2.0, 2.0], "filtering": "nearest"})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     for (brightness, name) in [(Brightness::MediumDark, "medium"), (Brightness::Dark, "dark"), (Brightness::Light, "light")] {
         harness.state_mut().ui.prefs.brightness = brightness;
@@ -1364,12 +1364,12 @@ fn fill_reset_snapshots() {
 #[test]
 #[ignore]
 fn fill_properties_snapshots() {
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({"color": [0.8, 0.3, 0.1]})).unwrap()["layer"].clone();
     execute(
         &mut session,
@@ -1381,8 +1381,8 @@ fn fill_properties_snapshots() {
         .with_size(egui::vec2(1600.0, 1500.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     for (brightness, name) in [(Brightness::MediumDark, "medium"), (Brightness::Dark, "dark"), (Brightness::Light, "light")] {
         harness.state_mut().ui.prefs.brightness = brightness;
@@ -1504,20 +1504,20 @@ fn fill_properties_snapshots() {
 #[test]
 #[ignore]
 fn fill_symmetry_snapshots() {
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({"color": [0.8, 0.3, 0.1]})).unwrap()["layer"].clone();
     execute(&mut session, "layer.fill.projection", &json!({"layer": layer, "projection": "planar"})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1500.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(4);
     harness.get_by_role_and_label(egui::Role::Tab, "Symmetry").click();
@@ -1556,10 +1556,10 @@ fn fill_symmetry_snapshots() {
     save(&mut harness, &output_dir, "symmetry-uv");
 }
 
-/// A material link as MaterialCraft leaves it on a fill: three float inputs, a preset and five outputs (the maps stay the fill's own sources)
-fn steel_painted_worn() -> texturecraft_engine::core::MaterialLink {
+/// A material link as ADD Material leaves it on a fill: three float inputs, a preset and five outputs (the maps stay the fill's own sources)
+fn steel_painted_worn() -> add_texture_engine::core::MaterialLink {
+    use add_texture_engine::core::{LinkParam, LinkPreset, MaterialLink};
     use serde_json::json;
-    use texturecraft_engine::core::{LinkParam, LinkPreset, MaterialLink};
     let float = |id: &str, label: &str, value: f32| LinkParam {
         id: id.into(),
         label: label.into(),
@@ -1588,13 +1588,13 @@ fn steel_painted_worn() -> texturecraft_engine::core::MaterialLink {
 #[test]
 #[ignore]
 fn fill_color_picker_snapshots() {
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
-    let orange = [0xE5, 0x8A, 0x4E].map(|c| texturecraft_engine::texel::srgb_to_linear(f32::from(c as u8) / 255.0));
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
+    let orange = [0xE5, 0x8A, 0x4E].map(|c| add_texture_engine::texel::srgb_to_linear(f32::from(c as u8) / 255.0));
     let layer = execute(&mut session, "layer.add.fill", &json!({"color": orange})).unwrap()["layer"].as_u64().unwrap();
     execute(&mut session, "layer.fill.set", &json!({"layer": layer, "channel": "height", "enabled": true})).unwrap();
     for swatch in ["#E58A4E", "#BEBEBE", "#3C4046", "#7A7AF5", "#B0623A"] {
@@ -1604,8 +1604,8 @@ fn fill_color_picker_snapshots() {
         .with_size(egui::vec2(1600.0, 2000.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(4);
     harness.get_by_role_and_label(egui::Role::Tab, "Material").click();
@@ -1677,13 +1677,13 @@ fn fill_color_picker_snapshots() {
 #[test]
 #[ignore]
 fn fill_material_snapshots() {
+    use add_texture_engine::core::{LayerId, LayerKind};
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::core::{LayerId, LayerKind};
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let mut png = Vec::new();
     image::RgbaImage::from_fn(16, 16, |x, y| image::Rgba([110 + (x * 8) as u8, 110 + (y * 8) as u8, 250, 255]))
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
@@ -1704,8 +1704,8 @@ fn fill_material_snapshots() {
         .with_size(egui::vec2(1600.0, 1500.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(4);
     harness.get_by_role_and_label(egui::Role::Tab, "Material").click();
@@ -1716,7 +1716,7 @@ fn fill_material_snapshots() {
     harness.run_steps(2);
     save(&mut harness, &output_dir, "material-ball-list");
     harness.key_press(egui::Key::Escape);
-    for channel in [texturecraft_engine::core::Channel::BaseColor, texturecraft_engine::core::Channel::Normal, texturecraft_engine::core::Channel::Height] {
+    for channel in [add_texture_engine::core::Channel::BaseColor, add_texture_engine::core::Channel::Normal, add_texture_engine::core::Channel::Height] {
         harness.state_mut().ui.layer_material_view = false;
         harness.state_mut().ui.layer_channel = channel;
         save(&mut harness, &output_dir, &format!("material-ball-{}", channel.id()));
@@ -1789,7 +1789,7 @@ fn fill_material_snapshots() {
     save(&mut harness, &output_dir, "material-linked");
 
     // The bands sit below the panel's fold: scroll each control into view (the scroll animates for about twenty frames)
-    let reach = |harness: &mut Harness<'_, TextureCraftApp>, role: egui::Role, label: &str| {
+    let reach = |harness: &mut Harness<'_, AddTextureApp>, role: egui::Role, label: &str| {
         harness.get_by_role_and_label(role, label).scroll_to_me();
         harness.run_steps(25);
     };
@@ -1846,22 +1846,22 @@ fn fill_material_snapshots() {
 #[test]
 #[ignore]
 fn eyedropper_pointer_snapshots() {
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
 
     // A light and a dark model: the disc's white outline and faint dark ring must read on both
     for (name, color) in [("light", [0.92, 0.92, 0.9]), ("dark", [0.01, 0.01, 0.012])] {
-        let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+        let mut session = add_texture_engine::sample_session(256, 64).unwrap();
         execute(&mut session, "layer.add.fill", &json!({"color": color})).unwrap();
         let mut harness = Harness::builder()
             .with_size(egui::vec2(1600.0, 960.0))
             .with_pixels_per_point(1.0)
             .wgpu()
-            .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-            .build_eframe(|cc| TextureCraftApp::new(cc, session));
+            .with_context_setup(add_texture_ui_egui::framework::install_headless)
+            .build_eframe(|cc| AddTextureApp::new(cc, session));
         harness.state_mut().ui.prefs.language = "en".into();
 
         // Only the app's own pointer shows, not the test's stand-in arrow
@@ -1892,7 +1892,7 @@ fn eyedropper_pointer_snapshots() {
 }
 
 /// Gives the shelf thumbnails rendered off the UI thread time to arrive
-fn settle_thumbnails(h: &mut Harness<'_, TextureCraftApp>) {
+fn settle_thumbnails(h: &mut Harness<'_, AddTextureApp>) {
     for _ in 0..100 {
         std::thread::sleep(std::time::Duration::from_millis(20));
         h.run_steps(1);
@@ -1903,12 +1903,12 @@ fn settle_thumbnails(h: &mut Harness<'_, TextureCraftApp>) {
 #[test]
 #[ignore]
 fn source_picker_snapshots() {
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let mut png = Vec::new();
     let rust = image::RgbaImage::from_fn(64, 64, |x, y| image::Rgba([150 + ((x * 7 + y * 3) % 60) as u8, 70 + ((x * y) % 40) as u8, 30, 255]));
     rust.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
@@ -1920,14 +1920,14 @@ fn source_picker_snapshots() {
         .with_size(egui::vec2(1600.0, 1200.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(4);
     harness.get_by_role_and_label(egui::Role::Tab, "Material").click();
     harness.run_steps(3);
 
-    let shot = |harness: &mut Harness<'_, TextureCraftApp>, mut source: serde_json::Value, hover: Option<&str>, search: Option<&str>, name: &str| {
+    let shot = |harness: &mut Harness<'_, AddTextureApp>, mut source: serde_json::Value, hover: Option<&str>, search: Option<&str>, name: &str| {
         source["layer"] = layer.clone();
         source["channel"] = json!("baseColor");
         execute(&mut harness.state_mut().session, "layer.fill.set", &source).unwrap();
@@ -1984,8 +1984,8 @@ fn source_picker_snapshots() {
 
     // The filter picker in the same style
     let filter = execute(&mut harness.state_mut().session, "effect.add.filter", &json!({"target": "content", "filter": "invert"})).unwrap();
-    let filter = texturecraft_engine::core::LayerId(filter["effect"].as_u64().unwrap());
-    harness.state_mut().session.target = texturecraft_engine::StackTarget::Effect(filter);
+    let filter = add_texture_engine::core::LayerId(filter["effect"].as_u64().unwrap());
+    harness.state_mut().session.target = add_texture_engine::StackTarget::Effect(filter);
     harness.run_steps(3);
     harness.get_by_role_and_label(egui::Role::ComboBox, "Invert").click();
     settle_thumbnails(&mut harness);
@@ -1998,12 +1998,12 @@ fn source_picker_snapshots() {
 #[test]
 #[ignore]
 fn info_icon_snapshots() {
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({"color": [0.8, 0.3, 0.1]})).unwrap()["layer"].clone();
     execute(&mut session, "layer.fill.projection", &json!({"layer": layer, "projection": "planar"})).unwrap();
     execute(&mut session, "layer.fill.projection", &json!({"layer": layer, "scaleMode": "physicalSize", "backfaceCulling": true})).unwrap();
@@ -2011,8 +2011,8 @@ fn info_icon_snapshots() {
         .with_size(egui::vec2(1600.0, 1500.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
 
     // The test's stand-in arrow would hide the hovered i
@@ -2041,21 +2041,21 @@ fn info_icon_snapshots() {
 #[test]
 #[ignore]
 fn popup_tabs_snapshots() {
+    use add_texture_engine::execute;
     use egui::{Event, Modifiers, PointerButton};
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({"color": [0.8, 0.3, 0.1]})).unwrap()["layer"].clone();
     execute(&mut session, "layer.fill.projection", &json!({"layer": layer, "projection": "uv"})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.set_render_cursor(false);
     harness.run_steps(4);
@@ -2067,8 +2067,8 @@ fn popup_tabs_snapshots() {
         harness.run_steps(2);
     }
     harness.run_steps(4);
-    let popup = harness.ctx.memory(|memory| memory.area_rect(texturecraft_ui_egui::properties_popup::area_id())).unwrap();
-    let tab = |harness: &Harness<'_, TextureCraftApp>, name: &str| {
+    let popup = harness.ctx.memory(|memory| memory.area_rect(add_texture_ui_egui::properties_popup::area_id())).unwrap();
+    let tab = |harness: &Harness<'_, AddTextureApp>, name: &str| {
         harness.get_all_by_role_and_label(egui::accesskit::Role::Tab, name).map(|tab| tab.rect()).find(|tab| popup.contains_rect(*tab)).unwrap().center()
     };
     let symmetry = tab(&harness, "Symmetry");
@@ -2109,12 +2109,12 @@ fn popup_tabs_snapshots() {
 #[test]
 #[ignore]
 fn mask_fill_snapshots() {
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let mut png = Vec::new();
     let scratches = image::RgbaImage::from_fn(64, 64, |x, y| {
         let gray = 90 + ((x * 13 + y * 7) % 90) as u8;
@@ -2131,15 +2131,15 @@ fn mask_fill_snapshots() {
         .with_size(egui::vec2(1600.0, 1200.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(4);
     save(&mut harness, &output_dir, "mask-fill-fill");
     harness.get_by_role_and_label(egui::Role::Tab, "Grayscale").click();
     harness.run_steps(30);
 
-    let shot = |harness: &mut Harness<'_, TextureCraftApp>, mut source: serde_json::Value, name: &str| {
+    let shot = |harness: &mut Harness<'_, AddTextureApp>, mut source: serde_json::Value, name: &str| {
         source["effect"] = effect.clone();
         execute(&mut harness.state_mut().session, "layer.fill.set", &source).unwrap();
         harness.run_steps(3);
@@ -2151,7 +2151,7 @@ fn mask_fill_snapshots() {
     shot(&mut harness, json!({"procedural": "Clouds", "scale": 4.0, "seed": 12}), "mask-fill-procedural");
 
     // The procedural's Resolution list open (Relative factors and Fixed sizes) with a size hovered
-    let click_in_view = |harness: &mut Harness<'_, TextureCraftApp>, role: egui::Role, label: &str| {
+    let click_in_view = |harness: &mut Harness<'_, AddTextureApp>, role: egui::Role, label: &str| {
         harness.get_by_role_and_label(role, label).scroll_to_me();
         harness.run_steps(3);
         harness.get_by_role_and_label(role, label).click();
@@ -2193,12 +2193,12 @@ fn mask_fill_snapshots() {
 #[test]
 #[ignore]
 fn compare_snapshots() {
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let mut layer = json!(null);
     for (low, high) in [(-0.7, 0.1), (-0.2, 0.6)] {
         layer = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
@@ -2212,8 +2212,8 @@ fn compare_snapshots() {
         .with_size(egui::vec2(1600.0, 1200.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(6);
     save(&mut harness, &output_dir, "compare-default");
@@ -2244,12 +2244,12 @@ fn compare_snapshots() {
 #[test]
 #[ignore]
 fn anchor_snapshots() {
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let low = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
     execute(&mut session, "layer.rename", &json!({"layer": low, "name": "Cavity Dirt"})).unwrap();
     execute(&mut session, "effect.add.generator", &json!({"layer": low, "generator": "dirt"})).unwrap();
@@ -2267,8 +2267,8 @@ fn anchor_snapshots() {
         .with_size(egui::vec2(1600.0, 1200.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(6);
     harness.get_by_role_and_label(egui::Role::TextInput, "Anchor point name").click();
@@ -2276,7 +2276,7 @@ fn anchor_snapshots() {
     save(&mut harness, &output_dir, "anchor-new-renaming");
 
     harness.key_press(egui::Key::Escape);
-    harness.state_mut().session.target = texturecraft_engine::StackTarget::Content;
+    harness.state_mut().session.target = add_texture_engine::StackTarget::Content;
     execute(&mut harness.state_mut().session, "layer.select", &json!({"layer": low, "target": anchor})).unwrap();
     harness.run_steps(6);
     let row = harness.get_by_role_and_label(egui::Role::Button, "Rust Mask fill").rect().center();
@@ -2294,12 +2294,12 @@ fn anchor_snapshots() {
 #[test]
 #[ignore]
 fn folder_snapshots() {
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let empty = execute(&mut session, "layer.add.group", &json!({})).unwrap()["layer"].clone();
     let fill = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
     execute(&mut session, "layer.move", &json!({"layer": fill, "above": empty, "inside": false})).unwrap();
@@ -2310,8 +2310,8 @@ fn folder_snapshots() {
         .with_size(egui::vec2(1600.0, 1200.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(6);
     save(&mut harness, &output_dir, "folder-rest");
@@ -2338,13 +2338,13 @@ fn folder_snapshots() {
 #[test]
 #[ignore]
 fn instance_snapshots() {
+    use add_texture_engine::core::{LayerId, LayerKind};
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::core::{LayerId, LayerKind};
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let source = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
     execute(&mut session, "layer.rename", &json!({"layer": source, "name": "Steel"})).unwrap();
     execute(&mut session, "layer.fill.set", &json!({"layer": source, "channel": "baseColor", "color": [0.78, 0.29, 0.09]})).unwrap();
@@ -2354,8 +2354,8 @@ fn instance_snapshots() {
         .with_size(egui::vec2(1600.0, 1200.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(6);
     save(&mut harness, &output_dir, "instance-rest");
@@ -2381,12 +2381,12 @@ fn instance_snapshots() {
 #[test]
 #[ignore]
 fn folder_mask_snapshots() {
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let scratches = image::RgbaImage::from_fn(64, 64, |x, y| {
         let value = (((x * 7 + y * 13) ^ (x * y)) % 200 + 40) as u8;
         image::Rgba([value, value, value, 255])
@@ -2401,10 +2401,10 @@ fn folder_mask_snapshots() {
         .with_size(egui::vec2(1600.0, 1200.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
-    harness.state_mut().ui.props_tab = texturecraft_ui_egui::state::PropsTab::Material;
+    harness.state_mut().ui.props_tab = add_texture_ui_egui::state::PropsTab::Material;
     harness.run_steps(6);
     save(&mut harness, &output_dir, "foldermask-white");
     if std::env::var_os("TC_UI_THEMES").is_some() {
@@ -2429,19 +2429,19 @@ fn folder_mask_snapshots() {
 #[test]
 #[ignore]
 fn color_selection_snapshots() {
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
     let shoot = |with_id_map: bool| {
-        let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+        let mut session = add_texture_engine::sample_session(256, 64).unwrap();
         if !with_id_map {
             execute(&mut session, "textureSet.meshMap.clear", &json!({"map": "id"})).unwrap();
         }
         let layer = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
         let added = execute(&mut session, "mask.add.colorSelection", &json!({"layer": layer})).unwrap();
-        let effect = texturecraft_engine::core::LayerId(added["effect"].as_u64().unwrap());
+        let effect = add_texture_engine::core::LayerId(added["effect"].as_u64().unwrap());
         if with_id_map {
             let colors = json!([[214.0 / 255.0, 1.0, 0.0], [1.0, 49.0 / 255.0, 0.0], [1.0, 0.0, 247.0 / 255.0]]);
             execute(&mut session, "effect.set", &json!({"effect": effect.0, "colors": colors})).unwrap();
@@ -2451,8 +2451,8 @@ fn color_selection_snapshots() {
             .with_size(egui::vec2(1600.0, 1200.0))
             .with_pixels_per_point(2.0)
             .wgpu()
-            .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-            .build_eframe(|cc| TextureCraftApp::new(cc, session));
+            .with_context_setup(add_texture_ui_egui::framework::install_headless)
+            .build_eframe(|cc| AddTextureApp::new(cc, session));
         harness.state_mut().ui.prefs.language = "en".into();
         harness.run_steps(6);
         harness
@@ -2472,7 +2472,7 @@ fn color_selection_snapshots() {
     quarters.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
     let mut harness = shoot(false);
     let effect = match harness.state().session.target {
-        texturecraft_engine::StackTarget::Effect(effect) => effect,
+        add_texture_engine::StackTarget::Effect(effect) => effect,
         other => panic!("the color selection is selected, not {other:?}"),
     };
     harness.state_mut().session.doc.baked.clear();
@@ -2516,12 +2516,12 @@ fn color_selection_snapshots() {
 #[test]
 #[ignore]
 fn levels_snapshots() {
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({"roughness": 0.5})).unwrap()["layer"].clone();
     for (channel, low, high) in
         [("baseColor", json!([0.1, 0.2, 0.45]), json!([0.85, 0.5, 0.2])), ("roughness", json!([0.25, 0.25, 0.25]), json!([0.7, 0.7, 0.7]))]
@@ -2538,8 +2538,8 @@ fn levels_snapshots() {
         .with_size(egui::vec2(1600.0, 1200.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(6);
     save(&mut harness, &output_dir, "levels-mask");
@@ -2547,7 +2547,7 @@ fn levels_snapshots() {
     execute(&mut harness.state_mut().session, "layer.select", &json!({"layer": layer, "target": content_levels})).unwrap();
     harness.run_steps(6);
     save(&mut harness, &output_dir, "levels-colors");
-    let switch = |harness: &mut Harness<'_, TextureCraftApp>, view: &str| {
+    let switch = |harness: &mut Harness<'_, AddTextureApp>, view: &str| {
         harness.get_by(|node| node.role() == egui::Role::RadioButton && node.label().as_deref() == Some(view)).click();
         harness.run_steps(3);
     };
@@ -2584,12 +2584,12 @@ fn levels_snapshots() {
 #[test]
 #[ignore]
 fn layer_toolbar_snapshots() {
+    use add_texture_engine::execute;
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let dirt = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
     execute(&mut session, "layer.rename", &json!({"layer": dirt, "name": "Dirt"})).unwrap();
     execute(&mut session, "effect.add.generator", &json!({"layer": dirt, "generator": "dirt"})).unwrap();
@@ -2599,18 +2599,18 @@ fn layer_toolbar_snapshots() {
         .with_size(egui::vec2(1600.0, 1200.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(6);
     harness.state_mut().ui.dock.focus(Panel::Layers);
     harness.run_steps(3);
     eprintln!("toolbar at {:?}", harness.get_by_role_and_label(egui::Role::Button, "Add effect").rect());
-    let hover = |harness: &mut Harness<'_, TextureCraftApp>, label: &str| {
+    let hover = |harness: &mut Harness<'_, AddTextureApp>, label: &str| {
         let at = harness.get_by_role_and_label(egui::Role::Button, label).rect().center();
         harness.hover_at(at);
     };
-    let open = |harness: &mut Harness<'_, TextureCraftApp>, menu: &str| {
+    let open = |harness: &mut Harness<'_, AddTextureApp>, menu: &str| {
         harness.get_by_role_and_label(egui::Role::Button, menu).click();
         harness.run_steps(3);
     };
@@ -2649,15 +2649,15 @@ fn layer_toolbar_snapshots() {
 #[test]
 #[ignore]
 fn filter_card_snapshots() {
+    use add_texture_engine::core::LayerId;
+    use add_texture_engine::{StackTarget, execute};
     use serde_json::json;
-    use texturecraft_engine::core::LayerId;
-    use texturecraft_engine::{StackTarget, execute};
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
-    let add = |session: &mut texturecraft_engine::Session, params: serde_json::Value| {
+    let add = |session: &mut add_texture_engine::Session, params: serde_json::Value| {
         LayerId(execute(session, "effect.add.filter", &params).unwrap()["effect"].as_u64().unwrap())
     };
     let empty = add(&mut session, json!({"layer": layer, "target": "content", "filter": "none"}));
@@ -2671,8 +2671,8 @@ fn filter_card_snapshots() {
         .with_size(egui::vec2(1600.0, 1200.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(6);
 
@@ -2715,12 +2715,12 @@ fn filter_card_snapshots() {
 #[ignore = "writes the material picker (Material mode) to TC_UI_SNAPSHOTS; run with --ignored"]
 /// A whole-material fill's card opens the material picker: grouped under its categories, Copper chosen and Brass hovered, then a search
 fn material_picker_snapshots() {
+    use add_texture_engine::{StackTarget, execute};
     use serde_json::json;
-    use texturecraft_engine::{StackTarget, execute};
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
     execute(&mut session, "layer.fill.material", &json!({"layer": layer, "material": "copper"})).unwrap();
     execute(&mut session, "layer.select", &json!({"layer": layer})).unwrap();
@@ -2729,8 +2729,8 @@ fn material_picker_snapshots() {
         .with_size(egui::vec2(1600.0, 2000.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(4);
     harness.get_by_role_and_label(egui::Role::Tab, "Material").click();
@@ -2761,13 +2761,13 @@ fn material_picker_snapshots() {
 #[ignore = "writes the colour filters (screen 18) to TC_UI_SNAPSHOTS; run with --ignored"]
 /// Screen 18: Color Balance, Color Correct, HSL Perceptive and Contrast Luminosity with the mock's values, one knob hovered
 fn colour_filter_snapshots() {
+    use add_texture_engine::core::LayerId;
+    use add_texture_engine::{StackTarget, execute};
     use serde_json::json;
-    use texturecraft_engine::core::LayerId;
-    use texturecraft_engine::{StackTarget, execute};
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
     let mut add = |params: serde_json::Value| {
         let mut params = params;
@@ -2787,8 +2787,8 @@ fn colour_filter_snapshots() {
         .with_size(egui::vec2(1600.0, 1200.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(6);
     for (name, effect) in effects {
@@ -2815,13 +2815,13 @@ fn colour_filter_snapshots() {
 #[ignore = "writes the gradient filters (screen 19) to TC_UI_SNAPSHOTS; run with --ignored"]
 /// Screen 19: Gradient, Gradient Curve (and its Preset list open, Bump hovered) and Gradient Dynamic
 fn gradient_filter_snapshots() {
+    use add_texture_engine::core::LayerId;
+    use add_texture_engine::{StackTarget, execute};
     use serde_json::json;
-    use texturecraft_engine::core::LayerId;
-    use texturecraft_engine::{StackTarget, execute};
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
     execute(&mut session, "mask.add.white", &json!({"layer": layer.clone()})).unwrap();
     let mut add = |params: serde_json::Value| {
@@ -2842,8 +2842,8 @@ fn gradient_filter_snapshots() {
         .with_size(egui::vec2(1600.0, 1400.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(6);
     for (name, effect) in effects {
@@ -2876,13 +2876,13 @@ fn gradient_filter_snapshots() {
 #[ignore = "writes the light and shadow filters (screen 20) to TC_UI_SNAPSHOTS; run with --ignored"]
 /// Screen 20: Glow (and its Width hovered) and Drop Shadow
 fn light_filter_snapshots() {
+    use add_texture_engine::core::LayerId;
+    use add_texture_engine::{StackTarget, execute};
     use serde_json::json;
-    use texturecraft_engine::core::LayerId;
-    use texturecraft_engine::{StackTarget, execute};
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
     execute(&mut session, "mask.add.white", &json!({"layer": layer.clone()})).unwrap();
     let mut add = |filter: &str| {
@@ -2896,8 +2896,8 @@ fn light_filter_snapshots() {
         .with_size(egui::vec2(1600.0, 1400.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(6);
     for (name, effect) in effects {
@@ -2922,7 +2922,7 @@ fn light_filter_snapshots() {
     }
 
     // Baked Lighting Stylized on content, in a window tall enough for all its cards, then its Output list open
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
     let params = json!({"layer": layer.clone(), "target": "content", "filter": "bakedLighting"});
     let lighting = LayerId(execute(&mut session, "effect.add.filter", &params).unwrap()["effect"].as_u64().unwrap());
@@ -2934,8 +2934,8 @@ fn light_filter_snapshots() {
         .with_size(egui::vec2(1600.0, 2600.0))
         .with_pixels_per_point(1.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(8);
     save(&mut harness, &output_dir, "filter-baked-lighting-stylized");
@@ -2973,13 +2973,13 @@ fn light_filter_snapshots() {
 #[ignore = "writes the shape filters (screen 21) to TC_UI_SNAPSHOTS; run with --ignored"]
 /// Screen 21: Mirror in each mode (its Mode list open), Mask Outline, Threshold (its Mode hovered)
 fn shape_filter_snapshots() {
+    use add_texture_engine::core::LayerId;
+    use add_texture_engine::{StackTarget, execute};
     use serde_json::json;
-    use texturecraft_engine::core::LayerId;
-    use texturecraft_engine::{StackTarget, execute};
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
     execute(&mut session, "mask.add.white", &json!({"layer": layer.clone()})).unwrap();
     let mut add = |filter: &str, settings: serde_json::Value| {
@@ -3011,8 +3011,8 @@ fn shape_filter_snapshots() {
         .with_size(egui::vec2(1600.0, 1400.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(6);
     for (name, effect) in effects {
@@ -3081,13 +3081,13 @@ fn shape_filter_snapshots() {
 #[ignore = "writes the simple filters (screen 23) to TC_UI_SNAPSHOTS; run with --ignored"]
 /// Screen 23: Clamp, Smoothstep, Invert, Height Adjust, Histogram Scan, Histogram Shift, Sharpen and Posterize, one hovered switch
 fn simple_filter_snapshots() {
+    use add_texture_engine::core::LayerId;
+    use add_texture_engine::{StackTarget, execute};
     use serde_json::json;
-    use texturecraft_engine::core::LayerId;
-    use texturecraft_engine::{StackTarget, execute};
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
     execute(&mut session, "mask.add.white", &json!({"layer": layer.clone()})).unwrap();
     let mut add = |filter: &str| {
@@ -3136,8 +3136,8 @@ fn simple_filter_snapshots() {
         .with_size(egui::vec2(1600.0, 1400.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(6);
     for (name, effect) in effects {
@@ -3228,13 +3228,13 @@ fn simple_filter_snapshots() {
 #[ignore = "writes the filter image inputs (screen 22) to TC_UI_SNAPSHOTS; run with --ignored"]
 /// Screen 22: Bevel Smooth's Distance Map uniform, read from an anchor point and its picker open; Warp's Custom Noise from a pattern
 fn image_input_snapshots() {
+    use add_texture_engine::core::LayerId;
+    use add_texture_engine::{StackTarget, execute};
     use serde_json::json;
-    use texturecraft_engine::core::LayerId;
-    use texturecraft_engine::{StackTarget, execute};
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     execute(&mut session, "layer.add.fill", &json!({})).unwrap();
     let anchor = execute(&mut session, "effect.add.anchor", &json!({"name": "Cavity Dirt mask"})).unwrap()["effect"].clone();
     let layer = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
@@ -3264,8 +3264,8 @@ fn image_input_snapshots() {
         .with_size(egui::vec2(1600.0, 2200.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(6);
     for (name, effect) in effects {
@@ -3320,15 +3320,15 @@ fn image_input_snapshots() {
 #[ignore = "writes the filter picker states (screen 13) to TC_UI_SNAPSHOTS; run with --ignored"]
 /// Screen 13: the filter picker opened from an empty card, swapping (current outlined), searching, and in a mask
 fn filter_picker_snapshots() {
+    use add_texture_engine::core::LayerId;
+    use add_texture_engine::{StackTarget, execute};
     use serde_json::json;
-    use texturecraft_engine::core::LayerId;
-    use texturecraft_engine::{StackTarget, execute};
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].clone();
-    let add = |session: &mut texturecraft_engine::Session, params: serde_json::Value| {
+    let add = |session: &mut add_texture_engine::Session, params: serde_json::Value| {
         LayerId(execute(session, "effect.add.filter", &params).unwrap()["effect"].as_u64().unwrap())
     };
     let empty = add(&mut session, json!({"layer": layer, "target": "content", "filter": "none"}));
@@ -3341,11 +3341,11 @@ fn filter_picker_snapshots() {
         .with_size(egui::vec2(1600.0, 1200.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(6);
-    let open = |harness: &mut Harness<'_, TextureCraftApp>, card: &str, hover: &str| {
+    let open = |harness: &mut Harness<'_, AddTextureApp>, card: &str, hover: &str| {
         harness.get_by_role_and_label(egui::Role::ComboBox, card).click();
         settle_thumbnails(harness);
         let tile = harness.get_by_role_and_label(egui::Role::ListBoxOption, hover).rect().center();
@@ -3372,15 +3372,15 @@ fn filter_picker_snapshots() {
 #[test]
 #[ignore]
 fn properties_min_width_snapshot() {
+    use add_texture_engine::execute;
+    use add_texture_ui_egui::docking::Dock;
     use craft_behavior::dock::Node;
     use craft_behavior::dock::SplitSize;
     use serde_json::json;
-    use texturecraft_engine::execute;
-    use texturecraft_ui_egui::docking::Dock;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({"color": [0.8, 0.3, 0.1]})).unwrap()["layer"].clone();
     let settings = json!({"layer": layer, "projection": "planar", "scaleMode": "physicalSize", "backfaceCulling": true, "shapeCrop": "cropped"});
     execute(&mut session, "layer.fill.projection", &settings).unwrap();
@@ -3388,15 +3388,15 @@ fn properties_min_width_snapshot() {
         .with_size(egui::vec2(1600.0, 1500.0))
         .with_pixels_per_point(2.0)
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.run_steps(4);
     let workspace = harness.state().ui.dock.workspace().clone();
     let mut layout = workspace.layout().clone();
     let Some(Node::Split { second, .. }) = layout.root.as_mut() else { panic!("default columns") };
     let Node::Split { size, .. } = second.as_mut() else { panic!("viewport and right column") };
     *size = SplitSize::FixedSecond(0.0);
-    let workspace = texturecraft_ui_egui::docking::Workspace::from_parts(layout, workspace.hidden().to_vec(), workspace.floated().to_vec());
+    let workspace = add_texture_ui_egui::docking::Workspace::from_parts(layout, workspace.hidden().to_vec(), workspace.floated().to_vec());
     harness.state_mut().ui.dock = Dock::from_value(serde_json::to_value(workspace).unwrap());
     for (brightness, name) in [(Brightness::MediumDark, "medium"), (Brightness::Dark, "dark"), (Brightness::Light, "light")] {
         harness.state_mut().ui.prefs.brightness = brightness;
@@ -3411,20 +3411,20 @@ fn properties_min_width_snapshot() {
 #[test]
 #[ignore]
 fn sheet_scroll_end_snapshots() {
+    use add_texture_engine::execute;
     use egui::{Event, Modifiers};
     use serde_json::json;
-    use texturecraft_engine::execute;
 
     let Some(output_dir) = std::env::var_os("TC_UI_SNAPSHOTS").map(PathBuf::from) else { return };
     std::fs::create_dir_all(&output_dir).unwrap();
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let layer = execute(&mut session, "layer.add.fill", &json!({"color": [0.8, 0.3, 0.1]})).unwrap()["layer"].clone();
     execute(&mut session, "layer.fill.projection", &json!({"layer": layer, "projection": "uv"})).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 2000.0))
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.set_render_cursor(false);
     harness.run_steps(4);
@@ -3450,7 +3450,7 @@ fn sheet_scroll_end_snapshots() {
 #[test]
 #[ignore]
 fn export_window_snapshots() {
-    use texturecraft_ui_egui::state::{FileType, MapExport, SetExport};
+    use add_texture_ui_egui::state::{FileType, MapExport, SetExport};
 
     // Below General Export Parameters, where the 1112x662 window draws nothing
     const EMPTY_SPOT: egui::Pos2 = egui::pos2(736.0, 530.0);
@@ -3464,7 +3464,7 @@ fn export_window_snapshots() {
     };
 
     // Ball and Base, then enough texture sets that the set list scrolls
-    let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let mut session = add_texture_engine::sample_session(256, 64).unwrap();
     let template = session.doc.project.texture_sets[0].clone();
     while session.doc.project.texture_sets.len() < 60 {
         let mut set = template.clone();
@@ -3474,15 +3474,15 @@ fn export_window_snapshots() {
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1112.0, 662.0))
         .with_pixels_per_point(2.0)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
         .wgpu()
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.state_mut().ui.prefs.brightness = brightness;
     harness.set_render_cursor(false);
     {
         let e = &mut harness.state_mut().ui.export;
-        e.dir = "/home/user/Documents/TextureCraft/export".into();
+        e.dir = "/home/user/Documents/ADD Texture/export".into();
         e.preset = "Document channels + Normal + AO (No Alpha)".into();
         e.padding = "infinite".into();
         e.skip = vec![4];
@@ -3516,8 +3516,8 @@ fn export_window_snapshots() {
         e.page = Some(1);
         let mut set = SetExport { size: Some(1024), ..SetExport::default() };
         set.maps_template = e.preset.clone();
-        let template = texturecraft_engine::formats::builtin_preset(&e.preset).unwrap();
-        let height = template.maps.iter().position(|map| texturecraft_engine::formats::export::channel_label(map) == "height").unwrap();
+        let template = add_texture_engine::formats::builtin_preset(&e.preset).unwrap();
+        let height = template.maps.iter().position(|map| add_texture_engine::formats::export::channel_label(map) == "height").unwrap();
         set.maps.insert(height, MapExport { file_type: Some(FileType { format: "exr".into(), bit_depth: 32, dithering: false }), ..MapExport::default() });
         set.maps.insert(2, MapExport { enabled: false, ..MapExport::default() });
         e.sets.insert(1, set);

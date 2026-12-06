@@ -5,11 +5,11 @@
 //! roughness, metallic, normal, emissive, opacity, clear coat and its roughness) are
 //! UsdUVTexture shaders. Meters, Y up.
 
+use add_texture_core::{Channel, NormalFormat, TextureSet};
+use add_texture_geom::Mesh;
 use craft_usd::scene::{SceneError, UsdAttr, UsdLayer, UsdPrim, UsdValue, write_usda, write_usdc};
-use texturecraft_core::{Channel, NormalFormat, TextureSet};
-use texturecraft_geom::Mesh;
 
-use texturecraft_texel::ColorSpace;
+use add_texture_texel::ColorSpace;
 
 use super::{is_black, parts};
 use crate::export::{
@@ -188,7 +188,7 @@ fn scene(mesh: &Mesh, name: &str, material: impl Fn(usize, &str, &str) -> UsdPri
     }
 
     let mut layer = UsdLayer::new(root);
-    layer.doc = Some("Exported by TextureCraft".into());
+    layer.doc = Some("Exported by ADD Texture".into());
     Ok(layer)
 }
 
@@ -558,7 +558,7 @@ mod aligned_package_tests {
 #[cfg(test)]
 mod texture_binding_tests {
     use super::*;
-    use texturecraft_core::ChannelFormat;
+    use add_texture_core::ChannelFormat;
 
     const BASE_COLOR: usize = 0;
     const ROUGHNESS: usize = 1;
@@ -636,7 +636,7 @@ mod texture_binding_tests {
             map("orm", FileFormat::Png, vec![(Dest::G, ch(Channel::Roughness, 0)), (Dest::B, ch(Channel::Metallic, 0))]),
         ]);
         let bindings = vec![bind(&set_with(&[Channel::Opacity]), &opts, NormalFormat::OpenGl), Vec::new()];
-        let mesh = texturecraft_geom::primitives::material_ball();
+        let mesh = add_texture_geom::primitives::material_ball();
         assert_eq!(mesh.materials.len(), 2);
 
         let text = write_usda(&textured_layer(&mesh, "ball", &bindings).unwrap());

@@ -1,13 +1,13 @@
 use super::controls::{choice, integer, number};
 use crate::i18n::tr;
 use crate::property_sheet::PropertySheet;
-use serde::Serialize;
-use serde_json::{Value, json};
-use texturecraft_engine::core::{
+use add_texture_engine::core::{
     AmbientOcclusionAttenuation, AmbientOcclusionSettings, BackfaceMode, BakedMap, BentNormalSettings, CurvatureMethod, CurvatureSettings, HeightNormalization,
     HeightSettings, IdColorGenerator, IdColorSource, IdSettings, MeshMapSettings, PositionAxis, PositionMode, PositionNormalizationScale, PositionSettings,
     RayDistribution, RaySettings, SelfOcclusion, ThicknessNormalization, ThicknessSettings,
 };
+use serde::Serialize;
+use serde_json::{Value, json};
 
 /// Most secondary rays a slider offers, as the reference's does (the bake settings command accepts the same)
 const MAX_SECONDARY_RAYS: u32 = 256;

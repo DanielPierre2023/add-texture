@@ -1,11 +1,11 @@
 //! Texture set commands (Texture Set List / Texture Set Settings).
 
+use add_texture_core::{Channel, ChannelBlend, ChannelFormat};
 use serde_json::{Value, json};
-use texturecraft_core::{Channel, ChannelBlend, ChannelFormat};
 
 use std::sync::Arc;
 
-use texturecraft_geom::Mesh;
+use add_texture_geom::Mesh;
 
 use crate::commands::{CommandSpec, always, bad, boolp, channel_param, f32p, normal_format_param, strp, u64p};
 use crate::session::{Document, SetCache, StackTarget, check_resolution};
@@ -105,7 +105,7 @@ fn resolution(s: &mut Session, p: &Value) -> Result<Value> {
     let ts = ts_param(s, p, "textureSet.resolution")?;
     let r = u64p(p, "resolution").ok_or_else(|| bad("textureSet.resolution", "`resolution` is required"))?;
     let task = s.resize_task(ts, u32::try_from(r).unwrap_or(0))?;
-    let out = task.run(&texturecraft_bake::Progress::new())?;
+    let out = task.run(&add_texture_bake::Progress::new())?;
     s.apply_resize(out)
 }
 
@@ -135,7 +135,7 @@ pub struct ResizeOutput {
 impl ResizeTask {
     /// Resample the set's painted pixels (bilinear; strokes are not replayed) and build its
     /// caches. Progress goes from 0 to 1.
-    pub fn run(self, progress: &texturecraft_bake::Progress) -> Result<ResizeOutput> {
+    pub fn run(self, progress: &add_texture_bake::Progress) -> Result<ResizeOutput> {
         let ResizeTask { ts, resolution, mut doc, mesh, from } = self;
         let set = doc.project.texture_set_mut(ts)?;
         let old = set.clone();
@@ -179,7 +179,7 @@ impl Session {
     pub fn apply_resize(&mut self, out: ResizeOutput) -> Result<Value> {
         if out.from != (self.revision, self.mesh_id) || self.stroke_active() {
             let task = self.resize_task(out.ts, out.resolution)?;
-            return self.apply_resize(task.run(&texturecraft_bake::Progress::new())?);
+            return self.apply_resize(task.run(&add_texture_bake::Progress::new())?);
         }
 
         let ResizeOutput { ts, resolution, doc, cache, log, .. } = out;
@@ -191,7 +191,7 @@ impl Session {
 
             // Release large caches without blocking the UI
             #[cfg(not(target_arch = "wasm32"))]
-            let _ = std::thread::Builder::new().name("texturecraft-free".into()).spawn(move || drop(old));
+            let _ = std::thread::Builder::new().name("add-texture-free".into()).spawn(move || drop(old));
             #[cfg(target_arch = "wasm32")]
             drop(old);
         }
@@ -229,7 +229,7 @@ pub(crate) fn add_channel(s: &mut Session, ts: usize, c: Channel) -> Result<()> 
     let ids: Vec<_> = s.doc.project.walk(ts).into_iter().map(|(id, _)| id).collect();
     for id in ids {
         if let Ok(l) = s.doc.project.layer_mut(id) {
-            let mode = if l.is_group() { texturecraft_core::BlendMode::Passthrough } else { texturecraft_core::BlendMode::Normal };
+            let mode = if l.is_group() { add_texture_core::BlendMode::Passthrough } else { add_texture_core::BlendMode::Normal };
             l.channels.entry(c).or_insert(ChannelBlend { mode, opacity: 1.0 });
         }
     }
@@ -304,7 +304,7 @@ mod tests {
     #[test]
     fn visibility_shows_hides_inverts_and_solos() {
         // The material ball has two texture sets.
-        let mut s = Session::new_project("t", texturecraft_geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
+        let mut s = Session::new_project("t", add_texture_geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
         let mut run = |p: Value| crate::execute(&mut s, "textureSet.visibility", &p).map(|r| r["visible"].clone());
         assert_eq!(run(json!({"mode": "hideAll"})).unwrap(), json!([false, false]));
         assert_eq!(run(json!({"mode": "solo", "ts": 1})).unwrap(), json!([false, true]));

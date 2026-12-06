@@ -1,8 +1,8 @@
 //! A texture set's PSD: each output map a layer, a `/` in its name a layer group
 
+use add_texture_core::TextureSet;
+use add_texture_texel::linear_to_srgb;
 use craft_psd::{Compression, GroupSpec, LayerSpec, PixelData, PsdBuilder};
-use texturecraft_core::TextureSet;
-use texturecraft_texel::linear_to_srgb;
 
 use super::encoding::Encoding;
 use super::map_renderer::MapRenderer;

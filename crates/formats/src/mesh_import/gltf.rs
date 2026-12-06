@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use texturecraft_geom::glam::{Mat3, Mat4, Vec2, Vec3, Vec4};
+use add_texture_geom::glam::{Mat3, Mat4, Vec2, Vec3, Vec4};
 
 use super::{RawMesh, check_triangles, check_vertices};
 use crate::{FormatError, Result, malformed};
@@ -22,7 +22,7 @@ pub(crate) fn read(bytes: &[u8]) -> Result<RawMesh> {
 fn limits() -> craft_mesh::Limits {
     craft_mesh::Limits {
         max_vertices: super::MAX_VERTICES,
-        max_triangles: texturecraft_geom::MAX_TRIANGLES,
+        max_triangles: add_texture_geom::MAX_TRIANGLES,
         max_meshes: super::MAX_VERTICES,
         max_parts: super::MAX_VERTICES,
         max_materials: super::MAX_VERTICES,

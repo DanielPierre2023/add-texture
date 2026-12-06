@@ -1,8 +1,6 @@
 # Release playbook
 
-The release playbook shared by every crafting app lives in craftrules:
-[`../craftrules/release/playbook.md`](../../craftrules/release/playbook.md)
-(`storytold/craftrules`). It is the canonical copy; don't duplicate it here.
-
-PhotoCraft is its reference implementation. TextureCraft's copy (`.github/workflows/release.yml`,
-`packaging/`, `cargo xtask version`) and its app-specific details are in [releasing.md](releasing.md).
+Upstream's Crafting Apps share one release playbook, kept in a repository this fork does not use.
+ADD Texture's own release process is one workflow, described at the top of
+[releasing.md](releasing.md); the rest of that page is upstream's app-specific detail
+(`packaging/`, `cargo xtask version`).

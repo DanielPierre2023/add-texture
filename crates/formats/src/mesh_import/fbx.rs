@@ -1,13 +1,13 @@
 //! FBX scene import through the shared bounded reader.
 use super::{Corner, MAX_MESH_FILE_BYTES, MAX_TEXTURE_BYTES, MAX_ZIP_ENTRIES, PolygonSink, RawBaseColor, RawCamera, RawMesh};
 use crate::{FormatError, Result, malformed};
-use texturecraft_geom::glam::{Mat3, Mat4, Vec2, Vec3, Vec4};
+use add_texture_geom::glam::{Mat3, Mat4, Vec2, Vec3, Vec4};
 const KIND: &str = "FBX";
 type Files<'a> = dyn FnMut(&[&str]) -> Option<Vec<u8>> + 'a;
 fn limits() -> craft_mesh::Limits {
     craft_mesh::Limits {
         max_vertices: super::MAX_VERTICES,
-        max_triangles: texturecraft_geom::MAX_TRIANGLES,
+        max_triangles: add_texture_geom::MAX_TRIANGLES,
         max_face_corners: super::MAX_VERTICES,
         max_meshes: super::MAX_VERTICES,
         max_parts: super::MAX_VERTICES,
@@ -204,8 +204,8 @@ Connections: { C: "OO",1,2 }
 "#;
         let raw = super::read(bytes).unwrap();
         let uvs = raw.uvs.unwrap();
-        assert!(uvs.contains(&texturecraft_geom::glam::Vec2::new(0.25, 0.5)));
-        assert!(uvs.contains(&texturecraft_geom::glam::Vec2::ZERO));
+        assert!(uvs.contains(&add_texture_geom::glam::Vec2::new(0.25, 0.5)));
+        assert!(uvs.contains(&add_texture_geom::glam::Vec2::ZERO));
         assert!(raw.warnings.iter().any(|w| w.contains("1 polygon corners have no UV")));
     }
 }

@@ -4,20 +4,20 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
+use add_texture_engine::Session;
+use add_texture_engine::compose::ThumbTarget;
+use add_texture_engine::core::LayerId;
+use add_texture_engine::thumbs::{CACHE_ENTRIES, ThumbService};
 use egui::{Context, TextureHandle, TextureId, TextureOptions};
-use texturecraft_engine::Session;
-use texturecraft_engine::compose::ThumbTarget;
-use texturecraft_engine::core::LayerId;
-use texturecraft_engine::thumbs::{CACHE_ENTRIES, ThumbService};
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 
 /// Edge (points) of a layer's content and mask thumbnails. The Layers "Preview size" setting
 /// plugs in by changing [`layer_preview_size`]; every row measure below derives from it.
 pub(crate) const LAYER_PREVIEW_SIZE: f32 = 36.0;
 
 /// The thumbnail edge in points, read once per row.
-pub(crate) fn layer_preview_size(_app: &TextureCraftApp) -> f32 {
+pub(crate) fn layer_preview_size(_app: &AddTextureApp) -> f32 {
     LAYER_PREVIEW_SIZE
 }
 
@@ -119,8 +119,8 @@ impl LayerPanel {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_engine::core::Channel;
-    use texturecraft_engine::geom::primitives;
+    use add_texture_engine::core::Channel;
+    use add_texture_engine::geom::primitives;
 
     #[test]
     fn deleted_layers_close_their_effect_stack() {
@@ -131,7 +131,7 @@ mod tests {
         panel.begin(&session, 0.0);
         assert_eq!(panel.expanded_effects, Some((layer, false)), "existing layers keep their view settings");
 
-        texturecraft_engine::execute(&mut session, "layer.remove", &serde_json::json!({"layer": layer.0})).unwrap();
+        add_texture_engine::execute(&mut session, "layer.remove", &serde_json::json!({"layer": layer.0})).unwrap();
         panel.begin(&session, 1.0);
 
         assert_eq!(panel.expanded_effects, None, "the deleted layer leaves no open stack");

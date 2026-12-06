@@ -1,7 +1,7 @@
 //! `microAnchor` and `microAmount`: the earlier commands for a generator's micro detail, now its Micro Height read from an anchor point
 
+use add_texture_core::{Channel, Generator, LayerId, MicroDetails, Source};
 use serde_json::Value;
-use texturecraft_core::{Channel, Generator, LayerId, MicroDetails, Source};
 
 use crate::commands::bad;
 use crate::mask_cmds::anchor_source;

@@ -6,9 +6,9 @@
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::{Path, PathBuf};
 
+use add_texture_core::{Channel, ChannelBlend, ChannelFormat, DisplaySettings, NormalFormat};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use texturecraft_core::{Channel, ChannelBlend, ChannelFormat, DisplaySettings, NormalFormat};
 
 use crate::commands::{CommandSpec, always, bad, strp};
 use crate::session::check_resolution;
@@ -212,7 +212,7 @@ impl Session {
 
             for (id, _) in project.walk(set_index) {
                 if let Ok(layer) = project.layer_mut(id) {
-                    let mode = if layer.is_group() { texturecraft_core::BlendMode::Passthrough } else { texturecraft_core::BlendMode::Normal };
+                    let mode = if layer.is_group() { add_texture_core::BlendMode::Passthrough } else { add_texture_core::BlendMode::Normal };
                     layer.channels.retain(|channel, _| template.channels.iter().any(|(wanted, _)| channel == wanted));
                     for &(channel, _) in &template.channels {
                         layer.channels.entry(channel).or_insert(ChannelBlend { mode, opacity: 1.0 });
@@ -366,7 +366,7 @@ fn write(session: &mut Session, template: &ProjectTemplate, chosen_path: Option<
             .get(&template_key)
             .filter(|file| file.parent() == Some(directory))
             .cloned()
-            .unwrap_or_else(|| directory.join(format!("{}.json", texturecraft_formats::export::sanitize_file_stem(&template.name))))
+            .unwrap_or_else(|| directory.join(format!("{}.json", add_texture_formats::export::sanitize_file_stem(&template.name))))
     } else {
         return Ok(None);
     };
@@ -378,7 +378,7 @@ fn write(session: &mut Session, template: &ProjectTemplate, chosen_path: Option<
     }
 
     let json = serde_json::to_string_pretty(template).map_err(|e| e.to_string())?;
-    texturecraft_formats::write_atomic(&path, json.as_bytes()).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
+    add_texture_formats::write_atomic(&path, json.as_bytes()).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
 
     // Only files the library can reload become backing files
     if let Some(directory) = directory
@@ -418,7 +418,7 @@ mod tests {
 
     #[test]
     fn new_project_from_templates() {
-        let mut s = Session::new_project("t", texturecraft_geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
+        let mut s = Session::new_project("t", add_texture_geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
         let names: Vec<String> =
             execute(&mut s, "project.templates", &json!({})).unwrap().as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap().to_string()).collect();
         assert_eq!(names.len(), 4);
@@ -447,7 +447,7 @@ mod tests {
     fn save_current_settings_as_template_and_reload() {
         let dir = std::env::temp_dir().join(format!("tc_templates_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let mut s = Session::new_project("t", texturecraft_geom::primitives::material_ball(), "builtin:material_ball", None, 256).unwrap();
+        let mut s = Session::new_project("t", add_texture_geom::primitives::material_ball(), "builtin:material_ball", None, 256).unwrap();
         assert!(s.load_templates(dir.clone()).is_empty());
         execute(&mut s, "textureSet.channel.add", &json!({"channel": "emissive"})).unwrap();
         execute(&mut s, "textureSet.settings", &json!({"normalFormat": "directX"})).unwrap();
@@ -456,7 +456,7 @@ mod tests {
         let out = execute(&mut s, "project.template.save", &json!({"name": "My glow"})).unwrap();
         assert!(std::path::Path::new(out["path"].as_str().unwrap()).is_file());
         std::fs::write(dir.join("broken.json"), b"{ not json").unwrap();
-        let mut fresh = Session::new_project("f", texturecraft_geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
+        let mut fresh = Session::new_project("f", add_texture_geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
         assert_eq!(fresh.load_templates(dir.clone()).len(), 1, "the broken file is reported");
         execute(&mut fresh, "project.new", &json!({"template": "my glow"})).unwrap();
         let set = &fresh.doc.project.texture_sets[0];
@@ -471,7 +471,7 @@ mod tests {
 
     #[test]
     fn a_chosen_path_in_a_new_template_library_can_be_saved_and_reloaded() {
-        let mut session = Session::new_project("Template", texturecraft_geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
+        let mut session = Session::new_project("Template", add_texture_geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
         let temporary = tempfile::tempdir().unwrap();
         let library = temporary.path().join("templates");
         session.load_templates(library.clone());
@@ -486,7 +486,7 @@ mod tests {
 
     #[test]
     fn replacing_a_template_reuses_its_library_file() {
-        let mut session = Session::new_project("Template", texturecraft_geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
+        let mut session = Session::new_project("Template", add_texture_geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
         let temporary = tempfile::tempdir().unwrap();
         let library = temporary.path().join("templates");
         let backing_file = library.join("A.json");
@@ -509,7 +509,7 @@ mod tests {
 
     #[test]
     fn exporting_a_template_leaves_its_library_file_as_the_default() {
-        let mut session = Session::new_project("Template", texturecraft_geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
+        let mut session = Session::new_project("Template", add_texture_geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
         let temporary = tempfile::tempdir().unwrap();
         let library = temporary.path().join("templates");
         let backing_file = library.join("A.json");
@@ -530,7 +530,7 @@ mod tests {
 
     #[test]
     fn a_save_error_leaves_the_existing_template_intact() {
-        let mut session = Session::new_project("Template", texturecraft_geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
+        let mut session = Session::new_project("Template", add_texture_geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
         execute(&mut session, "project.template.save", &json!({"name": "Starter"})).unwrap();
         execute(&mut session, "textureSet.resolution", &json!({"resolution": 256})).unwrap();
         let dir = tempfile::tempdir().unwrap();
@@ -546,7 +546,7 @@ mod tests {
 
     #[test]
     fn a_listed_template_resolves_by_its_display_label() {
-        let mut s = Session::new_project("t", texturecraft_geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
+        let mut s = Session::new_project("t", add_texture_geom::primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
         execute(&mut s, "project.template.save", &json!({"name": "Mine"})).unwrap();
         let labels: Vec<String> =
             execute(&mut s, "project.templates", &json!({})).unwrap().as_array().unwrap().iter().map(|t| t["label"].as_str().unwrap().to_string()).collect();
@@ -563,7 +563,7 @@ mod tests {
     }
 
     fn assert_template_collision_is_rejected_on_save(existing_name: &str, conflicting_name: &str) {
-        let mut session = Session::new_project("Template", texturecraft_geom::primitives::plane(1.0, 1), "builtin:plane", None, 128).unwrap();
+        let mut session = Session::new_project("Template", add_texture_geom::primitives::plane(1.0, 1), "builtin:plane", None, 128).unwrap();
         let temporary = tempfile::tempdir().unwrap();
         let library = temporary.path().join("templates");
         let existing_file = library.join("existing.json");
@@ -597,7 +597,7 @@ mod tests {
 
     #[test]
     fn template_collision_skips_conflicting_library_files() {
-        let mut session = Session::new_project("Template", texturecraft_geom::primitives::plane(1.0, 1), "builtin:plane", None, 128).unwrap();
+        let mut session = Session::new_project("Template", add_texture_geom::primitives::plane(1.0, 1), "builtin:plane", None, 128).unwrap();
         let library = tempfile::tempdir().unwrap();
         for (file, name, resolution) in [
             ("01.json", " default (openpbr) ", 256),
@@ -630,7 +630,7 @@ mod tests {
 
     #[test]
     fn template_collision_leaves_canonical_lookup_available_for_an_ambiguous_label() {
-        let mut session = Session::new_project("Template", texturecraft_geom::primitives::plane(1.0, 1), "builtin:plane", None, 128).unwrap();
+        let mut session = Session::new_project("Template", add_texture_geom::primitives::plane(1.0, 1), "builtin:plane", None, 128).unwrap();
         execute(&mut session, "project.template.save", &json!({"name": "Mine"})).unwrap();
         session.templates.list.push(ProjectTemplate { name: "mINE".into(), resolution: 256, ..ProjectTemplate::default() });
 

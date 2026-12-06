@@ -1,8 +1,8 @@
 //! The Baking Log's High Poly Parameters tab: each texture set of the latest bake and the high poly files it loads
 
+use add_texture_engine::bake::{BakeHighState, BakeLogHigh};
 use egui::{Align2, CornerRadius, FontId, Id, Role, Sense, Ui, WidgetInfo, pos2, vec2};
 use egui_phosphor::regular as ic;
-use texturecraft_engine::bake::{BakeHighState, BakeLogHigh};
 
 use super::{GLYPH_CENTER, GLYPH_SIZE, HOVER_INSET, NAME_LEFT, NAME_SIZE, ROW_HEIGHT};
 use crate::i18n::{tr, trf};

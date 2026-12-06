@@ -1,14 +1,14 @@
 //! The shape filters in Properties: Threshold's Mode switch, Mirror's mode-dependent rows, Mask Outline's, Bevel's, Bevel Smooth's, Directional Distance's, Warp's (its Directional mode and Angle) and Blur Slope's rows (its ÷ chip, Seed and Source Parameters' Blur)
 
 use crate::filter_support::{WINDOW_HEIGHT, along, app_with, click_at, drag, filter_of, lowest, pick, topmost, undo, undo_depth};
-use egui::accesskit::Role;
-use egui_kittest::Harness;
-use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_engine::core::{
+use add_texture_engine::core::{
     BevelBlur, BevelCorner, BevelDirection, EffectKind, Filter, MirrorCorner, MirrorMode, OutlinePosition, SlopeBlending, ThresholdMode, WarpBlending,
     WarpMode, WarpSourceMode,
 };
-use texturecraft_ui_egui::TextureCraftApp;
+use add_texture_ui_egui::AddTextureApp;
+use egui::accesskit::Role;
+use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT, Queryable};
 
 /// Threshold's slider is named Threshold and its ≤ segment sets Lower or equal
 #[test]
@@ -197,7 +197,7 @@ fn slope_blur_rows_set_the_smear() {
     let (mut harness, effect) = app_with("blurSlope", "mask", WINDOW_HEIGHT);
     assert!(harness.query_by_label("Slope scale").is_none());
 
-    let top = |harness: &Harness<'_, TextureCraftApp>, role: Role, label: &str| harness.get_by_role_and_label(role, label).rect().top();
+    let top = |harness: &Harness<'_, AddTextureApp>, role: Role, label: &str| harness.get_by_role_and_label(role, label).rect().top();
     let order = [
         top(&harness, Role::Slider, "Intensity"),
         top(&harness, Role::ComboBox, "Blur"),

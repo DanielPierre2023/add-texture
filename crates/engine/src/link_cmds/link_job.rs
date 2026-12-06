@@ -1,14 +1,14 @@
 use std::sync::{Arc, atomic::AtomicBool};
 
 use super::{CookReservation, CookedMaterial, EngineError, Result};
+use add_texture_core::LayerId;
 use serde_json::{Map, Value};
-use texturecraft_core::LayerId;
 
 #[cfg(not(target_arch = "wasm32"))]
 use {
-    super::{CookedMap, LinkMemoryBudget, MaterialInterface, cook_report::CookReport, materialcraft_tool, quiet},
+    super::{CookedMap, LinkMemoryBudget, MATERIAL_CLI, MaterialInterface, add_material_tool, cook_report::CookReport, quiet},
+    add_texture_core::{BakedMap, Channel},
     std::{io::Read, path::Path},
-    texturecraft_core::{BakedMap, Channel},
 };
 
 /// A re-cook of a linked layer, to run anywhere (a worker thread) and hand back to
@@ -23,12 +23,12 @@ pub struct LinkJob {
     pub graph: Option<String>,
     /// Pixels across: the layer's picked resolution (default: the texture set's)
     pub size: u32,
-    /// Every parameter's value, by id, in MaterialCraft's typed form.
+    /// Every parameter's value, by id, in ADD Material's typed form.
     pub values: Map<String, Value>,
     /// Graph inputs matched to mesh maps and encoded one at a time in the worker.
     pub input_identifiers: Vec<String>,
     #[cfg(not(target_arch = "wasm32"))]
-    pub(super) baked: Option<texturecraft_compose::BakedMaps>,
+    pub(super) baked: Option<add_texture_compose::BakedMaps>,
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) budget: LinkMemoryBudget,
     pub canceled: Arc<AtomicBool>,
@@ -90,7 +90,7 @@ fn invoke(command: std::process::Command, dir: &Path, budget: LinkMemoryBudget, 
     const MAX_DIAGNOSTIC_BYTES: u64 = 1 << 20;
     const MAX_REPORT_BYTES: u64 = 8 << 20;
     if canceled.load(Ordering::Relaxed) {
-        return Err(io("MaterialCraft cook canceled"));
+        return Err(io("ADD Material cook canceled"));
     }
 
     let stdout = dir.join("reply.json");
@@ -100,7 +100,7 @@ fn invoke(command: std::process::Command, dir: &Path, budget: LinkMemoryBudget, 
     if !success {
         let diagnostic = read_bounded(&stderr, MAX_DIAGNOSTIC_BYTES.min(budget.remaining()))?;
         return Err(io(format!(
-            "MaterialCraft cook failed ({status}, {child_allowance} bytes of RAM available within the configured cap): {}",
+            "ADD Material cook failed ({status}, {child_allowance} bytes of RAM available within the configured cap): {}",
             String::from_utf8_lossy(&diagnostic).trim()
         )));
     }
@@ -120,13 +120,13 @@ fn run_bounded(command: &std::process::Command, stdout: &Path, stderr: &Path, re
         .stdout(std::fs::File::create(stdout).map_err(io)?)
         .stderr(std::fs::File::create(stderr).map_err(io)?)
         .spawn()
-        .map_err(|error| io(format!("could not start the MaterialCraft cook: {error}. Install MaterialCraft or set MATERIALCRAFT_CLI")))?;
+        .map_err(|error| io(format!("could not start the ADD Material cook: {error}. Install ADD Material or set ADD_MATERIAL_CLI")))?;
 
     loop {
         if canceled.load(Ordering::Relaxed) {
             let _ = child.kill();
             child.wait().map_err(io)?;
-            return Err(io("MaterialCraft cook canceled"));
+            return Err(io("ADD Material cook canceled"));
         }
 
         match child.try_wait() {
@@ -156,12 +156,12 @@ fn bounded_cook_command(command: &std::process::Command, remaining_bytes: u64) -
     #[cfg(target_os = "freebsd")]
     const SHELL: &str = "/bin/sh";
 
-    // The shell applies the process limit before replacing itself with MaterialCraft
+    // The shell applies the process limit before replacing itself with ADD Material
     let mut limited = quiet(Path::new(SHELL));
     limited
         .env_remove("BASH_ENV")
         .env_remove("ENV")
-        .args(["-c", r#"ulimit -v "$1" || exit 1; shift; exec -- "$@""#, "texturecraft-cook"])
+        .args(["-c", r#"ulimit -v "$1" || exit 1; shift; exec -- "$@""#, "add-texture-cook"])
         .arg((remaining_bytes / 1024).to_string())
         .arg(command.get_program())
         .args(command.get_args());
@@ -170,7 +170,7 @@ fn bounded_cook_command(command: &std::process::Command, remaining_bytes: u64) -
 
 #[cfg(not(any(target_arch = "wasm32", target_os = "linux", target_os = "macos", target_os = "freebsd", windows)))]
 fn bounded_cook_command(_: &std::process::Command, remaining_bytes: u64) -> Result<std::process::Command> {
-    Err(io(format!("This platform cannot enforce the configured MaterialCraft RAM allowance ({remaining_bytes} bytes remaining)")))
+    Err(io(format!("This platform cannot enforce the configured ADD Material RAM allowance ({remaining_bytes} bytes remaining)")))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -191,8 +191,8 @@ impl LinkJob {
         let pixels = u64::from(self.size) * u64::from(self.size);
         budget.check(CookedMap::decoded_bytes(pixels))?;
 
-        let cli = materialcraft_tool("materialcraft-cli", "MATERIALCRAFT_CLI");
-        let temp = tempfile::Builder::new().prefix("texturecraft-material-").tempdir().map_err(io)?;
+        let cli = add_material_tool(&MATERIAL_CLI);
+        let temp = tempfile::Builder::new().prefix("add-texture-material-").tempdir().map_err(io)?;
         let dir = temp.path();
         let ext = match self.source_ext {
             "mcmat" | "sbs" | "mcraft" => self.source_ext,
@@ -234,16 +234,16 @@ impl LinkJob {
                     continue;
                 };
 
-                let temporary_bytes = texturecraft_formats::mcmat::mesh_map_png_working_bytes(bakes.resolution, bakes.height(map), map.components());
+                let temporary_bytes = add_texture_formats::mcmat::mesh_map_png_working_bytes(bakes.resolution, bakes.height(map), map.components());
                 budget.check(temporary_bytes)?;
                 budget.check_available(temporary_bytes)?;
                 if self.canceled.load(Ordering::Relaxed) {
-                    return Err(io("MaterialCraft cook canceled"));
+                    return Err(io("ADD Material cook canceled"));
                 }
 
                 let file = dir.join(format!("input{index}.png"));
                 let output = std::fs::File::create(&file).map_err(io)?;
-                texturecraft_formats::mcmat::write_mesh_map_png(output, bakes.resolution, map.components(), data).map_err(io)?;
+                add_texture_formats::mcmat::write_mesh_map_png(output, bakes.resolution, map.components(), data).map_err(io)?;
                 export.arg("--input").arg(format!("{identifier}={}", file.display()));
             }
         }
@@ -254,7 +254,7 @@ impl LinkJob {
         let has_base_color = reply.maps.iter().any(|map| map.usage == Channel::BaseColor.id());
         for map in reply.maps.into_iter().rev() {
             if self.canceled.load(Ordering::Relaxed) {
-                return Err(io("MaterialCraft cook canceled"));
+                return Err(io("ADD Material cook canceled"));
             }
 
             let Some(channel) = channel_for_usage(&map.usage) else { continue };
@@ -265,12 +265,12 @@ impl LinkJob {
 
             let path = Path::new(&map.file);
             if path.file_name().and_then(|p| p.to_str()) != Some(&map.file) || map.file.contains(['\\', ':']) {
-                return Err(io("invalid map filename in MaterialCraft's export report"));
+                return Err(io("invalid map filename in ADD Material's export report"));
             }
 
             let [width, height] = map.size;
             let texels = u64::from(width) * u64::from(height);
-            if width == 0 || height == 0 || width > self.size || height > self.size || texels > texturecraft_formats::MAX_RESOURCE_TEXELS {
+            if width == 0 || height == 0 || width > self.size || height > self.size || texels > add_texture_formats::MAX_RESOURCE_TEXELS {
                 return Err(io(format!(
                     "{} map dimensions {width}x{height} exceed the requested {} px bake or the project resource limit",
                     map.usage, self.size
@@ -289,7 +289,7 @@ impl LinkJob {
         }
 
         if maps.is_empty() {
-            return Err(io("MaterialCraft returned no paintable map usages"));
+            return Err(io("ADD Material returned no paintable map usages"));
         }
 
         Ok(CookedMaterial::new(reply.material, maps, size).with_reservation(reservation))
@@ -299,7 +299,7 @@ impl LinkJob {
 #[cfg(target_arch = "wasm32")]
 impl LinkJob {
     pub(super) fn run_reserved(&self, _: CookReservation) -> Result<CookedMaterial> {
-        Err(EngineError::Other("cooking a procedural material requires materialcraft-cli on a desktop".into()))
+        Err(EngineError::Other("cooking a procedural material requires add-material-cli on a desktop".into()))
     }
 }
 

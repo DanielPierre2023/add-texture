@@ -19,7 +19,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use base64::Engine as _;
 use serde_json::{Value, json};
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 use crate::state::Prefs;
 
 pub struct ControlRequest {
@@ -45,7 +45,7 @@ fn err(e: impl std::fmt::Display) -> Value {
     json!({ "ok": false, "error": e.to_string() })
 }
 
-pub fn poll(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub fn poll(app: &mut AddTextureApp, ctx: &egui::Context) {
     let Some(rx) = app.control.as_ref() else { return };
     let reqs: Vec<ControlRequest> = rx.try_iter().collect();
     for r in reqs {
@@ -122,7 +122,7 @@ fn refresh_draft_preferences(draft: &mut Prefs, previous: &Prefs, current: &Pref
     );
 }
 
-pub fn handle(app: &mut TextureCraftApp, ctx: &egui::Context, method: &str, params: &Value) -> Value {
+pub fn handle(app: &mut AddTextureApp, ctx: &egui::Context, method: &str, params: &Value) -> Value {
     app.ui.prefs.apply_resource_limits();
 
     // These direct control jobs bypass the engine command availability check
@@ -158,7 +158,7 @@ pub fn handle(app: &mut TextureCraftApp, ctx: &egui::Context, method: &str, para
 
             let command_params = params.get("params").unwrap_or(&Value::Null);
             let before = app.session.camera;
-            match texturecraft_engine::execute(&mut app.session, id, command_params) {
+            match add_texture_engine::execute(&mut app.session, id, command_params) {
                 Ok(value) => {
                     if matches!(id, "brush.preset.store" | "brush.preset.rename" | "brush.preset.delete") {
                         app.thumbs.forget_saved_files();
@@ -187,8 +187,8 @@ pub fn handle(app: &mut TextureCraftApp, ctx: &egui::Context, method: &str, para
                 Err(error) => err(error),
             }
         }
-        "command.list" => ok(texturecraft_engine::commands::list(&app.session, params.get("filter").and_then(Value::as_str))),
-        "session.inspect" => ok(texturecraft_engine::inspect::session(&app.session)),
+        "command.list" => ok(add_texture_engine::commands::list(&app.session, params.get("filter").and_then(Value::as_str))),
+        "session.inspect" => ok(add_texture_engine::inspect::session(&app.session)),
         "ui.inspect" => {
             let viewport = app.viewport_rect;
             ok(json!({
@@ -199,7 +199,7 @@ pub fn handle(app: &mut TextureCraftApp, ctx: &egui::Context, method: &str, para
                 "titleBar": app.title_bar.name(),
                 "baking": app.bake_progress(),
                 "bakeStatus": app.bake_status(),
-                "bakePreview": texturecraft_engine::bake_preview::preview_json(&app.session),
+                "bakePreview": add_texture_engine::bake_preview::preview_json(&app.session),
                 "toasts": app.toasts.iter().map(|toast| json!({"text": toast.text, "error": toast.error})).collect::<Vec<_>>(),
             }))
         }
@@ -232,7 +232,7 @@ pub fn handle(app: &mut TextureCraftApp, ctx: &egui::Context, method: &str, para
 
             app.ui.mode = crate::state::Mode::Baking;
             app.start_bake(sets);
-            ok(texturecraft_engine::bake_preview::preview_json(&app.session))
+            ok(add_texture_engine::bake_preview::preview_json(&app.session))
         }
         "ui.bake.cancel" => {
             app.cancel_bake();
@@ -323,7 +323,7 @@ pub fn handle(app: &mut TextureCraftApp, ctx: &egui::Context, method: &str, para
 }
 
 /// Encode a rendered view as PNG.
-pub fn screenshot(app: &TextureCraftApp, view: u64) -> Option<(u32, u32, Vec<u8>)> {
+pub fn screenshot(app: &AddTextureApp, view: u64) -> Option<(u32, u32, Vec<u8>)> {
     if !app.session.project_open {
         return None;
     }

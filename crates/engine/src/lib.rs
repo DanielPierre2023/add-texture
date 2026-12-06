@@ -1,6 +1,6 @@
-//! # texturecraft-engine
+//! # add-texture-engine
 //!
-//! The TextureCraft session: a [`Session`] owns the document (project + copy-on-write pixels +
+//! The ADD Texture session: a [`Session`] owns the document (project + copy-on-write pixels +
 //! baked maps), the mesh with its BVH and per-texture-set caches (UV G-buffer, padding map,
 //! composite), snapshot-based undo, the tool state and the active stroke. Every user-visible
 //! action is a command in the [`commands`] registry, dispatched by id from the UI, the CLI,
@@ -124,12 +124,12 @@ pub use set_cmds::{ResizeOutput, ResizeTask};
 pub use solo::Solo;
 pub use tool_settings::ToolSettings;
 
-pub use texturecraft_compose as compose;
-pub use texturecraft_core as core;
-pub use texturecraft_formats as formats;
-pub use texturecraft_geom as geom;
-pub use texturecraft_paint as paint;
-pub use texturecraft_texel as texel;
+pub use add_texture_compose as compose;
+pub use add_texture_core as core;
+pub use add_texture_formats as formats;
+pub use add_texture_geom as geom;
+pub use add_texture_paint as paint;
+pub use add_texture_texel as texel;
 
 #[derive(Debug, thiserror::Error)]
 pub enum EngineError {
@@ -140,7 +140,7 @@ pub enum EngineError {
     #[error("`{cmd}`: {msg}")]
     BadParams { cmd: String, msg: String },
     #[error(transparent)]
-    Core(#[from] texturecraft_core::CoreError),
+    Core(#[from] add_texture_core::CoreError),
     #[error("bake failed: bake cancelled")]
     BakeCancelled,
     #[error("{0}")]

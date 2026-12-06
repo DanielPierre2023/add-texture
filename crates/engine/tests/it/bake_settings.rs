@@ -1,7 +1,7 @@
+use add_texture_engine::core::{BakeResolution, BakeSettings};
+use add_texture_engine::geom::primitives;
+use add_texture_engine::{Session, execute};
 use serde_json::json;
-use texturecraft_engine::core::{BakeResolution, BakeSettings};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
 
 fn session() -> Session {
     let mut session = Session::new_project("Bake settings", primitives::material_ball(), "builtin:material_ball", None, 128).unwrap();
