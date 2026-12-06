@@ -1,15 +1,5 @@
 <p align="center">
-  <a href="https://getartcraft.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.png">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.png" width="200">
-    </picture>
-  </a>
-</p>
-
-
-<p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/com.addindividualsolutions.add-texture.png" width="128" height="128" alt="ADD Texture icon: an engraved zebra on a copper tile">
+  <img src="assets/app-icon/hicolor/256x256/apps/com.addindividualsolutions.add-texture.png" width="128" height="128" alt="ADD Texture icon: the ADD mark with the TEXTURE label">
 </p>
 
 <h1 align="center">ADD Texture</h1>
@@ -21,8 +11,8 @@
 <p align="center">
   A fast, open-source 3D texture painting workflow: paint PBR materials straight onto your models in
   layers with masks, bake mesh maps, drive smart materials from them and export textures for any
-  engine. It runs natively on macOS, Windows, Linux and FreeBSD, and in the browser via WebAssembly.
-  Built by the ArtCraft team.
+  engine. It runs natively on macOS, Windows, Linux and FreeBSD, and in the browser via WebAssembly.<br>
+  <i>ADD Individual Solutions Ltd's version of TextureCraft by the ArtCraft team.</i>
 </p>
 
 <p align="center">
@@ -32,19 +22,22 @@
   <img alt="MCP server for agents" src="https://img.shields.io/badge/agents-MCP%20server-555555?style=flat-square">
   <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-555555?style=flat-square">
   <br>
-  <a href="https://sonarcloud.io/project/overview?id=storytold_add_texture"><img alt="Scanned by SonarCloud" src="https://img.shields.io/badge/Scanned_by-SonarCloud-4b9fd5?style=flat-square&logo=sonarqubecloud&logoColor=white"></a>
-  <a href="https://coderabbit.ai"><img alt="Reviewed by CodeRabbit" src="https://img.shields.io/coderabbit/prs/github/DanielPierre2023/add-texture?style=flat-square&label=Reviewed%20by%20CodeRabbit&logo=coderabbit"></a>
+  <a href="https://github.com/DanielPierre2023/add-texture/actions/workflows/build.yml"><img alt="Build" src="https://github.com/DanielPierre2023/add-texture/actions/workflows/build.yml/badge.svg"></a>
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Join the ArtCraft community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://github.com/DanielPierre2023/add-texture/releases/latest"><b>Download</b></a> ·
+  <a href="https://github.com/DanielPierre2023/add-texture/issues">Report a problem</a> ·
+  <a href="https://github.com/DanielPierre2023/add-texture">Source</a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/DanielPierre2023/add-texture"><b>ADD Texture on getartcraft.com</b></a> ·
-  <a href="https://getartcraft.com/">ArtCraft</a> ·
-  <a href="https://getartcraft.com/apps">All Crafting Apps</a>
-</p>
+> **ADD Texture is ADD Individual Solutions Ltd's modified version of
+> [TextureCraft](https://github.com/storytold/texturecraft)** by the ArtCraft Team, under the same
+> MIT OR Apache-2.0 licence. It renames the product to ADD Texture, uses the ADD brand mark as its
+> icon, removes the ArtCraft brand and community links, adds Romanian as an interface language, and
+> builds its Windows release with its own workflow. Projects are unchanged: `.tcraft` files move
+> between both apps. ADD Texture is not made or endorsed by the ArtCraft Team. Details are in
+> [NOTICE](NOTICE) and [`tools/add-sync/README.md`](tools/add-sync/README.md).
 
 <br>
 
@@ -53,11 +46,6 @@
   <br><sub><b>The workspace</b>: asset shelf, 3D viewport, 2D UV view, texture sets, layer stack and properties</sub>
 </p>
 
-> [!NOTE]
-> **ArtCraft is a community of artists from all walks of life.** Painters, sculptors, game
-> artists, photographers, filmmakers, illustrators, designers, hobbyists, and people who picked up
-> a stylus last week. If you make things, you belong here. **[Come say hi on Discord](https://discord.gg/artcraft).**
-
 <p align="center">
   <a href="#a-look-around">A look around</a> ·
   <a href="#made-in-add-texture">Made in ADD Texture</a> ·
@@ -65,7 +53,6 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#status">Status</a> ·
   <a href="#downloads">Downloads</a> ·
-  <a href="#the-crafting-apps">The Crafting Apps</a> ·
   <a href="#license-and-credits">License</a>
 </p>
 
@@ -129,7 +116,7 @@ traced on the GPU by `add-texture-cli render`.
   WEBP, EXR and HDR textures out at 8, 16 or 32 bits, with UDIM tiles; textured OBJ, GLB and USD
   mesh export. Every material, environment, brush alpha and built-in mesh is procedural.
 - **Works with ADD Material.** Node-based materials from
-  [ADD Material](https://github.com/storytold/materialcraft) (`.mcmat`, sent straight to the
+  ADD Material, or [MaterialCraft](https://github.com/storytold/materialcraft) (`.mcmat`, sent straight to the
   shelf) paint and fill like any material, and their graph inputs stay sliders, colors and
   presets here: each change re-cooks the material at the texture set's resolution, with this
   mesh's baked maps feeding the graph.
@@ -195,9 +182,9 @@ area, the remaining work and what's next.
 to end, weighted by how much of the day each area carries: importing meshes, texture sets and UDIM
 tiles, the layer stack with masks, effects and smart materials, every painting tool, baking, the PBR
 viewport and Rendering mode, export presets and templates, and the full menu set. The interface
-speaks English, French, German, Spanish, Portuguese, Italian, Japanese, Chinese, Korean and Arabic;
-[localization-parity.md](docs/localization-parity.md) has the details. The scores are self-assessed
-from our code against public documentation.
+speaks English, French, German, Spanish, Portuguese, Italian, Romanian, Japanese, Chinese, Korean and
+Arabic; [localization-parity.md](docs/localization-parity.md) has the details. The scores are
+self-assessed from our code against public documentation.
 
 **What's missing:**
 - hardware ray tracing in Rendering mode;
@@ -217,128 +204,47 @@ explains how it fits together.
 
 Agent and contributor rules (clean room, the asset policy, no panics in shipped code, quality gates)
 are in [`AGENTS.md`](AGENTS.md), and [`docs/releasing.md`](docs/releasing.md) explains how releases
-are built, signed and published. Every bundled asset is listed with its licence in
+are built and published. Every bundled asset is listed with its licence in
 [`ATTRIBUTION.md`](ATTRIBUTION.md).
 
 ## Downloads
 
-**New to ADD Texture?** Download it from the [ADD Texture page on getartcraft.com](https://github.com/DanielPierre2023/add-texture). That's the easiest way to install it.
+Each new version merged to `main` is published as a [GitHub release](https://github.com/DanielPierre2023/add-texture/releases/latest) for Windows ([all releases](https://github.com/DanielPierre2023/add-texture/releases)):
 
-**Want a specific build or format?** On GitHub, the [latest release](https://github.com/DanielPierre2023/add-texture/releases/latest) has every build listed below, and [all releases](https://github.com/DanielPierre2023/add-texture/releases) has earlier versions and their notes. `<ver>` in the file names is the version number, and `SHA256SUMS.txt` lists a checksum for every file.
-
-### Windows
-
-| Build | Installer | Portable |
+| Windows | Installer | Portable |
 |---|---|---|
 | x64 (64-bit Intel/AMD) | `add-texture-<ver>-windows-x64.msi` | `add-texture-<ver>-windows-x64-portable.zip` |
-| arm64 (Snapdragon and other ARM PCs) | `add-texture-<ver>-windows-arm64.msi` | `add-texture-<ver>-windows-arm64-portable.zip` |
-| x86 (32-bit) | `add-texture-<ver>-windows-x86.msi` | `add-texture-<ver>-windows-x86-portable.zip` |
 
-### macOS
+Each release lists `SHA256SUMS.txt`, the SHA-256 checksums of both files. The files are not
+code-signed yet, so Windows SmartScreen warns on first launch: choose **More info**, then **Run
+anyway**. ADD Launcher and the in-app updater check every download against `SHA256SUMS.txt`.
 
-| Build | File | Notes |
-|---|---|---|
-| App, universal (Apple silicon + Intel) | `add-texture-<ver>-macos-universal.dmg` | Signed and notarized |
-| Command-line tool, universal | `add-texture-cli-<ver>-macos-universal.zip` | Signed and notarized |
+The installer puts ADD Texture in `Program Files\ADD Texture` for everyone on the computer, adds it
+to the Start menu and opens `.tcraft` projects with it. The portable zip runs from any folder.
 
-### Linux
-
-| Format | x86_64 | aarch64 (ARM64) | Notes |
-|---|---|---|---|
-| AppImage | `add-texture-<ver>-linux-x86_64.AppImage` | `add-texture-<ver>-linux-aarch64.AppImage` | Runs anywhere; updates itself with [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) (`.zsync` files) |
-| Flatpak | `add-texture-<ver>-linux-x86_64.flatpak` | `add-texture-<ver>-linux-aarch64.flatpak` | Sandboxed; `flatpak install --user <file>` |
-| Debian/Ubuntu | `add-texture-<ver>-linux-x86_64.deb` | `add-texture-<ver>-linux-aarch64.deb` | |
-| Fedora/RHEL/openSUSE | `add-texture-<ver>-linux-x86_64.rpm` | `add-texture-<ver>-linux-aarch64.rpm` | |
-| Tarball | `add-texture-<ver>-linux-x86_64.tar.gz` | `add-texture-<ver>-linux-aarch64.tar.gz` | Unpack anywhere |
-
-### FreeBSD
-
-| Build | File |
-|---|---|
-| x86_64 | `add-texture-<ver>-freebsd-x86_64.tar.gz` |
-| aarch64 (ARM64) | `add-texture-<ver>-freebsd-aarch64.tar.gz` |
-
-### Web (WebAssembly)
-
-| Build | File | Notes |
-|---|---|---|
-| Static site | `add-texture-web-<ver>.zip` | Runs in a modern browser; host it on any static server |
-
-## The Crafting Apps
-
-ADD Texture is one of the **Crafting Apps**: free, open-source creative tools from the
-[ArtCraft](https://getartcraft.com/) team, each written from scratch in Rust and each able to
-stand on its own.
-
-| | App | What it's for | Code | Learn more |
-|:-:|---|---|---|---|
-| <img src="https://raw.githubusercontent.com/storytold/photocraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.photocraft.png" alt="" width="32" height="32"> | **PhotoCraft** | Image editing: layers, masks, type and real PSD files | [GitHub](https://github.com/storytold/photocraft) | [Website](https://getartcraft.com/apps/photocraft) |
-| <img src="https://raw.githubusercontent.com/storytold/vectorcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.vectorcraft.png" alt="" width="32" height="32"> | **VectorCraft** | Vector illustration | [GitHub](https://github.com/storytold/vectorcraft) | [Website](https://getartcraft.com/apps/vectorcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/filmcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.filmcraft.png" alt="" width="32" height="32"> | **FilmCraft** | Video editing, color and sound | [GitHub](https://github.com/storytold/filmcraft) | [Website](https://getartcraft.com/apps/filmcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/lightcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.lightcraft.png" alt="" width="32" height="32"> | **LightCraft** | Photo library and raw development | [GitHub](https://github.com/storytold/lightcraft) | [Website](https://getartcraft.com/apps/lightcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/pdfcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.pdfcraft.png" alt="" width="32" height="32"> | **PdfCraft** | Reading, organizing and protecting PDFs | [GitHub](https://github.com/storytold/pdfcraft) | [Website](https://getartcraft.com/apps/pdfcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/effectcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png" alt="" width="32" height="32"> | **EffectCraft** | Motion graphics and visual effects | [GitHub](https://github.com/storytold/effectcraft) | [Website](https://getartcraft.com/apps/effectcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/designcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.designcraft.png" alt="" width="32" height="32"> | **DesignCraft** | Page layout and publishing | [GitHub](https://github.com/storytold/designcraft) | [Website](https://getartcraft.com/apps/designcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/figcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png" alt="" width="32" height="32"> | **FigCraft** | Interface design and prototyping | [GitHub](https://github.com/storytold/figcraft) | [Website](https://getartcraft.com/apps/figcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/wordcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.wordcraft.png" alt="" width="32" height="32"> | **WordCraft** | Word processing and documents | [GitHub](https://github.com/storytold/wordcraft) | [Website](https://getartcraft.com/apps/wordcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/soundcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.soundcraft.png" alt="" width="32" height="32"> | **SoundCraft** | Audio recording and editing | [GitHub](https://github.com/storytold/soundcraft) | [Website](https://getartcraft.com/apps/soundcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/deckcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.deckcraft.png" alt="" width="32" height="32"> | **DeckCraft** | Presentations and slide decks | [GitHub](https://github.com/storytold/deckcraft) | [Website](https://getartcraft.com/apps/deckcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/cadcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.cadcraft.png" alt="" width="32" height="32"> | **CADCraft** | Computer-aided design | [GitHub](https://github.com/storytold/cadcraft) | [Website](https://getartcraft.com/apps/cadcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.gridcraft.png" alt="" width="32" height="32"> | **GridCraft** | Spreadsheets and data | [GitHub](https://github.com/storytold/gridcraft) | [Website](https://getartcraft.com/apps/gridcraft) |
-| <img src="https://raw.githubusercontent.com/DanielPierre2023/add-texture/main/assets/app-icon/hicolor/64x64/apps/com.addindividualsolutions.add-texture.png" alt="" width="32" height="32"> | **ADD Texture** | 3D texture painting | [GitHub](https://github.com/DanielPierre2023/add-texture) | [Website](https://github.com/DanielPierre2023/add-texture) |
-| <img src="https://raw.githubusercontent.com/storytold/craft-anything/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.craft-anything.png" alt="" width="32" height="32"> | **Craft Anything** | See how any software works, then build your own | [GitHub](https://github.com/storytold/craft-anything) | [Website](https://getartcraft.com/apps/craft-anything) |
-| <img src="https://raw.githubusercontent.com/tangency-labs/solidcraft/main/assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png" alt="" width="32" height="32"> | **SolidCraft** | Parametric 3D CAD by Tangency Labs (community app) | [GitHub](https://github.com/tangency-labs/solidcraft) | |
-
-And [**ArtCraft**](https://getartcraft.com/) itself, our AI image and video studio for artists who want real control.
-
-<br>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Join the ArtCraft community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
-<h3 align="center">Come make things with us</h3>
-
-<p align="center">
-  Our Discord is where artists of every kind hang out: people who paint, sculpt, model, shoot, draw,
-  cut film, set type, and people still figuring out what they like to make. Share what you're
-  working on, ask for help, tell us what's broken, or tell us what you wish these tools could do.
-  Whatever your medium and however long you've been at it, you're welcome here.
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
-  <a href="https://getartcraft.com/">getartcraft.com</a> ·
-  <a href="https://getartcraft.com/apps">The Crafting Apps</a> ·
-  <a href="https://github.com/DanielPierre2023/add-texture">ADD Texture</a>
-</p>
-
-## Star history
-
-[![Star History Chart](https://api.star-history.com/svg?repos=DanielPierre2023/add-texture&type=Date&legend=top-left)](https://www.star-history.com/?repos=storytold%2Fadd-texture&type=date&legend=top-left)
+ADD Texture's releases are built for Windows x64 only. The source still builds for macOS, Linux,
+FreeBSD and the web, and the packaging scripts for those platforms work locally: see
+[`docs/releasing.md`](docs/releasing.md).
 
 ## License and credits
 
 ADD Texture is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
-Copyright (c) 2026 ArtCraft Team and the TextureCraft contributors. Required notices are in [NOTICE](NOTICE).
+Copyright (c) 2026 ArtCraft Team and the TextureCraft contributors; modifications copyright (c) 2026
+ADD Individual Solutions Ltd. Required notices are in [NOTICE](NOTICE).
 
 Bundled fonts, icons, images and other assets keep their own open licenses; each one is listed
 with its author, source and license in [ATTRIBUTION.md](ATTRIBUTION.md). Release builds also embed
 the fonts of [craft-fonts](https://github.com/storytold/craft-fonts/blob/main/ATTRIBUTION.md)
-(Japanese and Simplified Chinese faces; SIL Open Font License 1.1).
+(Japanese, Simplified Chinese and Arabic faces; SIL Open Font License 1.1).
 
-Every material, environment, brush alpha and mesh shown is generated procedurally by ADD Texture
-itself; no third-party textures or models appear in the screenshots.
+Every material, environment, brush alpha and mesh shown is generated procedurally by the app
+itself; no third-party textures or models appear in the screenshots. The screenshots in this README
+are TextureCraft's, taken before the rename.
 
-The app icon (an engraved zebra on ADD Texture copper, `#c2672b`) is the owner's original artwork;
-its files are in [`assets/app-icon/`](assets/app-icon/).
+The app icon is the ADD brand mark with the TEXTURE label; its files are in
+[`assets/app-icon/`](assets/app-icon/).
 
-The ArtCraft name, wordmark and logos in [`docs/brand/`](docs/brand/) are trademarks of the
-ArtCraft Team and are not covered by this license. They may be used only unmodified, and only as
-part of this repository and ADD Texture, under [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt).
-Forks and modified versions must remove them.
-
-<p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.png" width="28"></a><br>
-  <sub>Made by the <a href="https://getartcraft.com/">ArtCraft</a> team and community.</sub>
-</p>
+ADD Texture is ADD Individual Solutions Ltd's modified version of
+[TextureCraft](https://github.com/storytold/texturecraft) by the ArtCraft Team and is not made or
+endorsed by them. The ArtCraft name, wordmark and logos are trademarks of the ArtCraft Team; this
+fork does not use them. The ADD name and mark are ADD Individual Solutions Ltd's.

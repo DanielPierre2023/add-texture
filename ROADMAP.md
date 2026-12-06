@@ -2,7 +2,7 @@
 
 Stage: alpha (readiness assessment) · next: beta, ~75% readiness plus scoped compatibility and integration gates; remaining effort unestimated
 
-> Last reviewed: 2026-11-25 · Last updated: 2026-11-25 · Change: major (implementation audit and revised readiness estimates) · Target: reference app 12.2.0
+> Last reviewed: 2026-11-25 · Last updated: 2026-12-06 · Change: minor (ADD Texture rebrand; the 2026-11-25 implementation audit and readiness estimates are unchanged) · Target: reference app 12.2.0
 
 The implementation audit covers main at
 [`3c026860`](https://github.com/storytold/texturecraft/commit/3c026860e36e5fbe2147c6c78ca0bbc617575887),
@@ -151,7 +151,7 @@ signed release installation remain outside the November 25 test evidence.
 
 ## Languages
 
-The [picker](crates/ui-egui/src/i18n.rs) contains eleven languages. Shared catalogs are optional at
+The [picker](crates/ui-egui/src/i18n.rs) contains twelve languages. Shared catalogs are optional at
 build time; missing entries fall back to English, and builds without catalogs offer English only.
 The older [coverage table](docs/localization-parity.md) predates catalog migration, so its “100%”
 rows are not a current measurement. The November 16 live audit ran an English build without external catalogs.
@@ -172,6 +172,8 @@ rows are not a current measurement. The November 16 live audit ran an English bu
 | Vietnamese | `vi` | No picker entry | Not offered |
 
 Also in the picker: Italian (`it`), with catalog coverage and native review not remeasured.
+Romanian (`ro`) is this fork's addition: its catalog covered every interface string of 0.6.1 on
+2026-12-06 (the `translation_coverage_report` test reported none missing); native review pending.
 Engine error details remain English; UI-key coverage alone would not establish full localization.
 
 ## Upcoming
@@ -217,6 +219,7 @@ feasibility track. Hardware ray tracing for Rendering mode remains a later enhan
 
 | Date | Entry |
 |---|---|
+| 2026-12-06 | ADD Texture rebrand: the repository became ADD Individual Solutions Ltd's modified version of storytold/texturecraft (`tools/add-sync/README.md` holds the name mapping and what stays as upstream wrote it). Product identity `add-texture`/`add-texture-cli`/`add-texture-web`, app id `com.addindividualsolutions.add-texture`, the ADD icon with the TEXTURE label, self-update from this repository's releases, the ArtCraft brand and Discord link removed. The companion is named ADD Material and is found under its ADD name first, with an installed MaterialCraft as the fallback. Romanian added as an interface language (2,249 catalog rows). CI is `.github/workflows/build.yml` (the quality gate on Linux, the Windows x64 MSI and portable zip, a release per version). `.tcraft` projects are unchanged. No readiness score changed |
 | 2026-11-25 | Audited main at `3c026860`. Recorded the expanded generator catalog, mask and fill controls, Bake Mode, UV rebuilds, export migrations, the v3 material handoff and supervised nightlies. Raised estimated breadth from ~80% to ~90% and weighted readiness from ~60% to ~68% |
 | 2026-11-16 | Added possible native/output-package reworks, unfinished ADD Material `.mcmat` integration and incoming ArtCraft UI/shared-library work as explicit roadmap tracks. Current audit scores stay tied to the tested revision; migration scope and effort remain unestimated |
 | 2026-11-16 | Deeper UI/functionality audit added in [docs/ui-parity.md](docs/ui-parity.md): twenty check groups, specific missing controls, reference editing/self-bake, UI export/save, analytic high/low transfer and UDIM packing. Overall percentages remain provisional estimates |
@@ -229,6 +232,7 @@ feasibility track. Hardware ray tracing for Rendering mode remains a later enhan
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-06 | minor | Progress log: ADD Texture rebrand (fork identity, icon, ADD Material companion name, Romanian, CI, legal texts); scores unchanged |
 | 2026-11-25 | major | Updated implementation status and provisional readiness for current main. Retained the November 16 scores for comparison and kept the beta acceptance gates |
 | 2026-11-16 | major | Added dependency/rework scope and adoption gates; distinguished legacy `.mcmat` support from the unfinished MaterialX-based proposal; expanded upcoming work without crediting unlanded integrations |
 | 2026-11-16 | major | Expanded live UI tasks and output validation; added a separate UI gap inventory with acceptance checks; distinguished UI, mixed and command evidence and CPU/GPU bake paths |

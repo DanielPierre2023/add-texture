@@ -37,7 +37,7 @@ impl Brightness {
 }
 
 /// Settings › Interface › Accent color: the one colour for what is on, chosen or focused. Copper,
-/// the default, is the app icon's.
+/// the default, is TextureCraft's own colour.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Accent {
@@ -73,7 +73,7 @@ impl Accent {
     /// with white lettering. The values other than Copper's are VectorCraft's.
     pub(crate) fn colors(self, dark: bool) -> (Color32, Color32) {
         let (a, strong) = match (self, dark) {
-            // The app icon's copper (#c2672b, assets/app-icon/add-texture.svg).
+            // TextureCraft's copper (#c2672b), kept as the default accent.
             (Accent::Copper, true) => (0xe58a4e, 0xc2672b),
             (Accent::Copper, false) => (0xae5419, 0xb85c22),
             (Accent::Coral, true) => (0xf06a52, 0xe8573f),
