@@ -1,7 +1,9 @@
 # Interface translations
 
-ADD Texture uses the `craft-i18n` runtime from craft-libs and optional catalogs from
-[craft-i18n](https://github.com/storytold/craft-i18n).
+ADD Texture uses the `craft-i18n` runtime from craft-libs and optional catalogs from craft-i18n
+(upstream: [storytold/craft-i18n](https://github.com/storytold/craft-i18n); this fork builds from
+[DanielPierre2023/craft-i18n](https://github.com/DanielPierre2023/craft-i18n), which carries the
+`add-texture.tsv` catalogs and the Romanian one).
 
 Set `CRAFT_I18N_DIR` to the absolute path of a craft-i18n checkout before building.
 The build embeds `locales/<locale>/common.tsv` and `add-texture.tsv`. Without catalog input,
@@ -14,16 +16,19 @@ Run `cargo test -p add-texture-ui-egui translation_coverage_report -- --nocaptur
 catalog input to inspect untranslated and unused/shared keys. Shared catalogs contain other
 apps' strings, so unused shared keys are informational, not candidates for automatic deletion.
 
-The initial migration is tracked in DanielPierre2023/add-texture#419. Catalog changes must merge
-before the application cutover, and translations landing meanwhile need a final sync.
+Upstream's initial migration is tracked in storytold/texturecraft#419.
 Saved `pt-BR` and `zh-Hans` preferences retain their original spelling and meaning.
+
+A language in `LANGUAGES` (`crates/ui-egui/src/i18n.rs`) is offered only when its catalog is
+embedded. Romanian (`ro`) is this fork's addition: `locales/ro/add-texture.tsv` covers every
+interface string of ADD Texture 0.6.1; when upstream adds English strings, add their Romanian rows
+there (the coverage report lists them) and move the pin.
 
 ## CI and release catalog revision
 
-`craft-i18n.rev` pins the catalog commit. The shared craft-common-actions gate and release
-workflows read this file, check out storytold/craft-i18n and set CRAFT_I18N_DIR together with
-CRAFT_I18N_REQUIRED=1. No application workflow changes are needed.
+`craft-i18n.rev` pins the catalog commit. `.github/workflows/build.yml` reads this file, checks
+out DanielPierre2023/craft-i18n at that commit and sets `CRAFT_I18N_DIR` together with
+`CRAFT_I18N_REQUIRED=1` for the quality gate and the Windows build.
 
-The catalog commit must be available in storytold/craft-i18n before merging the app cutover.
-After a squash or rebase merge of the companion catalog PR, update the pin to the resulting
-upstream commit and rerun validation before merging ADD Texture.
+The catalog commit must be pushed to DanielPierre2023/craft-i18n before the change that pins it
+is merged.
