@@ -21,25 +21,13 @@ def load(here, name, relative, suite):
     suite.addTests(unittest.defaultTestLoader.loadTestsFromModule(module))
 
 
-def icons_match(here) -> bool:
-    """The committed Nightly icons must be exactly what the generator derives from the masters."""
-    import subprocess
-    result = subprocess.run([sys.executable, str(here / "nightly-icons.py"), "--check"], capture_output=True, text=True)
-    print(result.stdout.strip(), file=sys.stderr)
-    if result.returncode != 0:
-        print(result.stderr.strip(), file=sys.stderr)
-    return result.returncode == 0
-
-
 def main() -> int:
     here = Path(__file__).resolve().parent
     suite = unittest.TestSuite()
-    load(here, "texturecraft_archive_suite", "nightly-archive-tests.py", suite)
-    load(here, "texturecraft_plist_suite", "macos/nightly_plist_tests.py", suite)
-    load(here, "texturecraft_release_dispatch_suite", "nightly-release-tests.py", suite)
-    load(here, "texturecraft_mac_sign_suite", "macos/nightly_sign_tests.py", suite)
-    passed = unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
-    return 0 if passed and icons_match(here) else 1
+    load(here, "add_texture_archive_suite", "nightly-archive-tests.py", suite)
+    load(here, "add_texture_plist_suite", "macos/nightly_plist_tests.py", suite)
+    load(here, "add_texture_mac_sign_suite", "macos/nightly_sign_tests.py", suite)
+    return 0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The Nightly checks that need no compiler, macOS or network: the synthetic suites (release
 # contracts, the macOS plist and signing helpers, the icons), the launcher tests, and `bash -n`
-# over every Nightly shell script. Run by .github/workflows/packaging-lint.yml.
+# over every Nightly shell script. Upstream's packaging-lint workflow ran it; this fork's CI does not.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

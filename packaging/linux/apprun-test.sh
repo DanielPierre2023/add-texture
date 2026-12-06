@@ -3,7 +3,7 @@
 # and refreshes the host .desktop entry and icons, is idempotent, honours the opt-out
 # and an unwritable HOME, and always launches the app.
 #
-# Runs in seconds with no build (CI: .github/workflows/packaging-lint.yml).
+# Runs in seconds with no build (upstream's packaging-lint workflow ran it; this fork's CI does not).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

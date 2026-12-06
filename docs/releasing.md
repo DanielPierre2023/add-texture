@@ -1,5 +1,49 @@
 # Releasing ADD Texture
 
+ADD Texture has one workflow, `.github/workflows/build.yml`. On every push and pull request it runs
+upstream's quality gate on Linux (`cargo xtask ci`) and builds the Windows x64 installer and
+portable zip. On `main`, once both jobs pass, it publishes a GitHub Release tagged
+`v<[workspace.package] version>` with the `.msi`, the portable `.zip` and `SHA256SUMS.txt` — if
+that tag does not exist yet.
+
+To ship a release: on a branch, bump the version with `cargo xtask version set <version>`, open a
+pull request and merge it. The next run on `main` publishes the release. The files are not
+code-signed, so Windows SmartScreen warns on first launch (**More info** → **Run anyway**); ADD
+Launcher and the in-app updater verify every download against `SHA256SUMS.txt`.
+
+User-facing names say **ADD Texture**. Files, binaries and ids stay lowercase
+(`add-texture-<version>-<platform>-<arch>.<ext>`, `com.addindividualsolutions.add-texture`). The
+fork's MSI is upstream's per-machine package (into `Program Files\ADD Texture`, with a Start menu
+shortcut and the `.tcraft` association) with its own fixed upgrade code, so it never upgrades or is
+upgraded by upstream's TextureCraft package.
+
+The build embeds two pinned inputs, both checked out by the workflow: the fonts of
+DanielPierre2023/craft-fonts (`CRAFT_FONTS_REF` in `build.yml`) and the interface catalogs of
+DanielPierre2023/craft-i18n at the commit in `craft-i18n.rev`.
+
+## Local packaging
+
+The packaging scripts for the other platforms stay in the repository and work locally, unsigned:
+`packaging/macos/package.sh`, `packaging/linux/package.sh`, `packaging/freebsd/package.sh` and
+`packaging/web/package.sh`. On Windows: `dotnet tool install -g wix --version 5.0.2`, then
+`pwsh packaging/windows/package.ps1 -Arch x64`.
+
+## Icons
+
+`assets/app-icon/add-texture.svg` is the canonical icon: the ADD brand mark with the app's label
+(see [`assets/app-icon/README.md`](../assets/app-icon/README.md)); `add-texture-small.svg` is the
+plain mark for the 16–24 px sizes. `packaging/icons.sh` regenerates every PNG, the `.icns` and the
+`.ico` (packed by `cargo xtask ico`) from them, for the release and nightly identities. It needs
+`resvg`, plus `iconutil` on macOS (elsewhere a Python fallback writes the `.icns`). The outputs are
+committed, so packaging never needs those tools.
+
+## Upstream: releasing TextureCraft
+
+The rest of this page is upstream's description of TextureCraft's release process, whose
+workflows, signing secrets and Nightly channel are not part of this fork (see
+`tools/add-sync/README.md`). It is kept for a later sync; the workflow files it names do not exist
+here.
+
 The recipe is the [release playbook](release-playbook.md); this page covers what is
 specific to ADD Texture. The pipeline is [`.github/workflows/release.yml`](../.github/workflows/release.yml).
 
@@ -169,15 +213,6 @@ trust closure: all of `.github/` and `packaging/`, including `packaging/env.sh`,
   `WINDOWS_CERTIFICATE_PASSWORD`) if set, otherwise Azure Trusted Signing (all six `AZURE_*`).
   It signs both exes before WiX and the MSI after.
 
-## Icons
-
-`assets/app-icon/add-texture.svg` is the engraved zebra (the owner's original drawing, vectorised
-to three colours); `add-texture-small.svg` is a lighter
-trace for the hicolor scalable icon. `packaging/icons.sh` renders everything else with resvg and
-`cargo xtask ico|icns`: the hicolor PNGs (16-512 px) and scalable SVG, `add-texture-1024.png`,
-`add-texture.ico` and `add-texture.icns`. The outputs are committed; rerun it after changing the
-artwork and keep `ATTRIBUTION.md` in step. See `assets/app-icon/README.md`.
-
 ## Local checks
 
 - `cargo xtask ci`: fmt, clippy, tests, `cargo xtask layers`, `cargo xtask wasm` (not run by `ci` on Windows; the other hosts cover it).
@@ -187,5 +222,6 @@ artwork and keep `ATTRIBUTION.md` in step. See `assets/app-icon/README.md`.
 - `pwsh packaging/windows/package.ps1 -Arch x64` on Windows (needs WiX 5.0.2) builds an unsigned
   MSI and portable zip. Use PowerShell 7 as CI does: Windows PowerShell 5.1 with redirected output
   turns cargo's stderr into an error, so there build with cargo first and pass `-SkipBuild`.
-- `.github/workflows/packaging-lint.yml` runs actionlint, shellcheck, the PowerShell parser and
-  the desktop/AppStream/Flatpak validators on every change to `packaging/` or the workflows.
+- Upstream's `packaging-lint.yml` workflow ran actionlint, shellcheck, the PowerShell parser and
+  the desktop/AppStream/Flatpak validators on every change to `packaging/` or the workflows; this
+  fork does not carry it.
