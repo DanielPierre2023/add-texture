@@ -1,19 +1,19 @@
 //! Export textures › SETTINGS: Export shader settings writes `<project>_shaders.json`, the
 //! shader's settings and every texture set of the export, with the export's last texture set
 
+use add_texture_ui_egui::AddTextureApp;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
-use texturecraft_ui_egui::TextureCraftApp;
 
 use super::temp_dir::TempDir;
 
 #[test]
 fn ticking_export_shader_settings_writes_the_json_listing_every_exported_set() {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let session = add_texture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     h.state_mut().ui.prefs.language = "en".into();
     h.run_steps(4);
     let dir = TempDir::new("export-shader-parameters");
@@ -35,7 +35,7 @@ fn ticking_export_shader_settings_writes_the_json_listing_every_exported_set() {
     h.run_steps(2);
 
     let project = &h.state().session.doc.project;
-    let file = dir.join(texturecraft_engine::shader_parameters::shader_parameters_file(&project.name));
+    let file = dir.join(add_texture_engine::shader_parameters::shader_parameters_file(&project.name));
     let json: serde_json::Value = serde_json::from_slice(&std::fs::read(&file).unwrap_or_else(|_| panic!("{} was written", file.display()))).unwrap();
     let names: Vec<&str> = project.texture_sets.iter().map(|set| set.name.as_str()).collect();
 

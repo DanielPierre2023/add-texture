@@ -7,9 +7,9 @@
 
 use std::f32::consts::{PI, TAU};
 
+use add_texture_compose::environment_sky;
+use add_texture_geom::glam::{Vec2, Vec3};
 use rayon::prelude::*;
-use texturecraft_compose::environment_sky;
-use texturecraft_geom::glam::{Vec2, Vec3};
 
 /// An equirect HDR image (linear RGB).
 #[derive(Clone, Debug)]
@@ -19,8 +19,8 @@ pub struct EnvImage {
     pub data: Vec<[f32; 3]>,
 }
 
-pub use texturecraft_compose::environment_sky::{dir_of, radiance, sh_basis, uv_of};
-pub use texturecraft_core::project::ENVIRONMENTS;
+pub use add_texture_compose::environment_sky::{dir_of, radiance, sh_basis, uv_of};
+pub use add_texture_core::project::ENVIRONMENTS;
 
 /// Render a built-in environment (unknown names give the default studio).
 pub fn environment(name: &str, width: u32) -> EnvImage {
@@ -234,7 +234,7 @@ mod tests {
         assert!(mips.iter().all(|m| m.data.iter().all(|c| c.iter().all(|v| v.is_finite()))));
     }
 
-    /// CPU cost of a 2K import: `cargo test -p texturecraft-render --release -- --ignored --nocapture`.
+    /// CPU cost of a 2K import: `cargo test -p add-texture-render --release -- --ignored --nocapture`.
     #[test]
     #[ignore]
     fn bench_prefilter_2k() {

@@ -9,14 +9,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use add_texture_compose::{PaintTarget, PixelStore};
+use add_texture_core::{Channel, Effect, EffectKind, LayerId, LayerKind, Mask, MaskBackground, PathShape};
+use add_texture_geom::glam::{Mat3, Vec2, Vec3};
+use add_texture_geom::{OrbitCamera, surface_at};
+use add_texture_paint::{BrushSettings, Lasso, PickCtx, fill_coverage, pick, spline_segments_with_corners, spline_with_corners};
+use add_texture_texel::TileImage;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use texturecraft_compose::{PaintTarget, PixelStore};
-use texturecraft_core::{Channel, Effect, EffectKind, LayerId, LayerKind, Mask, MaskBackground, PathShape};
-use texturecraft_geom::glam::{Mat3, Vec2, Vec3};
-use texturecraft_geom::{OrbitCamera, surface_at};
-use texturecraft_paint::{BrushSettings, Lasso, PickCtx, fill_coverage, pick, spline_segments_with_corners, spline_with_corners};
-use texturecraft_texel::TileImage;
 
 use crate::commands::{CommandSpec, always, bad, boolp, has_layer, u64p};
 use crate::path_draft::PathDraft;
@@ -159,8 +159,8 @@ pub(crate) struct PathCache {
     // Session::invalidate_changed discards the prefix when an image it reads changes
     key: (u64, Option<(u32, u32)>),
     below: Vec<PathShape>,
-    mask: Option<texturecraft_texel::TileImage>,
-    layers: Vec<((LayerId, Channel), texturecraft_texel::TileImage)>,
+    mask: Option<add_texture_texel::TileImage>,
+    layers: Vec<((LayerId, Channel), add_texture_texel::TileImage)>,
 }
 
 impl PathCache {
@@ -1052,7 +1052,7 @@ impl Session {
         self.paint_path(viewport)
     }
 
-    /// Where a 3D path's curve lands on the mesh painted through `camera`, per segment as [`texturecraft_paint::spline_segments`] (None off the mesh)
+    /// Where a 3D path's curve lands on the mesh painted through `camera`, per segment as [`add_texture_paint::spline_segments`] (None off the mesh)
     pub fn path_surface(&self, points: &[Vec3], closed: bool, camera: OrbitCamera, viewport: Vec2) -> Vec<Vec<Option<Vec3>>> {
         self.path_surface_with_corners(points, &[], closed, camera, viewport)
     }
@@ -1209,7 +1209,7 @@ mod tests {
     use crate::{Session, execute};
 
     /// The path sublayer's pixels, comparable.
-    fn pixels(s: &Session, eid: texturecraft_core::LayerId) -> Vec<String> {
+    fn pixels(s: &Session, eid: add_texture_core::LayerId) -> Vec<String> {
         let mut v: Vec<String> = s.doc.pixels.layers.iter().filter(|((id, _), _)| *id == eid).map(|(k, img)| format!("{k:?}{img:?}")).collect();
         v.sort();
         v
@@ -1217,7 +1217,7 @@ mod tests {
 
     #[test]
     fn cached_repaint_matches_a_full_repaint() {
-        let mut s = Session::new_project("t", texturecraft_geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
+        let mut s = Session::new_project("t", add_texture_geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
         s.update();
         execute(&mut s, "tool.brush", &json!({"size": 6})).unwrap();
         let mut eid = 0;
@@ -1225,7 +1225,7 @@ mod tests {
             let r = execute(&mut s, "tool.path", &json!({"uvPoints": [[0.1, v], [0.9, v + 0.05]], "commit": true})).unwrap();
             eid = r["committed"]["effect"].as_u64().unwrap();
         }
-        let eid = texturecraft_core::LayerId(eid);
+        let eid = add_texture_core::LayerId(eid);
 
         // Live edits of the middle path reuse the bottom path's pixels
         execute(&mut s, "path.edit", &json!({"effect": eid.0, "index": 1})).unwrap();
@@ -1259,13 +1259,13 @@ mod tests {
 
     #[test]
     fn removing_a_cached_paths_mask_image_repaints_it_with_the_mask_value() {
-        let mut s = Session::new_project("t", texturecraft_geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
+        let mut s = Session::new_project("t", add_texture_geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
         s.update();
         let layer = execute(&mut s, "layer.add.paint", &Value::Null).unwrap()["layer"].as_u64().unwrap();
         execute(&mut s, "mask.add.black", &json!({"layer": layer})).unwrap();
         execute(&mut s, "layer.select", &json!({"layer": layer, "target": "mask"})).unwrap();
         execute(&mut s, "tool.brush", &json!({"size": 6})).unwrap();
-        let white = texturecraft_formats::gray16_png(1, 1, [1.0].into_iter()).unwrap();
+        let white = add_texture_formats::gray16_png(1, 1, [1.0].into_iter()).unwrap();
         let image = s.import_resource_bytes("brush.png", white).unwrap();
         execute(&mut s, "tool.material", &json!({"maskImage": image, "maskValue": 0.5})).unwrap();
         let mut eid = 0;
@@ -1291,9 +1291,9 @@ mod tests {
 
     #[test]
     fn failed_edit_releases_cached_path_tiles() {
-        let mut session = Session::new_project("t", texturecraft_geom::primitives::sphere(1.0, 12, 6), "builtin:test", None, 128).unwrap();
+        let mut session = Session::new_project("t", add_texture_geom::primitives::sphere(1.0, 12, 6), "builtin:test", None, 128).unwrap();
         let mut image = TileImage::new(64, 64, 1);
-        let tile = Arc::new(vec![1u16; texturecraft_texel::TILE_AREA]);
+        let tile = Arc::new(vec![1u16; add_texture_texel::TILE_AREA]);
         let retained = Arc::downgrade(&tile);
         image.set_tile(0, 0, Some(tile));
         session.path_cache = Some(PathCache { eid: LayerId(0), key: (0, None), below: Vec::new(), mask: Some(image), layers: Vec::new() });
@@ -1351,7 +1351,7 @@ mod tests {
 
     #[test]
     fn quick_mask_preserves_pending_path_undo_and_redo() {
-        let mut session = Session::new_project("t", texturecraft_geom::primitives::plane(1.0, 1), "builtin:test", None, 128).unwrap();
+        let mut session = Session::new_project("t", add_texture_geom::primitives::plane(1.0, 1), "builtin:test", None, 128).unwrap();
         execute(&mut session, "tool.path", &json!({"uvPoints": [[0.2, 0.5], [0.8, 0.5]]})).unwrap();
         session.path_checkpoint();
         session.tool.path.points[0].y = 0.3;
@@ -1374,7 +1374,7 @@ mod tests {
 
     #[test]
     fn point_checkpoints_skip_noops_and_bound_retained_points() {
-        let mut session = Session::new_project("t", texturecraft_geom::primitives::plane(1.0, 1), "builtin:test", None, 128).unwrap();
+        let mut session = Session::new_project("t", add_texture_geom::primitives::plane(1.0, 1), "builtin:test", None, 128).unwrap();
         session.tool.tool = Tool::Path;
         session.tool.path.points = vec![Vec3::ZERO; MAX_PATH_POINTS];
         session.path_checkpoint();
@@ -1395,7 +1395,7 @@ mod tests {
 
     #[test]
     fn stored_surface_uses_bounded_viewports_and_skips_uv_paths() {
-        let mut session = Session::new_project("t", texturecraft_geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
+        let mut session = Session::new_project("t", add_texture_geom::primitives::sphere(1.0, 24, 12), "builtin:test", None, 128).unwrap();
         execute(&mut session, "tool.path", &json!({"uvPoints": [[0.2, 0.5], [0.8, 0.5]], "commit": true})).unwrap();
         let StackTarget::Effect(effect) = session.target else { panic!("path sublayer") };
         assert!(session.stored_path_surface(effect, 0).is_none());

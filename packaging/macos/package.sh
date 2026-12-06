@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Build, sign and (optionally) notarize the macOS release artifacts:
 #
-#   $DIST/texturecraft-<version>-macos-<arch>.dmg          TextureCraft.app on a drag-to-Applications DMG
-#   $DIST/texturecraft-cli-<version>-macos-<arch>.zip      the headless CLI
+#   $DIST/add-texture-<version>-macos-<arch>.dmg          ADD Texture.app on a drag-to-Applications DMG
+#   $DIST/add-texture-cli-<version>-macos-<arch>.zip      the headless CLI
 #
 # Usage: packaging/macos/package.sh [--arch universal|aarch64|x86_64] [--skip-build]
 #
@@ -39,9 +39,9 @@ export MACOSX_DEPLOYMENT_TARGET=11.0
 IDENTITY="${MACOS_SIGN_IDENTITY:--}"
 SHORT_VERSION="${VERSION%%-*}"
 WORK="$CARGO_TARGET_DIR/macos-package"
-APP="$WORK/TextureCraft.app"
-DMG="$DIST/texturecraft-$VERSION-macos-$ARCH.dmg"
-CLI_ZIP="$DIST/texturecraft-cli-$VERSION-macos-$ARCH.zip"
+APP="$WORK/ADD Texture.app"
+DMG="$DIST/add-texture-$VERSION-macos-$ARCH.dmg"
+CLI_ZIP="$DIST/add-texture-cli-$VERSION-macos-$ARCH.zip"
 
 NOTARIZE=0
 if [[ "$IDENTITY" = "-" ]]; then
@@ -52,18 +52,18 @@ else
   warn "macOS: APPLE_ID / APPLE_PASSWORD / APPLE_TEAM_ID incomplete; signed but not notarized"
 fi
 
-echo "==> TextureCraft $VERSION for macOS ($ARCH), identity: $IDENTITY, notarize: $NOTARIZE"
+echo "==> ADD Texture $VERSION for macOS ($ARCH), identity: $IDENTITY, notarize: $NOTARIZE"
 
 # ---- build -------------------------------------------------------------------------------------
 if [[ "$SKIP_BUILD" = 0 ]]; then
   args=()
   for t in "${TARGETS[@]}"; do args+=(--target "$t"); done
-  (cd "$ROOT" && cargo build --release --locked -p texturecraft -p texturecraft-cli "${args[@]}")
+  (cd "$ROOT" && cargo build --release --locked -p add-texture -p add-texture-cli "${args[@]}")
 fi
 
 rm -rf "$WORK"
 mkdir -p "$WORK/bin"
-for bin in texturecraft texturecraft-cli; do
+for bin in add-texture add-texture-cli; do
   inputs=()
   for t in "${TARGETS[@]}"; do inputs+=("$CARGO_TARGET_DIR/$t/release/$bin"); done
   lipo -create -output "$WORK/bin/$bin" "${inputs[@]}"
@@ -111,14 +111,14 @@ stapler_retry() {
   return 1
 }
 
-# ---- TextureCraft.app ----------------------------------------------------------------------------
+# ---- ADD Texture.app ----------------------------------------------------------------------------
 echo "==> assembling $APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # Executable and icon carry the display name (CFBundleExecutable / CFBundleIconFile).
-cp "$WORK/bin/texturecraft" "$APP/Contents/MacOS/TextureCraft"
-cp "$ROOT/assets/app-icon/texturecraft.icns" "$APP/Contents/Resources/TextureCraft.icns"
+cp "$WORK/bin/add-texture" "$APP/Contents/MacOS/ADD Texture"
+cp "$ROOT/assets/app-icon/add-texture.icns" "$APP/Contents/Resources/AddTexture.icns"
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@SHORT_VERSION@/$SHORT_VERSION/g" \
-  -e "s/@BUILD_SHA@/${TEXTURECRAFT_BUILD_SHA:-unknown}/g" \
+  -e "s/@BUILD_SHA@/${ADD_TEXTURE_BUILD_SHA:-unknown}/g" \
   "$HERE/Info.plist.in" >"$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist"
 printf 'APPL????' >"$APP/Contents/PkgInfo"
@@ -127,13 +127,13 @@ copy_docs "$APP/Contents/Resources"
 
 # Sign inside-out: nested code first, then the bundle itself (no --deep on the final signature).
 # Today the only nested code is the main executable; frameworks/helpers would be signed here too.
-sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/TextureCraft"
+sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/ADD Texture"
 sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP"
 codesign --verify --strict --deep --verbose=2 "$APP"
 
 if [[ "$NOTARIZE" = 1 ]]; then
-  ditto -c -k --keepParent "$APP" "$WORK/TextureCraft-notarize.zip"
-  notarize "$WORK/TextureCraft-notarize.zip"
+  ditto -c -k --keepParent "$APP" "$WORK/ADD Texture-notarize.zip"
+  notarize "$WORK/ADD Texture-notarize.zip"
   stapler_retry staple "$APP"
   stapler_retry validate "$APP"
   spctl --assess --type execute -vvv "$APP"
@@ -143,12 +143,12 @@ fi
 echo "==> building $DMG"
 STAGE="$WORK/dmg"
 mkdir -p "$STAGE"
-ditto "$APP" "$STAGE/TextureCraft.app"
+ditto "$APP" "$STAGE/ADD Texture.app"
 ln -s /Applications "$STAGE/Applications"
 rm -f "$DMG" "$WORK/raw.dmg"
 # makehybrid + convert builds the image without attaching a device, unlike `create -srcfolder`,
 # which is flaky on CI runners ("Resource busy") and hangs in sandboxed sessions.
-hdiutil makehybrid -hfs -hfs-volume-name "TextureCraft $VERSION" -hfs-openfolder "$STAGE" -o "$WORK/raw.dmg" "$STAGE"
+hdiutil makehybrid -hfs -hfs-volume-name "ADD Texture $VERSION" -hfs-openfolder "$STAGE" -o "$WORK/raw.dmg" "$STAGE"
 hdiutil convert "$WORK/raw.dmg" -format UDZO -imagekey zlib-level=9 -o "$DMG"
 rm -f "$WORK/raw.dmg"
 sign "$DMG"
@@ -162,20 +162,20 @@ fi
 
 # ---- CLI ---------------------------------------------------------------------------------------
 echo "==> building $CLI_ZIP"
-CLI_DIR="$WORK/texturecraft-cli-$VERSION-macos-$ARCH"
+CLI_DIR="$WORK/add-texture-cli-$VERSION-macos-$ARCH"
 mkdir -p "$CLI_DIR"
-cp "$WORK/bin/texturecraft-cli" "$CLI_DIR/"
+cp "$WORK/bin/add-texture-cli" "$CLI_DIR/"
 copy_docs "$CLI_DIR"
 # Same Developer ID and hardened runtime as the app, with an explicit reverse-DNS identifier
 # (codesign would otherwise use the bare file name).
-sign --options runtime --identifier ai.storyteller.texturecraft-cli "$CLI_DIR/texturecraft-cli"
-codesign --verify --strict --verbose=2 "$CLI_DIR/texturecraft-cli"
+sign --options runtime --identifier com.addindividualsolutions.add-texture-cli "$CLI_DIR/add-texture-cli"
+codesign --verify --strict --verbose=2 "$CLI_DIR/add-texture-cli"
 rm -f "$CLI_ZIP"
 ditto -c -k --keepParent "$CLI_DIR" "$CLI_ZIP"
 # notarytool accepts a zip of the bare binary. A bare Mach-O can't carry a stapled ticket, so
 # Gatekeeper looks the notarization up online when a quarantined copy first runs.
 if [[ "$NOTARIZE" = 1 ]]; then notarize "$CLI_ZIP"; fi
 
-"$WORK/bin/texturecraft-cli" --version
+"$WORK/bin/add-texture-cli" --version
 echo "==> done (check the artifacts as shipped with packaging/macos/verify.sh --arch $ARCH)"
 ls -lh "$DMG" "$CLI_ZIP"

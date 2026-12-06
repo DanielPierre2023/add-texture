@@ -1,8 +1,8 @@
+use add_texture_engine::core::{Channel, MIN_RESOLUTION};
+use add_texture_engine::geom::glam::Vec2;
+use add_texture_engine::geom::primitives;
+use add_texture_engine::{Session, command_specs, execute};
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, MIN_RESOLUTION};
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, command_specs, execute};
 
 fn session() -> Session {
     session_at(256)
@@ -10,7 +10,7 @@ fn session() -> Session {
 
 fn session_at(texture_size: u32) -> Session {
     let mut s = Session::new_project("t", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, texture_size).unwrap();
-    s.viewport = texturecraft_engine::geom::glam::Vec2::new(400.0, 400.0);
+    s.viewport = add_texture_engine::geom::glam::Vec2::new(400.0, 400.0);
     s.camera.yaw = 0.0;
     s.camera.pitch = 0.0;
     s.update();
@@ -25,7 +25,7 @@ fn scripted_stroke_paints_and_undo_restores() {
     let r = execute(&mut s, "tool.stroke", &json!({"points": [[180, 200], [220, 200]]})).unwrap();
     assert!(r["stamps"].as_u64().unwrap() > 1);
     // The texel under the screen center is now red.
-    let hit = s.pick(texturecraft_engine::geom::glam::Vec2::new(200.0, 200.0), s.viewport).unwrap();
+    let hit = s.pick(add_texture_engine::geom::glam::Vec2::new(200.0, 200.0), s.viewport).unwrap();
     let res = 256.0;
     let (x, y) = ((hit.uv.x * res) as u32, (hit.uv.y * res) as u32);
     let v = s.caches[0].composite.value(Channel::BaseColor, x, y);
@@ -75,7 +75,7 @@ fn generator_offset_is_settable_and_clamped() {
             .effects
             .iter()
             .find_map(|e| match &e.kind {
-                texturecraft_engine::core::EffectKind::Generator(g) => Some(g.offset),
+                add_texture_engine::core::EffectKind::Generator(g) => Some(g.offset),
                 _ => None,
             })
             .unwrap()
@@ -94,7 +94,7 @@ fn generator_offset_of(s: &Session) -> f32 {
         .effects
         .iter()
         .find_map(|e| match &e.kind {
-            texturecraft_engine::core::EffectKind::Generator(g) => Some(g.offset),
+            add_texture_engine::core::EffectKind::Generator(g) => Some(g.offset),
             _ => None,
         })
         .unwrap()
@@ -113,7 +113,7 @@ fn generator_offset_survives_save_and_reopen_and_undo_restores_it() {
     let path = std::env::temp_dir().join(format!("tc-generator-offset-{}.tcraft", std::process::id()));
     let path = path.to_str().unwrap();
     execute(&mut s, "file.saveCopy", &json!({"path": path})).unwrap();
-    let reopened = texturecraft_engine::file_cmds::open_path(path);
+    let reopened = add_texture_engine::file_cmds::open_path(path);
     let _ = std::fs::remove_file(path);
     assert_eq!(generator_offset_of(&reopened.unwrap()), -0.6, "the offset is saved and read back");
 
@@ -253,7 +253,7 @@ fn panic_hunt() {
         for p in &hostile {
             let mut s = session_at(MIN_RESOLUTION);
             for texture_set in &mut s.doc.project.texture_sets {
-                texture_set.bake.common.resolution = texturecraft_engine::core::BakeResolution::R64;
+                texture_set.bake.common.resolution = add_texture_engine::core::BakeResolution::R64;
             }
             let _ = execute(&mut s, spec.id, p);
             s.update();
@@ -422,7 +422,7 @@ fn filter_extreme(number: f64) -> Value {
 fn hunt_filters(hostile: &[Value]) {
     let extremes: Vec<Value> = [3.0e38, -3.0e38, 0.0].into_iter().map(filter_extreme).collect();
 
-    for def in texturecraft_engine::filter_lib::FILTERS {
+    for def in add_texture_engine::filter_lib::FILTERS {
         let mut s = session_at(MIN_RESOLUTION);
         execute(&mut s, "layer.add.fill", &json!({"color": [0.8, 0.3, 0.1], "roughness": 0.4})).unwrap();
         for target in ["content", "mask"] {
@@ -470,7 +470,7 @@ fn hunt_filter_swaps(hostile: &[Value], extremes: &[Value]) {
         let added = execute(&mut s, "effect.add.filter", &json!({"filter": "none", "target": target})).unwrap();
         let effect = added["effect"].as_u64().unwrap();
 
-        for def in texturecraft_engine::filter_lib::FILTERS {
+        for def in add_texture_engine::filter_lib::FILTERS {
             for given in hostile.iter().chain(extremes) {
                 let mut params = if given.is_object() { given.clone() } else { json!({}) };
                 params["effect"] = json!(effect);
@@ -503,7 +503,7 @@ fn an_srgb_hex_colour_matches_its_linear_rgb_value() {
 #[test]
 fn copy_paste_flatten_and_resize_keep_the_look() {
     let mut s = Session::new_project("t", primitives::material_ball(), "builtin:material_ball", None, 256).unwrap();
-    s.viewport = texturecraft_engine::geom::glam::Vec2::new(400.0, 400.0);
+    s.viewport = add_texture_engine::geom::glam::Vec2::new(400.0, 400.0);
     execute(&mut s, "layer.add.fill", &json!({"color": [0.9, 0.1, 0.1], "roughness": 0.3})).unwrap();
     execute(&mut s, "mask.add.black", &Value::Null).unwrap();
     execute(&mut s, "effect.add.fill", &json!({"procedural": "checker", "scale": 4})).unwrap();
@@ -519,13 +519,13 @@ fn copy_paste_flatten_and_resize_keep_the_look() {
             assert!((a[k] - b[k]).abs() < 2e-3, "{a:?} {b:?}");
         }
     }
-    assert!(matches!(s.doc.project.layer(id).unwrap().kind, texturecraft_engine::core::LayerKind::Paint));
+    assert!(matches!(s.doc.project.layer(id).unwrap().kind, add_texture_engine::core::LayerKind::Paint));
     // Copy into the other texture set (different resolution).
     execute(&mut s, "textureSet.resolution", &json!({"ts": 1, "resolution": 128})).unwrap();
     execute(&mut s, "layer.copy", &Value::Null).unwrap();
     execute(&mut s, "textureSet.select", &json!({"ts": 1})).unwrap();
     let r = execute(&mut s, "layer.paste", &Value::Null).unwrap();
-    let pasted = texturecraft_engine::core::LayerId(r["layer"].as_u64().unwrap());
+    let pasted = add_texture_engine::core::LayerId(r["layer"].as_u64().unwrap());
     assert_eq!(s.doc.pixels.layer(pasted, Channel::BaseColor).unwrap().width(), 128);
     // Resizing resamples instead of clearing.
     execute(&mut s, "textureSet.resolution", &json!({"ts": 0, "resolution": 512})).unwrap();
@@ -594,8 +594,8 @@ fn image_resource_lookup_accepts_extension_and_stem() {
 
 #[test]
 fn image_resource_lookup_ignores_linked_packages() {
+    use add_texture_engine::core::{LayerId, LayerKind, Source};
     use std::sync::Arc;
-    use texturecraft_engine::core::{LayerId, LayerKind, Source};
 
     let mut s = session();
     s.doc.resources.insert("wood.mcraft".into(), Arc::new(b"package bytes".to_vec()));
@@ -688,7 +688,7 @@ fn projection_tool_paints_the_stencil_colors() {
     }
     let vp = s.viewport;
     let at = |s: &Session, x: f32| {
-        let hit = s.pick(texturecraft_engine::geom::glam::Vec2::new(x, 200.0), vp).unwrap();
+        let hit = s.pick(add_texture_engine::geom::glam::Vec2::new(x, 200.0), vp).unwrap();
         s.caches[0].composite.value(Channel::BaseColor, (hit.uv.x * 256.0) as u32, (hit.uv.y * 256.0) as u32)
     };
     let left = at(&s, 150.0);
@@ -700,8 +700,8 @@ fn projection_tool_paints_the_stencil_colors() {
 #[test]
 fn smart_materials_save_and_load_with_pixels() {
     let mut s = Session::new_project("t", primitives::material_ball(), "builtin:material_ball", None, 256).unwrap();
-    s.viewport = texturecraft_engine::geom::glam::Vec2::new(400.0, 400.0);
-    let group = texturecraft_engine::materials::apply(&mut s, "steel_painted_worn").unwrap();
+    s.viewport = add_texture_engine::geom::glam::Vec2::new(400.0, 400.0);
+    let group = add_texture_engine::materials::apply(&mut s, "steel_painted_worn").unwrap();
     let before = s.doc.project.walk(0).len();
     let bytes = s.smart_material_bytes(group, "My Steel").unwrap();
     execute(&mut s, "textureSet.select", &json!({"ts": 1})).unwrap();
@@ -717,7 +717,7 @@ fn smart_materials_save_and_load_with_pixels() {
 /// settle at low priority to exactly what a full recomposite gives; undo restores.
 #[test]
 fn committed_strokes_settle_to_the_full_composite() {
-    use texturecraft_engine::geom::glam::Vec2;
+    use add_texture_engine::geom::glam::Vec2;
     let mut s = Session::new_project("t", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, 2048).unwrap();
     s.viewport = Vec2::new(400.0, 400.0);
     execute(&mut s, "layer.add.fill", &json!({"color": [0.2, 0.5, 0.3], "roughness": 0.7})).unwrap();
@@ -736,7 +736,7 @@ fn committed_strokes_settle_to_the_full_composite() {
             "mask" => {
                 execute(&mut s, "tool.select", &json!({"tool": "paint"})).unwrap();
                 execute(&mut s, "mask.add.white", &Value::Null).unwrap();
-                s.target = texturecraft_engine::StackTarget::Mask;
+                s.target = add_texture_engine::StackTarget::Mask;
                 s.tool.mask_value = 0.2;
             }
             _ => {}
@@ -775,7 +775,7 @@ fn committed_strokes_settle_to_the_full_composite() {
 /// while it ran, and undoes in one step.
 #[test]
 fn background_resizes_match_the_command_and_keep_later_edits() {
-    use texturecraft_engine::bake::Progress;
+    use add_texture_engine::bake::Progress;
     let stroke = |s: &mut Session, y: u32| {
         execute(s, "tool.stroke", &json!({"points": [[150, y], [250, y]]})).unwrap();
     };
@@ -817,7 +817,7 @@ fn background_resizes_match_the_command_and_keep_later_edits() {
 /// A 2048 sphere set with a fill layer and an empty paint layer, a small brush, and the
 /// oracle: the composite after recompositing every covered tile from scratch.
 fn painted_set() -> Session {
-    use texturecraft_engine::geom::glam::Vec2;
+    use add_texture_engine::geom::glam::Vec2;
     let mut s = Session::new_project("t", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, 2048).unwrap();
     s.viewport = Vec2::new(400.0, 400.0);
     execute(&mut s, "layer.add.fill", &json!({"color": [0.2, 0.5, 0.3], "roughness": 0.7})).unwrap();
@@ -829,7 +829,7 @@ fn painted_set() -> Session {
     s
 }
 
-fn full(s: &mut Session) -> texturecraft_engine::compose::Composite {
+fn full(s: &mut Session) -> add_texture_engine::compose::Composite {
     s.caches[0].invalidate_all();
     s.update();
     s.caches[0].composite.clone()
@@ -863,7 +863,7 @@ fn undo_recomposites_only_changed_tiles() {
 
 #[test]
 fn undo_with_a_blur_above_recomposites_everything() {
-    use texturecraft_engine::geom::glam::Vec2;
+    use add_texture_engine::geom::glam::Vec2;
     let mut s = Session::new_project("t", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, 2048).unwrap();
     s.viewport = Vec2::new(400.0, 400.0);
     execute(&mut s, "layer.add.fill", &json!({"color": [0.2, 0.5, 0.3], "roughness": 0.7})).unwrap();
@@ -884,7 +884,7 @@ fn polygon_fill_recomposites_only_changed_tiles() {
     execute(&mut s, "tool.stroke", &json!({"points": [[150, 240], [170, 250]]})).unwrap();
     execute(&mut s, "tool.polygonFill", &Value::Null).unwrap();
     s.update();
-    let tris = s.polygon_fill(texturecraft_engine::geom::glam::Vec2::new(200.0, 200.0), s.viewport).unwrap();
+    let tris = s.polygon_fill(add_texture_engine::geom::glam::Vec2::new(200.0, 200.0), s.viewport).unwrap();
     assert!(tris > 0);
     let (dirty, covered) = (s.caches[0].dirty.len(), s.caches[0].covered_tiles.len());
     assert!(0 < dirty && dirty < covered / 4, "{dirty} of {covered} tiles dirty after one triangle");
@@ -984,11 +984,11 @@ fn changing_generator_kind_keeps_the_effect_identity_and_settings() {
 
     execute(&mut state, "effect.set", &json!({"effect": effect, "generator": "ambientOcclusion"})).unwrap();
 
-    let (owner, edited) = state.doc.project.effect(texturecraft_core::LayerId(effect)).unwrap();
-    assert!(matches!(&edited.kind, texturecraft_core::EffectKind::Generator(generator)
-        if generator.kind == texturecraft_core::GeneratorKind::AmbientOcclusion
+    let (owner, edited) = state.doc.project.effect(add_texture_core::LayerId(effect)).unwrap();
+    assert!(matches!(&edited.kind, add_texture_core::EffectKind::Generator(generator)
+        if generator.kind == add_texture_core::GeneratorKind::AmbientOcclusion
             && generator.level == 0.2
-            && matches!(generator.inputs.get(&texturecraft_core::BakedMap::AmbientOcclusion), Some(texturecraft_core::Source::Uniform([0.25, 0.25, 0.25])))));
+            && matches!(generator.inputs.get(&add_texture_core::BakedMap::AmbientOcclusion), Some(add_texture_core::Source::Uniform([0.25, 0.25, 0.25])))));
     assert_eq!(edited.name, "Keep me");
     assert_eq!(edited.opacity, 0.4);
     let layer = state.doc.project.layer(owner).unwrap();
@@ -1047,7 +1047,7 @@ fn unparseable_color_param_returns_error() {
 
 #[test]
 fn resetting_a_stencil_puts_back_its_placement_only() {
-    let mut stencil = texturecraft_engine::StencilState::new("logo.png");
+    let mut stencil = add_texture_engine::StencilState::new("logo.png");
     stencil.center = [0.4, -0.2];
     stencil.scale = 2.0;
     stencil.rotation = 30.0;
@@ -1061,7 +1061,7 @@ fn resetting_a_stencil_puts_back_its_placement_only() {
 fn blending_set_gives_each_channel_its_own_mode_and_opacity_in_one_undo_step() {
     let mut s = session();
     let layer = execute(&mut s, "layer.add.paint", &json!({})).unwrap()["layer"].as_u64().unwrap();
-    let read = |s: &Session| s.doc.project.layers[&texturecraft_engine::core::LayerId(layer)].channels.clone();
+    let read = |s: &Session| s.doc.project.layers[&add_texture_engine::core::LayerId(layer)].channels.clone();
     let before = read(&s);
     execute(
         &mut s,
@@ -1070,7 +1070,7 @@ fn blending_set_gives_each_channel_its_own_mode_and_opacity_in_one_undo_step() {
     )
     .unwrap();
     let after = read(&s);
-    assert_eq!((after[&Channel::BaseColor].mode, after[&Channel::BaseColor].opacity), (texturecraft_engine::core::BlendMode::Multiply, 0.25));
+    assert_eq!((after[&Channel::BaseColor].mode, after[&Channel::BaseColor].opacity), (add_texture_engine::core::BlendMode::Multiply, 0.25));
     assert_eq!((after[&Channel::Roughness].mode, after[&Channel::Roughness].opacity), (before[&Channel::Roughness].mode, 0.5));
     assert_eq!(after[&Channel::Metallic], before[&Channel::Metallic], "channels not listed stay as they were");
 
@@ -1103,7 +1103,7 @@ fn blending_set_gives_each_channel_its_own_mode_and_opacity_in_one_undo_step() {
 
 #[test]
 fn interleaved_sessions_render_depth_from_their_own_mesh() {
-    use texturecraft_engine::geom::{Mesh, glam::Vec3};
+    use add_texture_engine::geom::{Mesh, glam::Vec3};
 
     let make_mesh = |front_edge| {
         let mut positions = vec![

@@ -1,5 +1,5 @@
-use texturecraft_core::FillSymmetry;
-use texturecraft_geom::{Mesh, glam::Vec3};
+use add_texture_core::FillSymmetry;
+use add_texture_geom::{Mesh, glam::Vec3};
 
 use crate::fill_copies::FillCopies;
 use crate::projector_depth::{CELL_BUDGET, GRID_SIDE, ProjectorDepth};

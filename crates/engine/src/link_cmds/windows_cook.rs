@@ -14,7 +14,7 @@ pub(super) fn run_bounded(command: &Command, stdout: &Path, stderr: &Path, remai
                 let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(io)?;
                 runtime.block_on(async {
                     let group = ProcessGroup::with_options(ProcessGroupOptions::default().max_memory(remaining_bytes))
-                        .map_err(|error| io(format!("could not enforce the MaterialCraft RAM allowance of {remaining_bytes} bytes: {error}")))?;
+                        .map_err(|error| io(format!("could not enforce the ADD Material RAM allowance of {remaining_bytes} bytes: {error}")))?;
                     let command =
                         processkit::Command::new(command.get_program()).args(command.get_args()).create_no_window().stdout_file(stdout).stderr_file(stderr);
                     let process = group.start(&command).await.map_err(io)?;
@@ -29,7 +29,7 @@ pub(super) fn run_bounded(command: &Command, stdout: &Path, stderr: &Path, remai
                         _ = cancellation => {
                             group.kill_all().map_err(io)?;
                             wait.await.map_err(io)?;
-                            return Err(io("MaterialCraft cook canceled"));
+                            return Err(io("ADD Material cook canceled"));
                         }
                     };
 
@@ -38,6 +38,6 @@ pub(super) fn run_bounded(command: &Command, stdout: &Path, stderr: &Path, remai
             })
             .map_err(io)?
             .join()
-            .map_err(|_| EngineError::Other("the MaterialCraft process worker stopped".into()))?
+            .map_err(|_| EngineError::Other("the ADD Material process worker stopped".into()))?
     })
 }

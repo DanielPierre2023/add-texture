@@ -1,10 +1,10 @@
 //! Tool commands: pick a tool, set brush and material values, and paint scripted strokes (the
 //! way agents and the CLI paint).
 
+use add_texture_core::Channel;
+use add_texture_geom::glam::Vec2;
+use add_texture_paint::{Alignment, BrushAlpha, MAX_RADIAL_COPIES, alphas};
 use serde_json::{Value, json};
-use texturecraft_core::Channel;
-use texturecraft_geom::glam::Vec2;
-use texturecraft_paint::{Alignment, BrushAlpha, MAX_RADIAL_COPIES, alphas};
 
 use crate::commands::{CommandSpec, always, bad, boolp, channel_param, color_of, color_param, f32p, strp, vec3};
 use crate::fill_hit_test::FillHitTest;
@@ -339,7 +339,7 @@ fn material(s: &mut Session, p: &Value) -> Result<Value> {
         // Reset omitted channels so values from the previous brush material do not persist
         // Normal maps remain flat
         for channel in Channel::ALL {
-            if channel.kind() == texturecraft_core::ChannelKind::NormalMap {
+            if channel.kind() == add_texture_core::ChannelKind::NormalMap {
                 continue;
             }
 

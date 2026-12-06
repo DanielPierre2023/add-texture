@@ -1,22 +1,22 @@
 //! The 2D view of a UV tile project: the tile info button left of the view mode, and the one mesh wireframe switch of Display Settings
 
+use add_texture_engine::Session;
+use add_texture_engine::geom::primitives;
+use add_texture_ui_egui::AddTextureApp;
+use add_texture_ui_egui::state::ViewLayout;
 use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_engine::Session;
-use texturecraft_engine::geom::primitives;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::state::ViewLayout;
 
 const BUTTON: &str = "uvtile_info_menu_button";
 const SETTLE_FRAMES: usize = 3;
 
-fn app_with(session: Session) -> Harness<'static, TextureCraftApp> {
+fn app_with(session: Session) -> Harness<'static, AddTextureApp> {
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1000.0))
         .with_pixels_per_point(1.0)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.state_mut().ui.layout = ViewLayout::Only3D;
     harness.run_steps(4);
@@ -27,13 +27,13 @@ fn app_with(session: Session) -> Harness<'static, TextureCraftApp> {
     harness
 }
 
-fn tiled_app() -> Harness<'static, TextureCraftApp> {
+fn tiled_app() -> Harness<'static, AddTextureApp> {
     app_with(Session::new_project("Tiles", primitives::udim_plane(), "builtin:udim_plane", None, 128).unwrap())
 }
 
 #[test]
 fn the_tile_info_button_exists_only_in_uv_tile_projects_and_toggles_the_numbers() {
-    let plain = app_with(texturecraft_engine::sample_session(256, 64).unwrap());
+    let plain = app_with(add_texture_engine::sample_session(256, 64).unwrap());
     assert!(plain.query_by_label(BUTTON).is_none(), "no UV tiles, no button");
 
     let mut harness = tiled_app();
@@ -66,7 +66,7 @@ fn the_tile_info_button_sits_left_of_the_view_mode_picker_and_has_no_tooltip() {
     // The same wait over a button that has a tooltip shows one, so the check above can fail
     let view = harness.state().viewport_rect;
     let pan =
-        texturecraft_ui_egui::nav_buttons::button_rect(view, texturecraft_ui_egui::nav_buttons::NavView::Uv, texturecraft_ui_egui::nav_buttons::NavButton::Pan)
+        add_texture_ui_egui::nav_buttons::button_rect(view, add_texture_ui_egui::nav_buttons::NavView::Uv, add_texture_ui_egui::nav_buttons::NavButton::Pan)
             .unwrap();
     harness.hover_at(pan.center());
     harness.run_steps(8);
@@ -74,12 +74,12 @@ fn the_tile_info_button_sits_left_of_the_view_mode_picker_and_has_no_tooltip() {
 }
 
 /// The app with Display Settings open from the rail
-fn display_settings_app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn display_settings_app() -> Harness<'static, AddTextureApp> {
+    let session = add_texture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 1400.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(4);
     harness
@@ -118,7 +118,7 @@ fn the_wireframe_opacity_slider_starts_at_40_and_the_color_is_greyed() {
     assert_eq!(harness.state().ui.wireframe_opacity, 40.0);
     assert!(harness.query_by_label("Wireframe opacity").is_some() && harness.query_by_label("Wireframe color").is_some());
 
-    // A function TextureCraft lacks says so on hover
+    // A function ADD Texture lacks says so on hover
     let color = harness.get_by_label("Wireframe color").rect();
     harness.hover_at(color.center());
     harness.run_steps(8);

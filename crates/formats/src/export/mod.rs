@@ -15,13 +15,13 @@
 use std::collections::{BTreeSet, HashMap, hash_map::Entry};
 use std::io::Cursor;
 
+use add_texture_compose::{BakedMaps, Composite};
+use add_texture_core::{AoMixing, BakedMap, BlockScales, Channel, ChannelKind, NormalFormat, NormalMixing, Project, TextureSet};
+use add_texture_geom::glam::Vec3;
+use add_texture_texel::{ColorSpace, linear_to_srgb};
 use craft_image_codecs::{ChannelLayout, EncodeOptions, Format as CodecFormat, Image as CodecImage, SampleType};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
-use texturecraft_compose::{BakedMaps, Composite};
-use texturecraft_core::{AoMixing, BakedMap, BlockScales, Channel, ChannelKind, NormalFormat, NormalMixing, Project, TextureSet};
-use texturecraft_geom::glam::Vec3;
-use texturecraft_texel::{ColorSpace, linear_to_srgb};
 
 use crate::{FormatError, MAX_IMAGE_SIZE, Result};
 
@@ -1300,11 +1300,11 @@ fn diffuse_blocks(
     data: &mut Vec<f32>,
     (width, height): (usize, usize),
     channels: usize,
-    dilation: &texturecraft_texel::DilationMap,
+    dilation: &add_texture_texel::DilationMap,
     (origin_x, origin_y): (usize, usize),
     block: usize,
 ) {
-    use texturecraft_texel::dilate::NONE;
+    use add_texture_texel::dilate::NONE;
 
     for block_y in (0..height).step_by(block) {
         for block_x in (0..width).step_by(block) {

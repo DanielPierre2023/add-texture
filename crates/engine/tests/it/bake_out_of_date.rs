@@ -2,12 +2,12 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use add_texture_engine::bake::Progress;
+use add_texture_engine::core::{BakeChange, BakedMap, CageType, IdColorSource, MeshMatchMode};
+use add_texture_engine::formats::MeshFile;
+use add_texture_engine::geom::primitives;
+use add_texture_engine::{Session, execute};
 use serde_json::json;
-use texturecraft_engine::bake::Progress;
-use texturecraft_engine::core::{BakeChange, BakedMap, CageType, IdColorSource, MeshMatchMode};
-use texturecraft_engine::formats::MeshFile;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
 
 /// A plane with its position map baked by `bake.run`
 fn baked_plane() -> Session {

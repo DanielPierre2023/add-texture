@@ -3,20 +3,20 @@
 
 use std::path::PathBuf;
 
+use add_texture_engine::core::{Channel, LayerId};
+use add_texture_engine::geom::{NO_TRI, primitives};
+use add_texture_engine::{Session, execute};
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, LayerId};
-use texturecraft_engine::geom::{NO_TRI, primitives};
-use texturecraft_engine::{Session, execute};
 
 /// A new folder for one test's files.
 fn temp_dir(test: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("texturecraft-mask-export-{test}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-texture-mask-export-{test}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
 
 /// A session of `mesh` with a fill layer whose mask is `value` wherever the mesh covers the texture.
-fn session_with_mask(mesh: texturecraft_engine::geom::Mesh, name: &str, resolution: u32, value: f32) -> (Session, LayerId) {
+fn session_with_mask(mesh: add_texture_engine::geom::Mesh, name: &str, resolution: u32, value: f32) -> (Session, LayerId) {
     let mut s = Session::new_project("t", mesh, name, None, resolution).unwrap();
     let layer = LayerId(execute(&mut s, "layer.add.fill", &json!({"color": [1.0, 1.0, 1.0]})).unwrap()["layer"].as_u64().unwrap());
     execute(&mut s, "mask.add.black", &Value::Null).unwrap();

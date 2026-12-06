@@ -1,19 +1,19 @@
 //! Properties of an instance: INSTANCE OF, the card of the layer it draws (a click goes to it), or a missing layer where the source is gone
 
+use add_texture_engine::compose::ThumbTarget;
+use add_texture_engine::core::{Channel, Layer, LayerId, Project};
 use egui::epaint::RectShape;
 use egui::{Color32, CornerRadius, Painter, Rect, TextureId, Ui, pos2};
 use serde_json::json;
-use texturecraft_engine::compose::ThumbTarget;
-use texturecraft_engine::core::{Channel, Layer, LayerId, Project};
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 use crate::i18n::tr;
 use crate::property_sheet::PropertySheet;
 use crate::slot_thumbnail::{THUMB_RADIUS, paint_empty_slot};
 use crate::theme::Tokens;
 
 /// The properties of instance `layer`: where it draws from
-pub(crate) fn instance_properties(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer) {
+pub(crate) fn instance_properties(app: &mut AddTextureApp, ui: &mut Ui, layer: &Layer) {
     let Some(source) = layer.instance_source() else { return };
     let project = &app.session.doc.project;
     let missing = !project.layers.contains_key(&source);
@@ -66,9 +66,9 @@ fn paint_thumbnail(painter: &Painter, rect: Rect, picture: Option<TextureId>, mi
 mod tests {
     use std::time::Duration;
 
+    use add_texture_engine::compose::ThumbTarget;
+    use add_texture_engine::core::{Channel, LayerId};
     use serde_json::json;
-    use texturecraft_engine::compose::ThumbTarget;
-    use texturecraft_engine::core::{Channel, LayerId};
 
     use crate::docking::Panel;
 

@@ -1,14 +1,14 @@
 //! The Assets panel: built-in, saved and project assets in one grid by type, library and search, dragged onto the layer stack, the views or the brush
 
+#[cfg(not(target_arch = "wasm32"))]
+use add_texture_engine::formats::mcmat::MCMAT_EXT;
+use add_texture_engine::geom::glam::Vec2;
+use add_texture_engine::orb_preview::MAX_PREVIEW_SIZE_PX;
 use egui::{Color32, RichText, Sense, Stroke, Ui, vec2};
 use egui_phosphor::regular as ic;
 use serde_json::json;
-#[cfg(not(target_arch = "wasm32"))]
-use texturecraft_engine::formats::mcmat::MCMAT_EXT;
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::orb_preview::MAX_PREVIEW_SIZE_PX;
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 use crate::decal_drop::DecalDrop;
 use crate::i18n::{tr, trf};
 use crate::shelf_entry::ShelfEntry;
@@ -119,9 +119,9 @@ pub struct ShelfDrag {
 /// Apply `asset` the way a shelf click does: a simple material becomes the brush's material (no
 /// layer), a smart material does nothing (its tile is highlighted), a smart mask on the selected layer, a filter on the selection (its mask when the mask is selected), an alpha
 /// on the brush, a texture as an image fill.
-pub fn apply(app: &mut TextureCraftApp, asset: &Asset) {
+pub fn apply(app: &mut AddTextureApp, asset: &Asset) {
     let (cmd, params) = match asset {
-        Asset::Material(id) if texturecraft_engine::materials::brush_values(id).is_some() => ("tool.material", json!({"material": id})),
+        Asset::Material(id) if add_texture_engine::materials::brush_values(id).is_some() => ("tool.material", json!({"material": id})),
 
         // A smart material (several layers) is no brush material: a click only highlights its tile, dragging adds the layers
         Asset::Material(_) => return,
@@ -148,7 +148,7 @@ pub fn apply(app: &mut TextureCraftApp, asset: &Asset) {
 
 /// Apply `asset` the way a drop on a view does: a material becomes a new fill layer (a smart
 /// material a folder) at the top of the stack; everything else as a click
-fn apply_dropped(app: &mut TextureCraftApp, asset: &Asset) {
+fn apply_dropped(app: &mut AddTextureApp, asset: &Asset) {
     match asset {
         Asset::Material(id) => {
             app.run("material.apply", json!({"material": id, "top": true}));
@@ -162,8 +162,8 @@ fn apply_dropped(app: &mut TextureCraftApp, asset: &Asset) {
 
 /// The selected layer's name when it is a paint layer with nothing painted (in itself or in its
 /// content paint effects).
-fn unpainted_paint_layer(app: &TextureCraftApp) -> Option<String> {
-    use texturecraft_engine::core::{EffectKind, LayerKind};
+fn unpainted_paint_layer(app: &AddTextureApp) -> Option<String> {
+    use add_texture_engine::core::{EffectKind, LayerKind};
     let s = &app.session;
     let layer = s.selected_layer().and_then(|id| s.doc.project.content_layer(id))?;
     if !matches!(layer.kind, LayerKind::Paint) {
@@ -186,7 +186,7 @@ pub enum DropZone {
 }
 
 /// The texture set under the pointer while a shelf material or image is dragged over the 3D view `response`: the set a drop there goes to
-pub fn drop_set(app: &TextureCraftApp, ui: &Ui, response: &egui::Response) -> Option<usize> {
+pub fn drop_set(app: &AddTextureApp, ui: &Ui, response: &egui::Response) -> Option<usize> {
     if app.ui.mode != crate::state::Mode::Painting {
         return None;
     }
@@ -196,13 +196,13 @@ pub fn drop_set(app: &TextureCraftApp, ui: &Ui, response: &egui::Response) -> Op
 }
 
 /// The texture set of the surface under the pointer in the 3D view `response`
-fn set_under_pointer(app: &TextureCraftApp, ui: &Ui, response: &egui::Response) -> Option<usize> {
+fn set_under_pointer(app: &AddTextureApp, ui: &Ui, response: &egui::Response) -> Option<usize> {
     let local_position = ui.input(|input| input.pointer.interact_pos())? - response.rect.min;
     app.session.texture_set_at(Vec2::new(local_position.x, local_position.y), app.session.viewport)
 }
 
 /// Highlight accepted shelf assets on hover and apply them on drop. In the 3D view a material or image goes to the texture set under the pointer, highlighted by the view itself ([`drop_set`])
-pub fn drop_target(app: &mut TextureCraftApp, ui: &Ui, response: &egui::Response, zone: DropZone) {
+pub fn drop_target(app: &mut AddTextureApp, ui: &Ui, response: &egui::Response, zone: DropZone) {
     if app.ui.mode != crate::state::Mode::Painting {
         return;
     }
@@ -257,7 +257,7 @@ pub fn drop_target(app: &mut TextureCraftApp, ui: &Ui, response: &egui::Response
 }
 
 /// The Assets panel body (a dock tab)
-pub fn body(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub fn body(app: &mut AddTextureApp, ui: &mut Ui) {
     let filter = app.ui.shelf_filter.to_lowercase();
     scan_library(app);
     let all_entries = ShelfEntry::all(app);
@@ -342,7 +342,7 @@ pub fn body(app: &mut TextureCraftApp, ui: &mut Ui) {
 }
 
 /// The tiles of `entries` in a scroll area `height` high, then user brushes, saved smart materials and saved smart masks when selected
-fn grid(app: &mut TextureCraftApp, ui: &mut Ui, entries: &[ShelfEntry], height: f32, saved: [bool; 2], show_user_brushes: bool, filter: &str) {
+fn grid(app: &mut AddTextureApp, ui: &mut Ui, entries: &[ShelfEntry], height: f32, saved: [bool; 2], show_user_brushes: bool, filter: &str) {
     let ctx = ui.ctx().clone();
     let view = app.ui.shelf_view;
     let selected: Option<(String, String)> = ctx.data(|data| data.get_temp(egui::Id::unique(SELECTED_TILE)));
@@ -373,16 +373,16 @@ fn grid(app: &mut TextureCraftApp, ui: &mut Ui, entries: &[ShelfEntry], height: 
 
 /// Whether a library file is a saved smart mask (not a smart material)
 fn is_saved_mask(path: &std::path::Path) -> bool {
-    path.extension().is_some_and(|extension| extension == texturecraft_engine::smart_masks::SMART_MASK_EXT)
+    path.extension().is_some_and(|extension| extension == add_texture_engine::smart_masks::SMART_MASK_EXT)
 }
 
 /// How many of the user's saved smart masks (`masks`) or smart materials match `filter` (none until the library is read)
-fn saved_matching(app: &TextureCraftApp, filter: &str, masks: bool) -> usize {
+fn saved_matching(app: &AddTextureApp, filter: &str, masks: bool) -> usize {
     app.library.iter().flatten().filter(|path| is_saved_mask(path) == masks && matches(filter, &[saved_material_name(path)])).count()
 }
 
 /// The search field: a live filter on names (and categories) with a clear button while it has text
-fn search_field(app: &mut TextureCraftApp, ui: &mut Ui) {
+fn search_field(app: &mut AddTextureApp, ui: &mut Ui) {
     let tokens = Tokens::get(ui.ctx());
     ui.horizontal(|ui| {
         ui.label(RichText::new(ic::MAGNIFYING_GLASS).color(tokens.text_dim));
@@ -415,14 +415,13 @@ pub(crate) fn tiles(ui: &mut Ui, body: impl FnOnce(&mut Ui)) {
 
 /// Read the user's saved smart materials (desktop library folder and the added library locations) unless they are already listed
 #[cfg(not(target_arch = "wasm32"))]
-fn scan_library(app: &mut TextureCraftApp) {
+fn scan_library(app: &mut AddTextureApp) {
     if app.library.is_some() {
         return;
     }
 
     let saved_asset = |path: &std::path::PathBuf| {
-        path.extension()
-            .is_some_and(|extension| extension == "tcmat" || extension == MCMAT_EXT || extension == texturecraft_engine::smart_masks::SMART_MASK_EXT)
+        path.extension().is_some_and(|extension| extension == "tcmat" || extension == MCMAT_EXT || extension == add_texture_engine::smart_masks::SMART_MASK_EXT)
     };
 
     // The library folder, then each location added in Settings > Libraries
@@ -441,7 +440,7 @@ fn scan_library(app: &mut TextureCraftApp) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn scan_library(_: &mut TextureCraftApp) {}
+fn scan_library(_: &mut AddTextureApp) {}
 
 /// A saved smart material's name: its file name without the extension
 fn saved_material_name(path: &std::path::Path) -> &str {
@@ -450,7 +449,7 @@ fn saved_material_name(path: &std::path::Path) -> &str {
 
 /// The user's saved smart materials matching `filter`, as rows under the grid
 #[cfg(not(target_arch = "wasm32"))]
-fn library(app: &mut TextureCraftApp, ui: &mut Ui, filter: &str, masks: bool) {
+fn library(app: &mut AddTextureApp, ui: &mut Ui, filter: &str, masks: bool) {
     let tokens = Tokens::get(ui.ctx());
     let mut paths = app.library.iter().flatten().filter(|path| is_saved_mask(path) == masks && matches(filter, &[saved_material_name(path)])).peekable();
     let has_rows = paths.peek().is_some();
@@ -473,7 +472,7 @@ fn library(app: &mut TextureCraftApp, ui: &mut Ui, filter: &str, masks: bool) {
     for path in paths {
         let label = saved_material_name(path);
 
-        // MaterialCraft materials (sent from MaterialCraft) show a graph
+        // ADD Material materials (sent from ADD Material) show a graph
         let glyph = if masks {
             ic::CIRCLE_HALF
         } else if path.extension().is_some_and(|extension| extension == MCMAT_EXT) {
@@ -512,10 +511,10 @@ fn library(app: &mut TextureCraftApp, ui: &mut Ui, filter: &str, masks: bool) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn library(_: &mut TextureCraftApp, _: &mut Ui, _: &str, _: bool) {}
+fn library(_: &mut AddTextureApp, _: &mut Ui, _: &str, _: bool) {}
 
 /// The tile of `entry`, outlined when `selected`: a click applies it, a right-click opens its menu
-fn entry_tile(app: &mut TextureCraftApp, ui: &mut Ui, ctx: &egui::Context, entry: &ShelfEntry, view: ShelfView, selected: bool) {
+fn entry_tile(app: &mut AddTextureApp, ui: &mut Ui, ctx: &egui::Context, entry: &ShelfEntry, view: ShelfView, selected: bool) {
     // An image removed this frame has nothing to show
     if let ShelfEntry::Image(name) = entry
         && !app.session.images.contains_key(name)
@@ -693,7 +692,7 @@ fn hover_preview(ui: &mut Ui, small: Option<&egui::TextureHandle>, big: Option<&
 }
 
 /// Manage the user brush library through engine commands
-pub(crate) fn user_brushes(app: &mut TextureCraftApp, ui: &mut Ui, filter: &str) {
+pub(crate) fn user_brushes(app: &mut AddTextureApp, ui: &mut Ui, filter: &str) {
     let names: Vec<String> = app.session.brush_presets.list.iter().map(|preset| preset.name.clone()).filter(|name| matches(filter, &[name])).collect();
     if !filter.is_empty() && names.is_empty() {
         return;
@@ -799,9 +798,9 @@ mod tests {
         let saved = dir.join("Rusty Plate.tcmat");
         std::fs::write(&saved, b"").unwrap();
         std::fs::write(dir.join("notes.txt"), b"").unwrap();
-        let session = texturecraft_engine::Session::closed().unwrap();
+        let session = add_texture_engine::Session::closed().unwrap();
         let context = egui::Context::default();
-        let mut app = TextureCraftApp::new(&eframe::CreationContext::_new_kittest(context.clone()), session);
+        let mut app = AddTextureApp::new(&eframe::CreationContext::_new_kittest(context.clone()), session);
         scan_library(&mut app);
 
         let prefs = serde_json::json!({"prefs": {"libraries": [{"name": "plates", "path": dir}]}});

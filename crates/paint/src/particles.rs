@@ -2,9 +2,9 @@
 //! (world −Y) and fall off overhangs, painting a small dab per simulation step. Deterministic:
 //! particles are seeded by the stamp seed.
 
-use texturecraft_geom::glam::Vec3;
-use texturecraft_geom::{Surface, surface_at};
-use texturecraft_texel::noise::pcg3d;
+use add_texture_geom::glam::Vec3;
+use add_texture_geom::{Surface, surface_at};
+use add_texture_texel::noise::pcg3d;
 
 use crate::brush::Particles;
 use crate::stroke::{PickCtx, Stamp};
@@ -73,8 +73,8 @@ pub fn emit(ctx: &PickCtx, p: &Particles, s: &Stamp) -> Vec<Stamp> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_geom::glam::Vec2;
-    use texturecraft_geom::{Bvh, OrbitCamera, primitives};
+    use add_texture_geom::glam::Vec2;
+    use add_texture_geom::{Bvh, OrbitCamera, primitives};
 
     #[test]
     fn particles_slide_down_a_wall_deterministically() {

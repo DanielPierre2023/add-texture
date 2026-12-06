@@ -9,7 +9,7 @@ use crate::{BakeSettings, BakeSource, BakeSyncGroup, BakedMap, Channel, ChannelF
 pub use crate::env_alignment::EnvAlignment;
 pub use crate::shadow_mode::ShadowMode;
 
-/// Latest project file format that TextureCraft can read.
+/// Latest project file format that ADD Texture can read.
 pub const FORMAT_VERSION: u32 = REBUILT_MESH_UVS_VERSION;
 
 /// First format whose baked bent normal maps are in tangent space
@@ -759,7 +759,7 @@ impl Project {
     /// Check structural invariants (ids exist, no layer appears twice). Used after loading.
     pub fn validate(&self) -> Result<()> {
         if self.format_version > FORMAT_VERSION {
-            return Err(CoreError::Invalid(format!("project format {} is newer than this TextureCraft supports ({FORMAT_VERSION})", self.format_version)));
+            return Err(CoreError::Invalid(format!("project format {} is newer than this ADD Texture supports ({FORMAT_VERSION})", self.format_version)));
         }
         if let Some(t) = self.texture_sets.iter().find(|t| !t.uv_tiles.is_empty() && (t.tile_grid().is_none() || !t.uv_tiles.is_sorted_by(|a, b| a < b))) {
             return Err(CoreError::Invalid(format!("texture set \"{}\" has invalid UV tiles {:?}", t.name, t.uv_tiles)));

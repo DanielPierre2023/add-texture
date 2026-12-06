@@ -1,7 +1,7 @@
 //! UI state (serde, so the control channel can read and drive it).
 
+use add_texture_engine::core::{BakedMap, Channel, ChannelBlend, NormalFormat};
 use serde::{Deserialize, Serialize};
-use texturecraft_engine::core::{BakedMap, Channel, ChannelBlend, NormalFormat};
 
 use crate::docking::Dock;
 use crate::keymap::Keymap;
@@ -167,10 +167,10 @@ pub struct Prefs {
     pub brightness: crate::theme::Brightness,
     /// The colour of what is on, chosen or focused.
     pub accent: crate::theme::Accent,
-    /// The system draws the window's title bar instead of TextureCraft (desktop; read at startup).
+    /// The system draws the window's title bar instead of ADD Texture (desktop; read at startup).
     pub system_title_bar: bool,
     /// Where autosaves, smart materials, presets, templates and layouts go (desktop; read at
-    /// startup). Empty or relative: `Documents/TextureCraft`.
+    /// startup). Empty or relative: `Documents/ADD Texture`.
     pub data_folder: String,
     /// Cores a project save leaves to the UI; Settings bounds this to the available logical CPUs
     /// (desktop). At least one save worker always runs.
@@ -200,7 +200,7 @@ pub struct Prefs {
     pub background: [[f32; 3]; 2],
     /// The 3D view draws the X, Y and Z axes in its corner.
     pub show_world_axes: bool,
-    /// Settings > General > Show keyboard helper. Stored only: TextureCraft has no keyboard helper yet.
+    /// Settings > General > Show keyboard helper. Stored only: ADD Texture has no keyboard helper yet.
     pub show_keyboard_helper: bool,
     /// Settings > General > Only display the selected material when painting. Stored only: the
     /// views always show every texture set.
@@ -211,7 +211,7 @@ pub struct Prefs {
     /// Settings > Baking options > Enable live preview baking process.
     pub live_preview_baking: bool,
     /// Settings > Preview options > Local cache directory (desktop). Empty or relative uses the
-    /// app's default cache directory. Stored only until TextureCraft has a preview cache.
+    /// app's default cache directory. Stored only until ADD Texture has a preview cache.
     pub local_cache_directory: String,
 }
 
@@ -233,7 +233,7 @@ impl Default for Prefs {
             system_title_bar: false,
             data_folder: String::new(),
             reserved_cores: 1,
-            project_open_limit_gib: texturecraft_engine::formats::DEFAULT_PROJECT_OPEN_LIMIT_GIB,
+            project_open_limit_gib: add_texture_engine::formats::DEFAULT_PROJECT_OPEN_LIMIT_GIB,
             save_ram_percent: 50,
             work_threads: 0,
             rotation_speed: DEFAULT_ROTATION_SPEED,
@@ -243,7 +243,7 @@ impl Default for Prefs {
             wheel_inverse: false,
             gpu_raytracing: true,
             libraries: Vec::new(),
-            background: texturecraft_render::DEFAULT_BACKGROUND,
+            background: add_texture_render::DEFAULT_BACKGROUND,
             show_world_axes: true,
             show_keyboard_helper: true,
             only_selected_material_when_painting: false,
@@ -262,10 +262,10 @@ fn camera_speed(value: f32, default: f32) -> f32 {
 impl Prefs {
     /// Apply resource preferences before commands or file workers can start.
     pub fn apply_resource_limits(&self) {
-        texturecraft_engine::formats::set_project_open_limit_gib(self.project_open_limit_gib);
+        add_texture_engine::formats::set_project_open_limit_gib(self.project_open_limit_gib);
         #[cfg(not(target_arch = "wasm32"))]
-        texturecraft_engine::formats::set_save_resources(self.reserved_cores as usize, self.save_ram_percent);
-        texturecraft_engine::bake::set_gpu_raytracing(self.gpu_raytracing);
+        add_texture_engine::formats::set_save_resources(self.reserved_cores as usize, self.save_ram_percent);
+        add_texture_engine::bake::set_gpu_raytracing(self.gpu_raytracing);
     }
 
     /// Size the shared worker pool to `work_threads` (0 keeps one thread per logical CPU). Only
@@ -336,7 +336,7 @@ pub struct NewProject {
 }
 
 fn default_template() -> String {
-    texturecraft_engine::template_cmds::DEFAULT_TEMPLATE.into()
+    add_texture_engine::template_cmds::DEFAULT_TEMPLATE.into()
 }
 
 fn import_cameras_default() -> bool {
@@ -425,14 +425,14 @@ pub struct ExportUi {
     pub page: Option<usize>,
     /// Output templates tab: the selected user preset being edited (saved whenever it is valid).
     #[serde(skip)]
-    pub draft: Option<texturecraft_engine::formats::ExportPreset>,
+    pub draft: Option<add_texture_engine::formats::ExportPreset>,
     /// Output templates tab: for each map of `draft`, its index in the saved template (None: added
     /// since), so the texture set overrides of a map follow it when the draft is saved.
     #[serde(skip)]
     pub draft_maps: Vec<Option<usize>>,
     /// Output templates tab: the saved template `draft_maps` counts from.
     #[serde(skip)]
-    pub draft_base: Option<texturecraft_engine::formats::ExportPreset>,
+    pub draft_base: Option<add_texture_engine::formats::ExportPreset>,
     /// Output templates tab: for each map of `draft`, whether its R, G and B show as separate
     /// channel swatches (R+G+B) instead of one RGB swatch.
     #[serde(skip)]
@@ -473,7 +473,7 @@ impl Default for ExportUi {
     fn default() -> Self {
         ExportUi {
             dir: default_export_dir(),
-            preset: texturecraft_engine::formats::DEFAULT_PRESET.into(),
+            preset: add_texture_engine::formats::DEFAULT_PRESET.into(),
             format: String::new(),
             bit_depth: 0,
             dithering: false,
@@ -707,7 +707,7 @@ pub struct UiState {
     pub warp_toolbar: crate::frame_gizmo::warp_toolbar::WarpToolbarSettings,
     /// The brush, symmetry and other tool settings of the last session, which the next one starts with
     #[serde(default)]
-    pub tool_settings: texturecraft_engine::ToolSettings,
+    pub tool_settings: add_texture_engine::ToolSettings,
     /// The Baking Visualization panel's settings, under a key of their own since the reference defaults: older saved ones start over
     #[serde(default, rename = "baking_visualization")]
     pub bake_visualization: crate::bake_mode::BakeVisualizationToggles,
@@ -950,7 +950,7 @@ mod tests {
 
     #[test]
     fn the_first_run_follows_the_system_language() {
-        let mut session = texturecraft_engine::Session::closed().unwrap();
+        let mut session = add_texture_engine::Session::closed().unwrap();
         assert_eq!(crate::start_ui(None, &mut session).prefs.language, crate::i18n::SYSTEM_LANGUAGE);
     }
 
@@ -1052,9 +1052,9 @@ mod tests {
     }
 
     #[test]
-    fn the_data_folder_is_an_absolute_choice_or_documents_texturecraft() {
+    fn the_data_folder_is_an_absolute_choice_or_documents_add_texture() {
         let default = crate::data_folder("");
-        assert!(default.ends_with(std::path::Path::new("Documents").join("TextureCraft")));
+        assert!(default.ends_with(std::path::Path::new("Documents").join("ADD Texture")));
         assert_eq!(crate::data_folder("relative/dir"), default, "a relative path is not a choice");
         let chosen = std::env::temp_dir().join("tc-data");
         assert_eq!(crate::data_folder(&format!(" {} ", chosen.display())), chosen);

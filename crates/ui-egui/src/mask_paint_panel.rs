@@ -1,12 +1,12 @@
 //! The paint tools' Grayscale tab while a mask is painted: the GRAYSCALE section with the slot of the gray a stroke lays down
 
+use add_texture_engine::Session;
+use add_texture_engine::core::{NormalFormat, Source};
 use egui::Ui;
 use egui_phosphor::regular as ic;
 use serde_json::json;
-use texturecraft_engine::Session;
-use texturecraft_engine::core::{NormalFormat, Source};
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 use crate::fill_material_panel::{shown_color, source_line};
 use crate::i18n::{n_, tr};
 use crate::mask_source_choice::MaskSourceChoice;
@@ -20,7 +20,7 @@ use crate::theme::Tokens;
 use crate::tile_picture::TilePicture;
 
 /// The GRAYSCALE section: a slot card for one gray (with its ramp and invert) or an image whose gray is painted
-pub(crate) fn grayscale_sheet(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn grayscale_sheet(app: &mut AddTextureApp, ui: &mut Ui) {
     PropertySheet::show(ui, "mask_paint_sheet", |sheet| {
         sheet.section(tr("Grayscale"), false);
         let gray = app.session.tool.mask_value;

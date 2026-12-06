@@ -1,9 +1,9 @@
 //! Pattern settings in commands: the resolution a pattern is computed at and the Tile Generator's settings
 
-use serde_json::{Map, Value};
-use texturecraft_core::{
+use add_texture_core::{
     OutputResolution, Procedural, ProceduralKind, ResolutionMode, TileBlending, TileGenerator, TileInputDistribution, TileShape, TileSizeMode, TileSymmetry,
 };
+use serde_json::{Map, Value};
 
 use crate::Result;
 use crate::commands::{bad, boolp, f32p, u64p};

@@ -2,8 +2,8 @@ use crate::cage::RayFrame;
 use crate::map::BakeContext;
 use crate::tracing::{CpuTracer, Tracer};
 use crate::{BakeError, BakeOutput, BakeRequest, MeshExtent, Progress, RegionBake};
+use add_texture_core::{BakeSettings, BakedMap};
 use std::sync::atomic::Ordering::Relaxed;
-use texturecraft_core::{BakeSettings, BakedMap};
 
 /// Map passes over one immutable request share the fitted cage and prepared skew.
 pub struct BakePasses<'a> {

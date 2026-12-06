@@ -284,7 +284,7 @@ impl PropertySheet<'_> {
         dice_response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, crate::i18n::tr("Random")));
 
         if dice_response.clicked() {
-            *seed = texturecraft_engine::folder_cmds::next_seed(*seed);
+            *seed = add_texture_engine::folder_cmds::next_seed(*seed);
             changed = true;
         }
         changed

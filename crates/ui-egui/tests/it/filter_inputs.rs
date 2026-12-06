@@ -1,20 +1,20 @@
 //! Filter image inputs and Attributes in Properties: Bevel Smooth's Distance Map card after the filter's, Warp's Custom Noise slot under its Source Mode, the read-only Attributes row ending the filter card
 
+use add_texture_engine::core::{LayerId, ProceduralKind, Source};
+use add_texture_ui_egui::AddTextureApp;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_engine::core::{LayerId, ProceduralKind, Source};
-use texturecraft_ui_egui::TextureCraftApp;
 
 use crate::filter_support::{WINDOW_HEIGHT, along, app_with, click_at, lowest, pick, topmost};
 
 /// The source effect `effect` holds in its input `id`
-fn input(harness: &Harness<'_, TextureCraftApp>, effect: LayerId, id: &str) -> Option<Source> {
+fn input(harness: &Harness<'_, AddTextureApp>, effect: LayerId, id: &str) -> Option<Source> {
     harness.state().session.doc.project.effect(effect).unwrap().1.inputs.get(id).cloned()
 }
 
 /// A click on the control of `role` named `label` (the lowest, where a list above shows the same name)
-fn click(harness: &mut Harness<'_, TextureCraftApp>, role: Role, label: &str) {
+fn click(harness: &mut Harness<'_, AddTextureApp>, role: Role, label: &str) {
     let at = lowest(harness, role, label).center();
     click_at(harness, at);
 }
@@ -112,7 +112,7 @@ fn the_sheet_keeps_its_layout_when_the_scroll_bar_comes_in() {
     let (mut harness, _) = app_with("bevelSmooth", "mask", WINDOW_HEIGHT);
     let attributes = topmost(&harness, Role::Button, "Attributes").center();
     click_at(&mut harness, attributes);
-    let layout = |harness: &Harness<'_, TextureCraftApp>| -> Vec<egui::Rect> {
+    let layout = |harness: &Harness<'_, AddTextureApp>| -> Vec<egui::Rect> {
         harness.query_all_by_role(Role::ComboBox).chain(harness.query_all_by_role(Role::Button)).map(|node| node.rect()).collect()
     };
     let first = layout(&harness);

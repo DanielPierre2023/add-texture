@@ -63,12 +63,12 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 ## This repository
 <!-- craft-agents:end -->
 
-TextureCraft is an open-source, native 3D texture painter in Rust: a native egui/eframe app on wgpu, a headless CLI and MCP server, and the same app in the browser (trunk, wasm-bindgen). The project extension is `.tcraft`. Crates are `texturecraft-*`; the product name is written TextureCraft. MaterialCraft's `.mcmat` portable materials are read here through the shared `craft-mcmat` format crate (craft-libs), with the app's own checks in `formats::mcmat`; each app keeps its own models and policy. Start with `docs/architecture.md`, `docs/control-protocol.md`, `ROADMAP.md` and `docs/parity.md`. `docs/parity.md` carries the [RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md) Headless column: `yes` only when the id is an engine command (`texturecraft_engine::find`), which `texturecraft-cli` and the MCP server reach. A `ui.*` id is live in the desktop app only and gets a `no`/`partial` mark with a `window`, `os` or `engine-gap` reach in `HEADLESS` (`crates/ui-egui/src/parity.rs`). Never write `yes` there. Regenerate with `TC_UPDATE_PARITY=1 cargo test -p texturecraft-ui-egui parity`.
+ADD Texture is an open-source, native 3D texture painter in Rust: a native egui/eframe app on wgpu, a headless CLI and MCP server, and the same app in the browser (trunk, wasm-bindgen). The project extension is `.tcraft`. Crates are `add-texture-*`; the product name is written ADD Texture. ADD Material's `.mcmat` portable materials are read here through the shared `craft-mcmat` format crate (craft-libs), with the app's own checks in `formats::mcmat`; each app keeps its own models and policy. Start with `docs/architecture.md`, `docs/control-protocol.md`, `ROADMAP.md` and `docs/parity.md`. `docs/parity.md` carries the [RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md) Headless column: `yes` only when the id is an engine command (`add_texture_engine::find`), which `add-texture-cli` and the MCP server reach. A `ui.*` id is live in the desktop app only and gets a `no`/`partial` mark with a `window`, `os` or `engine-gap` reach in `HEADLESS` (`crates/ui-egui/src/parity.rs`). Never write `yes` there. Regenerate with `TC_UPDATE_PARITY=1 cargo test -p add-texture-ui-egui parity`.
 
 ### Layout
 ```text
 crates/ core texel geom (L0) | compose bake (L1) | paint formats (L2) | engine render (L3) | automation (L4) | ui-egui (L5)
-apps/   texturecraft (desktop, --control <port>) | texturecraft-cli | texturecraft-web
+apps/   add-texture (desktop, --control <port>) | add-texture-cli | add-texture-web
 xtask/  layers | wasm | ci | version | ico | icns | parity
 ```
 
@@ -83,4 +83,4 @@ xtask/  layers | wasm | ci | version | ico | icns | parity
 - `project.inspect` / `session.inspect` list layers, masks, effects, fill sources and painted tile counts.
 
 ### Checks
-`cargo fmt --all`; `cargo test -p <crate> --release`; `cargo clippy -p <crate> --all-targets -- -D warnings`; `cargo xtask layers`; `cargo xtask wasm` for crates in L0-L5; `cargo test -p texturecraft-engine --test session panic_hunt` for commands (the crash-input sweep). UI snapshots: `TC_UI_SNAPSHOTS=<dir> cargo test -p texturecraft-ui-egui --release --test ui_snapshots -- --ignored` (add `CRAFT_FONTS_DIR=<craft-fonts checkout>` for the release fonts).
+`cargo fmt --all`; `cargo test -p <crate> --release`; `cargo clippy -p <crate> --all-targets -- -D warnings`; `cargo xtask layers`; `cargo xtask wasm` for crates in L0-L5; `cargo test -p add-texture-engine --test session panic_hunt` for commands (the crash-input sweep). UI snapshots: `TC_UI_SNAPSHOTS=<dir> cargo test -p add-texture-ui-egui --release --test ui_snapshots -- --ignored` (add `CRAFT_FONTS_DIR=<craft-fonts checkout>` for the release fonts).

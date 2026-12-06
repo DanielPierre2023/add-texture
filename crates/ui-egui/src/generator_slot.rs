@@ -1,10 +1,10 @@
 //! The generator picker a generator's slot card opens: picking a kind swaps the generator to it
 
+use add_texture_engine::core::GeneratorKind;
 use egui_phosphor::regular as ic;
 use serde_json::json;
-use texturecraft_engine::core::GeneratorKind;
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 use crate::i18n::tr;
 use crate::picker_group::PickerGroup;
 use crate::picker_tab::PickerTab;
@@ -13,7 +13,7 @@ use crate::resource_picker_item::ResourcePickerItem;
 use crate::tile_picture::TilePicture;
 
 /// The picker of generator effect `effect` (a `current` generator) under its slot `pick`: a pick runs `effect.set {generator}`
-pub(crate) fn picker(app: &mut TextureCraftApp, pick: &egui::Response, effect: u64, current: GeneratorKind) {
+pub(crate) fn picker(app: &mut AddTextureApp, pick: &egui::Response, effect: u64, current: GeneratorKind) {
     let ctx = pick.ctx.clone();
     let popup = pick.id.with(("generator_picker", effect));
     if pick.clicked() {

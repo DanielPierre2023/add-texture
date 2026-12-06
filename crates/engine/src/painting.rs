@@ -3,10 +3,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use texturecraft_compose::{MaskGray, PaintTarget};
-use texturecraft_core::{Channel, Effect, EffectKind, LayerId, LayerKind, Mask, MaskBackground, Source};
-use texturecraft_geom::glam::Vec2;
-use texturecraft_paint::{
+use add_texture_compose::{MaskGray, PaintTarget};
+use add_texture_core::{Channel, Effect, EffectKind, LayerId, LayerKind, Mask, MaskBackground, Source};
+use add_texture_geom::glam::Vec2;
+use add_texture_paint::{
     CommitSource, EyeDepth, PickCtx, Pickup, PickupMode, RasterCtx, Shape, Staging, Stroke, StrokeCanvas, SurfaceHit, commit_layer, commit_mask, pick,
     rasterize,
 };
@@ -176,7 +176,7 @@ impl Session {
         let layer_id = project.alloc_id();
         let scale = BRUSH_PATTERN_SIZE / self.tool.brush.size.max(MIN_PATTERN_BRUSH_SIZE);
         project.insert_layer(0, crate::materials::brush_fill(layer_id, sources, scale), None, false).ok()?;
-        let snapshot = texturecraft_paint::pickup::PickupSnapshot {
+        let snapshot = add_texture_paint::pickup::PickupSnapshot {
             project,
             ts: 0,
             target: PaintTarget::Layer(layer_id),
@@ -290,7 +290,7 @@ impl Session {
             let mut pickup = match (&layer_source, mask_owner) {
                 // On a mask the stroke reads the mask's own values
                 (_, Some(owner)) => {
-                    let snapshot = texturecraft_paint::pickup::PickupSnapshot {
+                    let snapshot = add_texture_paint::pickup::PickupSnapshot {
                         project: self.doc.project.clone(),
                         ts,
                         target: PaintTarget::Mask(owner),
@@ -384,23 +384,23 @@ impl Session {
 
     /// The brush shape: the alpha image when one is set and loaded, else the library alpha when
     /// one is set, else the procedural alpha.
-    fn shape<'a>(images: &'a texturecraft_compose::ImageStore, b: &texturecraft_paint::BrushSettings) -> Shape<'a> {
+    fn shape<'a>(images: &'a add_texture_compose::ImageStore, b: &add_texture_paint::BrushSettings) -> Shape<'a> {
         Shape {
             alpha: b.alpha,
             image: b.alpha_image.as_ref().and_then(|n| images.get(n)).map(|i| &**i),
-            library: b.alpha_library.as_deref().and_then(texturecraft_paint::alphas::find).map(|a| a.image()),
+            library: b.alpha_library.as_deref().and_then(add_texture_paint::alphas::find).map(|a| a.image()),
             params: b.alpha_params,
             level: 0,
         }
     }
 
     /// The stencil placed for the current camera and viewport.
-    fn capture_stencil(&self, viewport: Vec2) -> Option<texturecraft_compose::Stencil> {
+    fn capture_stencil(&self, viewport: Vec2) -> Option<add_texture_compose::Stencil> {
         let st = self.tool.stencil.as_ref()?;
         let image = self.images.get(&st.image)?.clone();
         let aspect = viewport.x.max(1.0) / viewport.y.max(1.0);
         let (center, half, rotation) = st.placement(image.width as f32 / image.height.max(1) as f32, aspect);
-        Some(texturecraft_compose::Stencil { image, view_proj: self.camera.view_proj(aspect), center, half, rotation, tile: st.tile })
+        Some(add_texture_compose::Stencil { image, view_proj: self.camera.view_proj(aspect), center, half, rotation, tile: st.tile })
     }
 
     /// Painting is paused while a bake preview shows the baked maps instead of the material.
@@ -481,7 +481,7 @@ impl Session {
             while distance <= length && batch.len() < batch_size {
                 let center = start + segment * (distance / length.max(f32::MIN_POSITIVE));
                 let seed = progress.stamps.wrapping_add((stamped + batch.len()) as u32);
-                batch.push(texturecraft_paint::UvStamp { center, radius, angle, flow: settings.flow, hardness: settings.hardness, seed, source: None });
+                batch.push(add_texture_paint::UvStamp { center, radius, angle, flow: settings.flow, hardness: settings.hardness, seed, source: None });
                 distance += step;
             }
 
@@ -493,7 +493,7 @@ impl Session {
                     }
                 }
             }
-            texturecraft_paint::rasterize_uv(&mut active.canvas, &cache.gbuf, shape, &batch);
+            add_texture_paint::rasterize_uv(&mut active.canvas, &cache.gbuf, shape, &batch);
         }
 
         // At most one step, so a segment cut off at the stamp limit can't push the next one's stamps backwards
@@ -639,7 +639,7 @@ impl Session {
 
     /// The G-buffer of texture set `ts` and an empty canvas for a one-shot fill, limited by the
     /// quick mask unless the fill edits it.
-    pub(crate) fn fill_canvas(&self, ts: usize) -> Result<(std::sync::Arc<texturecraft_geom::UvGBuffer>, StrokeCanvas)> {
+    pub(crate) fn fill_canvas(&self, ts: usize) -> Result<(std::sync::Arc<add_texture_geom::UvGBuffer>, StrokeCanvas)> {
         let gbuf = self.caches.get(ts).map(|c| c.gbuf.clone()).ok_or_else(|| EngineError::Other("texture set not ready".into()))?;
         let mut canvas = StrokeCanvas::new(gbuf.width, gbuf.height);
         if !self.quick_mask.editing {
@@ -694,7 +694,7 @@ impl Session {
         let (width, height) = (cache.size.0 as f32, cache.size.1 as f32);
         let (x, y) = ((hit.uv.x * width).clamp(0.0, width - 1.0) as u32, (hit.uv.y * height).clamp(0.0, height - 1.0) as u32);
 
-        let tile = (x / texturecraft_texel::TILE, y / texturecraft_texel::TILE);
+        let tile = (x / add_texture_texel::TILE, y / add_texture_texel::TILE);
         let source = self.document_composite(texture_set, &[tile]).ok_or_else(|| EngineError::Other("texture set not ready".into()))?;
         Ok(source.channels.keys().map(|&channel| (channel, source.value(channel, x, y))).collect())
     }
@@ -726,7 +726,7 @@ impl Session {
 
     /// Where the Clone tool reads for destination `at` (texture coordinates) as a surface
     /// point: the source itself until the first stroke fixes the offset, or when `at` is None.
-    pub fn clone_source_point(&self, at: Option<Vec2>) -> Option<texturecraft_geom::glam::Vec3> {
+    pub fn clone_source_point(&self, at: Option<Vec2>) -> Option<add_texture_geom::glam::Vec3> {
         let uv = self.clone_source_uv(at)?;
         let g = &self.caches.get(self.ts())?.gbuf;
         let (x, y) = ((uv.x * g.width as f32) as usize, (uv.y * g.height as f32) as usize);
@@ -742,8 +742,8 @@ impl Session {
 /// colors and alpha come from the surface under each texel).
 fn with_commit_source<R>(
     st: &ActiveStroke,
-    gbuf: Option<&texturecraft_geom::UvGBuffer>,
-    mesh: &texturecraft_geom::Mesh,
+    gbuf: Option<&add_texture_geom::UvGBuffer>,
+    mesh: &add_texture_geom::Mesh,
     tiles: &BTreeSet<(u32, u32)>,
     f: impl FnOnce(CommitSource) -> R,
 ) -> R {
@@ -752,7 +752,7 @@ fn with_commit_source<R>(
         let p = g.surface(mesh, (y * g.width + x) as usize)?.pos;
         st.stencil.as_ref()?.sample_world(p)
     };
-    let per_texel: Option<texturecraft_paint::TexelFn> = if st.stencil.is_some() { Some(&stencil_fn) } else { None };
+    let per_texel: Option<add_texture_paint::TexelFn> = if st.stencil.is_some() { Some(&stencil_fn) } else { None };
     let carried = st.canvas.pickup.as_ref().map(|p| &p.values);
     let carried_mask = st.canvas.pickup.as_ref().and_then(|p| p.mask_values());
     f(CommitSource { alpha: &st.canvas.alpha, tiles, opacity: st.stroke.settings.opacity, erase: st.erase, per_texel, carried, carried_mask })

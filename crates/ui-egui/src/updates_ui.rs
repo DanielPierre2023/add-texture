@@ -6,7 +6,7 @@ use craft_ui::dialog::DialogResult;
 use craft_update::stack_dialogs::{CheckChoice, UpdateCheckDialog};
 use craft_update::updater::{Action, Status, Updater};
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 
 pub(crate) struct Runtime {
     updater: Updater,
@@ -21,10 +21,10 @@ impl Default for Runtime {
     }
 }
 
-impl TextureCraftApp {
+impl AddTextureApp {
     /// Whether the app asks for a newer release when it starts (off until the desktop app turns it on).
     pub fn set_startup_update_check(&mut self, on: bool) {
-        // A Nightly install is updated by ArtCraft Launcher with the rest of the suite, never by
+        // A Nightly install is updated by ADD Launcher with the rest of the suite, never by
         // the app: an in-app update would replace a copy the Launcher believes it manages.
         self.updates_rt.startup_check = on && crate::os_window::stable_services_allowed();
     }
@@ -32,9 +32,9 @@ impl TextureCraftApp {
 
 /// Help > Check for Updates: the next frame starts a check that reports its outcome. In a Nightly
 /// build the Launcher owns updates, so it says so instead of checking.
-pub(crate) fn request_check(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn request_check(app: &mut AddTextureApp, ctx: &egui::Context) {
     if !crate::os_window::stable_services_allowed() {
-        app.toast(crate::i18n::tr("TextureCraft Nightly is updated by ArtCraft Launcher."), false);
+        app.toast(crate::i18n::tr("ADD Texture Nightly is updated by ADD Launcher."), false);
         return;
     }
     app.updates_rt.check_requested = true;
@@ -43,7 +43,7 @@ pub(crate) fn request_check(app: &mut TextureCraftApp, ctx: &egui::Context) {
 
 /// The update prompt and the modal result window hold the keyboard while they are open, so keys
 /// do not act on the project behind them.
-pub(crate) fn blocks_input(app: &TextureCraftApp) -> bool {
+pub(crate) fn blocks_input(app: &AddTextureApp) -> bool {
     holds_keyboard(app.updates_rt.updater.status(), app.updates_rt.updater.prompt_open())
 }
 
@@ -53,7 +53,7 @@ fn holds_keyboard(status: &Status, prompt_open: bool) -> bool {
     prompt_open || !matches!(status, Status::Idle | Status::Updated(_))
 }
 
-pub(crate) fn tick(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn tick(app: &mut AddTextureApp, ctx: &egui::Context) {
     if !crate::os_window::stable_services_allowed() {
         return;
     }
@@ -74,14 +74,14 @@ fn result_window_shows(status: &Status, prompt_open: bool) -> bool {
 }
 
 /// Whether an update can restart the app with all edits saved and pending work finished.
-fn safe_to_close(app: &TextureCraftApp) -> bool {
+fn safe_to_close(app: &AddTextureApp) -> bool {
     !app.session.modified && !app.session.stroke_active() && app.save_job.is_none() && app.bake.is_none() && app.resize.is_none() && app.high_poly_job.is_none()
 }
 
 /// One pass of the update flow, before the dialog host runs: answers the result dialog closed in
 /// the last pass, drives the update prompt, and keeps the result dialog open and current while the
 /// updater has something to report.
-pub(crate) fn show(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut AddTextureApp, ctx: &egui::Context) {
     let safe = safe_to_close(app);
     // Answered before the dialog is kept open below, so a dismissed outcome does not open again at once
     match app.framework_dialogs.take::<UpdateCheckDialog>() {
@@ -124,14 +124,14 @@ mod tests {
     use std::sync::Arc;
     use std::sync::mpsc::{Receiver, channel};
 
+    use add_texture_engine::Tool;
+    use add_texture_engine::bake::Progress;
+    use add_texture_engine::geom::glam::Vec2;
     use craft_update::updater::CheckSource;
     use craft_update::{Arch, Asset, Os, PackageKind, Paths, Platform, Release, pick_asset};
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable as _;
     use serde_json::json;
-    use texturecraft_engine::Tool;
-    use texturecraft_engine::bake::Progress;
-    use texturecraft_engine::geom::glam::Vec2;
 
     use super::*;
     use crate::state::Mode;
@@ -153,26 +153,26 @@ mod tests {
     }
 
     /// The app with an updater that asks `ask` and keeps its records out of the user's folders.
-    fn harness(modified: bool, test: &str, ask: CheckSource) -> Harness<'static, TextureCraftApp> {
-        let root = std::env::temp_dir().join(format!("texturecraft-updates-{}-{test}", std::process::id()));
-        let mut session = texturecraft_engine::sample_session(256, 64).unwrap();
+    fn harness(modified: bool, test: &str, ask: CheckSource) -> Harness<'static, AddTextureApp> {
+        let root = std::env::temp_dir().join(format!("add-texture-updates-{}-{test}", std::process::id()));
+        let mut session = add_texture_engine::sample_session(256, 64).unwrap();
         session.modified = modified;
         let mut h = Harness::builder()
             .with_size(egui::vec2(1600.0, 960.0))
             .with_context_setup(crate::framework::install_headless)
-            .build_eframe(|cc| TextureCraftApp::new(cc, session));
+            .build_eframe(|cc| AddTextureApp::new(cc, session));
         h.state_mut().updates_rt.updater =
             Updater::new(&crate::UPDATE_APP, "0.0.1").with_source(ask).with_paths(Paths::under(&root)).with_pins_path(root.join("pins.json"));
         h.run_steps(2);
         h
     }
 
-    fn offer(h: &mut Harness<'static, TextureCraftApp>) {
+    fn offer(h: &mut Harness<'static, AddTextureApp>) {
         let release = Release {
             tag: "v99.0.0".into(),
             version: craft_update::parse_version("99.0.0"),
-            name: "TextureCraft 99.0.0".into(),
-            html_url: "https://github.com/storytold/texturecraft/releases/tag/v99.0.0".into(),
+            name: "ADD Texture 99.0.0".into(),
+            html_url: "https://github.com/DanielPierre2023/add-texture/releases/tag/v99.0.0".into(),
             ..Default::default()
         };
         h.state_mut().updates_rt.updater.offer(release);
@@ -252,9 +252,9 @@ mod tests {
         let mut h = harness(false, "path-keys", ask);
         let state = h.state_mut();
         state.session.tool.tool = Tool::Path;
-        texturecraft_engine::execute(&mut state.session, "tool.path", &json!({"uvPoints": [[0.2, 0.5], [0.8, 0.5]]})).unwrap();
+        add_texture_engine::execute(&mut state.session, "tool.path", &json!({"uvPoints": [[0.2, 0.5], [0.8, 0.5]]})).unwrap();
         h.run_steps(2);
-        let points = |h: &Harness<'static, TextureCraftApp>| h.state().session.tool.path.points.len();
+        let points = |h: &Harness<'static, AddTextureApp>| h.state().session.tool.path.points.len();
         assert_eq!(points(&h), 2);
         offer(&mut h);
         h.key_press(egui::Key::Backspace);
@@ -311,7 +311,7 @@ mod tests {
         h.state_mut().resize = None;
 
         let session = &mut h.state_mut().session;
-        texturecraft_engine::execute(session, "layer.add.paint", &serde_json::Value::Null).unwrap();
+        add_texture_engine::execute(session, "layer.add.paint", &serde_json::Value::Null).unwrap();
         session.modified = false;
         session.begin_stroke_uv(Vec2::new(0.5, 0.5), 1.0).unwrap();
 
@@ -355,13 +355,13 @@ mod tests {
     #[test]
     fn the_update_app_finds_the_assets_a_release_publishes() {
         let names = [
-            "texturecraft-0.4.0-macos-universal.dmg",
-            "texturecraft-0.4.0-windows-x64.msi",
-            "texturecraft-0.4.0-windows-x64-portable.zip",
-            "texturecraft-0.4.0-linux-x86_64.AppImage",
-            "texturecraft-0.4.0-linux-x86_64.tar.gz",
-            "texturecraft-cli-0.4.0-macos-universal.zip",
-            "texturecraft-web-0.4.0.zip",
+            "add-texture-0.4.0-macos-universal.dmg",
+            "add-texture-0.4.0-windows-x64.msi",
+            "add-texture-0.4.0-windows-x64-portable.zip",
+            "add-texture-0.4.0-linux-x86_64.AppImage",
+            "add-texture-0.4.0-linux-x86_64.tar.gz",
+            "add-texture-cli-0.4.0-macos-universal.zip",
+            "add-texture-web-0.4.0.zip",
         ];
         let assets = names.iter().map(|name| Asset { name: (*name).into(), size: 1, url: String::new(), sha256: None }).collect();
         let release = Release { assets, ..Default::default() };
@@ -372,7 +372,7 @@ mod tests {
         assert_eq!(picked(Os::Windows, Arch::X64, PackageKind::PortableZip).as_deref(), Some(names[2]));
         assert_eq!(picked(Os::Linux, Arch::X64, PackageKind::AppImage).as_deref(), Some(names[3]));
         assert_eq!(picked(Os::Linux, Arch::X64, PackageKind::TarGz).as_deref(), Some(names[4]));
-        assert_eq!(crate::UPDATE_APP.bundle_id(), "ai.storyteller.texturecraft");
-        assert_eq!(crate::UPDATE_APP.repo, "storytold/texturecraft");
+        assert_eq!(crate::UPDATE_APP.bundle_id(), "com.addindividualsolutions.add-texture");
+        assert_eq!(crate::UPDATE_APP.repo, "DanielPierre2023/add-texture");
     }
 }

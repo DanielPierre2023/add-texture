@@ -1,8 +1,8 @@
 use std::io::Cursor;
 
+use add_texture_core::{ChannelFormat, Project, TextureSet};
+use add_texture_texel::{to_u16, to_u16_signed};
 use image::{DynamicImage, GenericImageView, ImageFormat};
-use texturecraft_core::{ChannelFormat, Project, TextureSet};
-use texturecraft_texel::{to_u16, to_u16_signed};
 
 use super::*;
 use crate::presets::{builtin_preset, builtin_presets, preset_from_json, preset_to_json};
@@ -1989,7 +1989,7 @@ fn triangle_coverage_preserves_uncovered_texels_and_height_normal_neighbours_in_
     for (index, covered) in fixture.coverage.iter_mut().enumerate() {
         *covered = index % 3 != 0;
     }
-    let triangles: Vec<_> = fixture.coverage.iter().map(|covered| if *covered { 0 } else { texturecraft_geom::NO_TRI }).collect();
+    let triangles: Vec<_> = fixture.coverage.iter().map(|covered| if *covered { 0 } else { add_texture_geom::NO_TRI }).collect();
     let input = fixture.input();
     let triangle_input =
         ExportInput { project: input.project, ts: input.ts, composite: input.composite, baked: input.baked, coverage: &triangles, mesh_name: input.mesh_name };

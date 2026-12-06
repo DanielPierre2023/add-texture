@@ -1,12 +1,12 @@
 //! The instance in Properties: INSTANCE OF holds the card of the layer it draws, a click on it selects that layer; a source that is gone shows a missing layer that takes no click
 
+use add_texture_engine::core::{LayerId, LayerKind};
+use add_texture_engine::execute;
+use add_texture_ui_egui::AddTextureApp;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::json;
-use texturecraft_engine::core::{LayerId, LayerKind};
-use texturecraft_engine::execute;
-use texturecraft_ui_egui::TextureCraftApp;
 
 use crate::{BAKE_RESOLUTION, FRAME_SECONDS, PROPERTIES_WINDOW, SETTLE_FRAMES, STARTUP_FRAMES, TEXTURE_RESOLUTION};
 
@@ -14,8 +14,8 @@ use crate::{BAKE_RESOLUTION, FRAME_SECONDS, PROPERTIES_WINDOW, SETTLE_FRAMES, ST
 const GONE: LayerId = LayerId(999_999);
 
 /// A fill named Steel and an instance of it (its source swapped for a layer that is gone when `dangling`), the instance selected: (harness, instance, source)
-fn instance_harness(dangling: bool) -> (Harness<'static, TextureCraftApp>, LayerId, LayerId) {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn instance_harness(dangling: bool) -> (Harness<'static, AddTextureApp>, LayerId, LayerId) {
+    let mut session = add_texture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     let source = LayerId(execute(&mut session, "layer.add.fill", &json!({})).unwrap()["layer"].as_u64().unwrap());
     execute(&mut session, "layer.rename", &json!({"layer": source.0, "name": "Steel"})).unwrap();
     let instance = LayerId(execute(&mut session, "layer.instance", &json!({"layer": source.0})).unwrap()["layer"].as_u64().unwrap());
@@ -26,15 +26,15 @@ fn instance_harness(dangling: bool) -> (Harness<'static, TextureCraftApp>, Layer
     let mut harness = Harness::builder()
         .with_size(PROPERTIES_WINDOW)
         .with_step_dt(FRAME_SECONDS)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(STARTUP_FRAMES);
     (harness, instance, source)
 }
 
 /// The name of the texture set holding `layer`
-fn set_name(harness: &Harness<'_, TextureCraftApp>, layer: LayerId) -> String {
+fn set_name(harness: &Harness<'_, AddTextureApp>, layer: LayerId) -> String {
     let project = &harness.state().session.doc.project;
     let (set, _, _) = project.locate(layer).unwrap();
     project.texture_set(set).unwrap().name.clone()

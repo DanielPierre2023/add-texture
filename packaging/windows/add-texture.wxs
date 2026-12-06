@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ADD Texture MSI (WiX Toolset v5: `dotnet tool install -g wix`). Built by package.ps1:
+
+    wix build add-texture.wxs -arch x64 -d Version=1.2.3 -d BinDir=... -d IconPath=... -o out.msi
+
+  Per-machine install into Program Files, a Start Menu shortcut, `.tcraft` owned by ADD Texture,
+  and ADD Texture offered under "Open with" for the mesh formats it opens (without taking over
+  the user's default app for them).
+
+  UpgradeCode is ADD Texture's for good: generated once (2026-12-06), never change it, or new
+  versions install beside old ones instead of replacing them. It differs from TextureCraft's, so
+  the two install side by side.
+-->
+<?define MeshExtensions = glb;gltf;fbx;dae;usd;usda;usdc;usdz;abc;obj;ply;stl ?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+      Name="ADD Texture"
+      Manufacturer="ADD Individual Solutions Ltd"
+      Version="$(var.Version)"
+      UpgradeCode="79480EF5-4CA3-4219-BDB5-2AE1AADCB021"
+      Scope="perMachine"
+      Compressed="yes"
+      Language="1033">
+    <SummaryInformation Description="ADD Texture 3D texture painter" Manufacturer="ADD Individual Solutions Ltd" />
+    <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
+         (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+        DowngradeErrorMessage="A newer version of ADD Texture is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- MSI caches this icon using its Id as the filename. Advertised shortcuts to an
+         .exe need an .exe icon identifier (ICE50), even when the source is an ICO. -->
+    <Icon Id="AddTextureIcon.exe" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="AddTextureIcon.exe" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/DanielPierre2023/add-texture" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/DanielPierre2023/add-texture" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/DanielPierre2023/add-texture/issues" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="ADD Texture" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="ADD Texture" Level="1">
+      <ComponentGroupRef Id="AddTextureFiles" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="AddTextureFiles" Directory="INSTALLFOLDER">
+      <Component Id="AddTextureApp">
+        <File Id="AddTextureExe" Source="$(var.BinDir)\add-texture.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="ADD Texture"
+              Description="ADD Texture 3D texture painter" WorkingDirectory="INSTALLFOLDER" Advertise="yes"
+              Icon="AddTextureIcon.exe" IconIndex="0" />
+        </File>
+
+        <!-- .tcraft: ADD Texture's own project format; ADD Texture is its default app. -->
+        <ProgId Id="AddTexture.Project" Description="ADD Texture Project" Icon="AddTextureExe" IconIndex="0">
+          <Extension Id="tcraft" ContentType="application/x-texturecraft">
+            <Verb Id="open" Command="Open" TargetFile="AddTextureExe" Argument="&quot;%1&quot;" />
+          </Extension>
+        </ProgId>
+        <!-- Meshes (formats mesh_import::MESH_EXTENSIONS): offered under "Open with", never forced
+             as the default. -->
+        <ProgId Id="AddTexture.Mesh" Description="3D Model" Icon="AddTextureExe" IconIndex="0" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\AddTexture.Mesh\shell\open\command" Value="&quot;[#AddTextureExe]&quot; &quot;%1&quot;" Type="string" />
+        <?foreach Ext in $(var.MeshExtensions)?>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.$(var.Ext)\OpenWithProgids" Name="AddTexture.Mesh" Value="" Type="string" />
+        <?endforeach?>
+
+        <!-- "Open with" app list and the Run dialog (Win+R "add-texture"). -->
+        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\add-texture.exe" Name="FriendlyAppName" Value="ADD Texture" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\add-texture.exe\shell\open\command" Value="&quot;[#AddTextureExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\add-texture.exe\SupportedTypes" Name=".tcraft" Value="" Type="string" />
+        <?foreach Ext in $(var.MeshExtensions)?>
+        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\add-texture.exe\SupportedTypes" Name=".$(var.Ext)" Value="" Type="string" />
+        <?endforeach?>
+        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\add-texture.exe" Value="[#AddTextureExe]" Type="string" />
+      </Component>
+
+      <Component Id="AddTextureCli">
+        <File Id="AddTextureCliExe" Source="$(var.BinDir)\add-texture-cli.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

@@ -1,6 +1,6 @@
 # Architecture
 
-TextureCraft is a 3D texture painter: import a mesh, paint PBR material channels on its surface
+ADD Texture is a 3D texture painter: import a mesh, paint PBR material channels on its surface
 in layers with masks, bake mesh maps that drive procedural masks, and export game-ready textures.
 This document explains how the pieces fit together.
 
@@ -23,7 +23,7 @@ L3  render    wgpu viewport renderer (PBR, IBL, post effects, UV view), headless
               GPU path tracing and GPU mesh-map ray casts (compute)
 L4  automation MCP server, JSON-lines RPC, bridge to the running app
 L5  ui-egui   the egui shell (swappable)
-    apps      texturecraft (desktop), texturecraft-cli, texturecraft-web
+    apps      add-texture (desktop), add-texture-cli, add-texture-web
 ```
 
 `cargo xtask layers` enforces that a crate depends only on lower layers and that nothing below
@@ -119,10 +119,10 @@ key-light shadow pass (`shaders/displace.wgsl`, shared by both). Rendering mode'
 (`render::trace` on the CPU, `render::gpu_trace` on the GPU) trace the same displaced copy, built
 on the CPU by `render::displace` from the composited height.
 
-## MaterialCraft materials
+## ADD Material materials
 
-A fill can carry a `MaterialLink` (`core::layer`): a MaterialCraft graph whose cooked maps are the
-fill's image sources. `engine::link_cmds` imports a procedural MCMAT v3 by asking MaterialCraft to bake the entry graph. It keeps the archive and the interface reported by the CLI with the layer. Parameter edits can re-cook at the texture set's resolution. After a bake or a resize, run `material.link.cook` to use the new mesh maps or resolution. Each bake installs fresh map resources so duplicates, undo and redo preserve their own results. Both apps use the shared `craft-mcmat` library and communicate through the CLI.
+A fill can carry a `MaterialLink` (`core::layer`): an ADD Material graph whose cooked maps are the
+fill's image sources. `engine::link_cmds` imports a procedural MCMAT v3 by asking ADD Material to bake the entry graph. It keeps the archive and the interface reported by the CLI with the layer. Parameter edits can re-cook at the texture set's resolution. After a bake or a resize, run `material.link.cook` to use the new mesh maps or resolution. Each bake installs fresh map resources so duplicates, undo and redo preserve their own results. Both apps use the shared `craft-mcmat` library and communicate through the CLI.
 
 ## Commands and automation
 

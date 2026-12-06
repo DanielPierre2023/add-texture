@@ -1,13 +1,13 @@
 //! Brush presets: the built-in ones, and the user's own saved as `.tcbrush` files (the brush
 //! settings as JSON). Built-ins keep size; user presets restore size and channels.
 
-use serde_json::{Value, json};
 #[cfg(test)]
-use texturecraft_core::Channel;
-use texturecraft_paint::BrushSettings;
+use add_texture_core::Channel;
+use add_texture_paint::BrushSettings;
 #[cfg(not(target_arch = "wasm32"))]
-use texturecraft_paint::presets::with_stroke_of;
-use texturecraft_paint::presets::{PRESETS, find_preset};
+use add_texture_paint::presets::with_stroke_of;
+use add_texture_paint::presets::{PRESETS, find_preset};
+use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, always, bad, boolp, strp};
 use crate::tool_cmds::brush_json;
@@ -357,7 +357,7 @@ fn export(_: &mut Session, _: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_geom::primitives;
+    use add_texture_geom::primitives;
 
     fn session() -> Session {
         Session::new_project("t", primitives::material_ball(), "builtin:material_ball", None, 128).unwrap()

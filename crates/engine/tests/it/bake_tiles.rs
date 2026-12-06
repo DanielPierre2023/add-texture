@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
+use add_texture_engine::bake::Progress;
+use add_texture_engine::compose::BakedMaps;
+use add_texture_engine::core::BakedMap;
+use add_texture_engine::geom::primitives;
+use add_texture_engine::{Session, execute};
 use serde_json::{Value, json};
-use texturecraft_engine::bake::Progress;
-use texturecraft_engine::compose::BakedMaps;
-use texturecraft_engine::core::BakedMap;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
 
 fn session() -> Session {
     let mut session = Session::new_project("Tile baking", primitives::udim_plane(), "builtin:udim_plane", None, 128).unwrap();
@@ -135,7 +135,7 @@ fn no_selected_tiles_is_a_noop_and_old_projects_include_every_tile() {
     let mut session = session();
     let serialized = serde_json::to_value(&session.doc.project).unwrap();
     assert!(serialized["texture_sets"][0].get("bake_excluded_tiles").is_none());
-    let legacy: texturecraft_engine::core::Project = serde_json::from_value(serialized).unwrap();
+    let legacy: add_texture_engine::core::Project = serde_json::from_value(serialized).unwrap();
     assert!(legacy.texture_sets[0].has_enabled_bake_tiles());
 
     for tile in [1001, 1002] {

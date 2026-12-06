@@ -2,12 +2,12 @@
 
 use std::sync::Arc;
 
+use add_texture_engine::compose::EffectHistogram;
+use add_texture_engine::core::{Channel, ChannelKind, Layer, LayerId, Levels};
 use egui::Ui;
 use serde_json::json;
-use texturecraft_engine::compose::EffectHistogram;
-use texturecraft_engine::core::{Channel, ChannelKind, Layer, LayerId, Levels};
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 use crate::histogram_cache::{HISTOGRAM_BUCKETS, cached_histogram};
 use crate::i18n::{tr, trf};
 use crate::levels_display::LevelsDisplay;
@@ -24,7 +24,7 @@ const AUTO_ACTION: usize = 1;
 const INVERT_ACTION: usize = 2;
 
 /// The properties of levels effect `effect_id` of `layer`; every edit goes through `effect.set`
-pub(crate) fn levels_properties(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, effect_id: LayerId, levels: &Levels) {
+pub(crate) fn levels_properties(app: &mut AddTextureApp, ui: &mut Ui, layer: &Layer, effect_id: LayerId, levels: &Levels) {
     let is_content = layer.content_effects.iter().any(|effect| effect.id == effect_id);
     let choices = if is_content { affects_choices(app, layer, levels) } else { Vec::new() };
     let channel = levels.affects.or(choices.iter().copied().flatten().next()).unwrap_or(Channel::BaseColor);
@@ -88,7 +88,7 @@ pub(crate) fn levels_properties(app: &mut TextureCraftApp, ui: &mut Ui, layer: &
 }
 
 /// What a content levels can remap: its texture set's channels but normal maps (levels pass them through); levels from before the choice first, remapping all of them
-fn affects_choices(app: &TextureCraftApp, layer: &Layer, levels: &Levels) -> Vec<Option<Channel>> {
+fn affects_choices(app: &AddTextureApp, layer: &Layer, levels: &Levels) -> Vec<Option<Channel>> {
     let project = &app.session.doc.project;
     let channels = project.locate(layer.id).and_then(|(set, _, _)| project.texture_set(set).ok()).map(|set| set.channel_list()).unwrap_or_default();
     let remappable = channels.into_iter().filter(|channel| channel.kind() != ChannelKind::NormalMap).map(Some);
@@ -101,7 +101,7 @@ fn affects_name(affects: Option<Channel>) -> String {
 }
 
 /// The histograms levels effect `effect_id` remaps for `channel`
-fn histogram_counts(app: &TextureCraftApp, ui: &Ui, effect_id: LayerId, channel: Channel) -> Option<Arc<EffectHistogram>> {
+fn histogram_counts(app: &AddTextureApp, ui: &Ui, effect_id: LayerId, channel: Channel) -> Option<Arc<EffectHistogram>> {
     let key = egui::Id::unique(("levels_histogram", effect_id.0, channel));
     cached_histogram(ui, "levels_histogram_owner", key, app.session.revision, || app.session.effect_histogram(effect_id, channel, HISTOGRAM_BUCKETS))
 }

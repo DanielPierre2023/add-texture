@@ -5,13 +5,13 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
+use add_texture_engine::Session;
+use add_texture_engine::compose::{DisplayKind, ImageRes, kinds_for, tile_bytes};
+use add_texture_engine::core::{BakedMap, Channel, LayerId};
+use add_texture_engine::geom::Mesh;
+use add_texture_render::{BakeVisualization, CageGeometry, Frame, Renderer, wgpu};
 use eframe::egui_wgpu::{self, CallbackResources, CallbackTrait, ScreenDescriptor};
 use rayon::prelude::*;
-use texturecraft_engine::Session;
-use texturecraft_engine::compose::{DisplayKind, ImageRes, kinds_for, tile_bytes};
-use texturecraft_engine::core::{BakedMap, Channel, LayerId};
-use texturecraft_engine::geom::Mesh;
-use texturecraft_render::{BakeVisualization, CageGeometry, Frame, Renderer, wgpu};
 
 use crate::bake_scene::{BakeSceneLink, CageUpload};
 
@@ -239,7 +239,7 @@ impl GpuLink {
 
         if self.reset.swap(false, Ordering::AcqRel) {
             for cache in &mut session.caches {
-                cache.upload.extend(texturecraft_engine::compose::all_tiles(cache.size.0, cache.size.1));
+                cache.upload.extend(add_texture_engine::compose::all_tiles(cache.size.0, cache.size.1));
             }
             self.aux.clear();
         }
@@ -306,7 +306,7 @@ impl GpuLink {
                     let key = (format!("mask{}", id.0), session.revision);
                     if self.aux.get(&texture_set) != Some(&key) && !session.stroke_active() {
                         let resolution =
-                            session.caches.get(texture_set).map_or(MASK_VIEW_FALLBACK_RESOLUTION, |cache| texturecraft_render::aux_size(cache.size));
+                            session.caches.get(texture_set).map_or(MASK_VIEW_FALLBACK_RESOLUTION, |cache| add_texture_render::aux_size(cache.size));
                         let rgba = session.mask_view_rgba(id, resolution).unwrap_or_else(|| MASK_VIEW_BLANK.repeat((resolution * resolution) as usize));
                         out.aux.push((texture_set, resolution, rgba));
                         self.aux.insert(texture_set, key);
@@ -317,7 +317,7 @@ impl GpuLink {
                 let shown = session.doc.project.locate(id).map(|(texture_set, _, _)| texture_set);
                 for texture_set in (0..session.caches.len()).filter(|set| Some(*set) != shown) {
                     let Some(cache) = session.caches.get(texture_set) else { continue };
-                    let resolution = texturecraft_render::aux_size(cache.size);
+                    let resolution = add_texture_render::aux_size(cache.size);
                     let key = ("maskblank".to_owned(), u64::from(resolution));
                     if self.aux.get(&texture_set) != Some(&key) {
                         out.aux.push((texture_set, resolution, MASK_VIEW_BLANK.repeat((resolution * resolution) as usize)));
@@ -342,7 +342,7 @@ impl GpuLink {
                         continue;
                     }
 
-                    let resolution = texturecraft_render::aux_size(cache.size);
+                    let resolution = add_texture_render::aux_size(cache.size);
                     let (sets, _) = out.image_aux.entry(resolution).or_insert_with(|| {
                         let rgba = session.image_view_rgba(resolution).unwrap_or_else(|| MASK_VIEW_BLANK.repeat((resolution * resolution) as usize));
                         (Vec::new(), rgba)
@@ -360,7 +360,7 @@ impl GpuLink {
                         continue;
                     }
 
-                    let resolution = texturecraft_render::aux_size(cache.size);
+                    let resolution = add_texture_render::aux_size(cache.size);
                     if let Some(rgba) = session.quick_mask_rgba(texture_set, resolution) {
                         out.aux.push((texture_set, resolution, rgba));
                     }
@@ -392,11 +392,11 @@ impl GpuLink {
             }
 
             let Some(cache) = session.caches.get(texture_set) else { continue };
-            let resolution = texturecraft_render::aux_size(cache.size);
+            let resolution = add_texture_render::aux_size(cache.size);
             let rgba = if preview.is_some() && have.is_none() {
-                texturecraft_render::mesh_maps::neutral_rgba(map, resolution)
+                add_texture_render::mesh_maps::neutral_rgba(map, resolution)
             } else {
-                texturecraft_render::mesh_maps::mesh_map_rgba(baked, map, resolution, cache.size, &cache.composite.block_scales)
+                add_texture_render::mesh_maps::mesh_map_rgba(baked, map, resolution, cache.size, &cache.composite.block_scales)
             };
             out.aux.push((texture_set, resolution, rgba));
             self.aux.insert(texture_set, key);
@@ -411,7 +411,7 @@ impl GpuLink {
         };
 
         let cache = session.caches.get(texture_set)?;
-        let resolution = texturecraft_render::aux_size(cache.size);
+        let resolution = add_texture_render::aux_size(cache.size);
         let key = (format!("idMask{}:{resolution}", effect.0), Arc::as_ptr(image) as u64);
         let same_image = self.aux_id_mask.as_ref().is_some_and(|previous| std::ptr::eq(previous.as_ptr(), Arc::as_ptr(image)));
         if (!same_image || self.aux.get(&texture_set) != Some(&key))
@@ -576,9 +576,9 @@ impl CallbackTrait for ViewCallback {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use add_texture_engine::execute;
+    use add_texture_engine::geom::primitives;
     use serde_json::json;
-    use texturecraft_engine::execute;
-    use texturecraft_engine::geom::primitives;
 
     fn link() -> GpuLink {
         GpuLink {
@@ -613,9 +613,9 @@ mod tests {
     #[test]
     fn the_mask_view_uploads_the_mask_for_its_set_and_a_blank_for_the_others() {
         let mut gpu = link();
-        let mut s = texturecraft_engine::sample_session(128, 64).unwrap();
+        let mut s = add_texture_engine::sample_session(128, 64).unwrap();
         assert!(s.doc.project.texture_sets.len() >= 2, "needs another set to blank");
-        let layer = texturecraft_engine::core::LayerId(execute(&mut s, "layer.add.fill", &json!({})).unwrap()["layer"].as_u64().unwrap());
+        let layer = add_texture_engine::core::LayerId(execute(&mut s, "layer.add.fill", &json!({})).unwrap()["layer"].as_u64().unwrap());
         execute(&mut s, "mask.add.white", &json!({})).unwrap();
         let owner = s.doc.project.locate(layer).unwrap().0;
         let sets = s.doc.project.texture_sets.len();
@@ -652,7 +652,7 @@ mod tests {
     #[test]
     fn a_resized_set_gets_the_shown_image_view_again() {
         let mut gpu = link();
-        let mut s = texturecraft_engine::sample_session(128, 64).unwrap();
+        let mut s = add_texture_engine::sample_session(128, 64).unwrap();
         let mut png = Vec::new();
         let img = image::RgbaImage::from_pixel(2, 2, image::Rgba([9, 9, 9, 255]));
         image::DynamicImage::ImageRgba8(img).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();

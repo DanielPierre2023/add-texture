@@ -3,9 +3,9 @@
 //! Clamp, Smoothstep, Histogram Shift, Sharpen, Blur and Blur Directional; Highpass's and Grayscale Conversion's rows; the simple sliders
 //! (Contrast Luminosity, Clamp, Smoothstep, Sharpen, Histogram Range, Edge Detect, Replace Color) setting their own setting, a drag as one undo step
 
+use add_texture_engine::core::{ConversionMode, Filter, HighpassSpace};
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT, Queryable};
-use texturecraft_engine::core::{ConversionMode, Filter, HighpassSpace};
 
 use crate::filter_support::{WINDOW_HEIGHT, along, app_with, click_at, drag, filter_of, lowest, pick, undo, undo_depth};
 

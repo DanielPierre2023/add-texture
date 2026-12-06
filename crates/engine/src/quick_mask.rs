@@ -4,11 +4,11 @@
 
 use std::collections::BTreeMap;
 
+use add_texture_core::Channel;
+use add_texture_paint::{CommitSource, commit_coverage};
+use add_texture_texel::{TileImage, from_u16, srgb_lut};
 use rayon::prelude::*;
 use serde_json::{Value, json};
-use texturecraft_core::Channel;
-use texturecraft_paint::{CommitSource, commit_coverage};
-use texturecraft_texel::{TileImage, from_u16, srgb_lut};
 
 use crate::commands::{CommandSpec, always, boolp};
 use crate::{Result, Session, cmd};

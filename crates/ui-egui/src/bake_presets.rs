@@ -1,8 +1,8 @@
 //! Named bake presets: the settings of one texture set saved under a name, loaded into any
 //! set later, or copied to all of them. They persist with `UiState`.
 
+use add_texture_engine::core::BakeSettings;
 use serde_json::json;
-use texturecraft_engine::core::BakeSettings;
 
 use crate::state::UiState;
 
@@ -48,7 +48,7 @@ mod tests {
         let mut settings = BakeSettings::default();
         assert!(!ui.save_bake_preset("  ", &settings));
         assert!(ui.save_bake_preset(" Fast ", &settings));
-        settings.common.antialiasing = texturecraft_engine::core::BakeAntialiasing::Subsampling8x8;
+        settings.common.antialiasing = add_texture_engine::core::BakeAntialiasing::Subsampling8x8;
         assert!(ui.save_bake_preset("Fast", &settings));
         assert_eq!(ui.bake_presets.len(), 1);
         assert_eq!(ui.bake_preset("Fast").unwrap().settings, settings);

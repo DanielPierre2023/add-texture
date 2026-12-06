@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 
+use add_texture_core::{BlendMode, Channel, ChannelBlend, Effect, LayerId, Project};
 use serde_json::{Value, json};
-use texturecraft_core::{BlendMode, Channel, ChannelBlend, Effect, LayerId, Project};
 
 use crate::commands::{CommandSpec, bad, channel_param, has_layer};
 use crate::mask_cmds::effect_id;

@@ -1,10 +1,10 @@
-use texturecraft_compose::{DisplayKind, ImageRes};
-use texturecraft_core::DisplaySettings;
-use texturecraft_geom::glam::Vec3;
-use texturecraft_geom::{OrbitCamera, primitives};
-use texturecraft_render::headless::Headless;
-use texturecraft_render::renderer::TAA_SAMPLES;
-use texturecraft_render::{BakeOverlay, BakeVisualization, CageGeometry, Frame, NeutralMaterial, Shade, ViewKind};
+use add_texture_compose::{DisplayKind, ImageRes};
+use add_texture_core::DisplaySettings;
+use add_texture_geom::glam::Vec3;
+use add_texture_geom::{OrbitCamera, primitives};
+use add_texture_render::headless::Headless;
+use add_texture_render::renderer::TAA_SAMPLES;
+use add_texture_render::{BakeOverlay, BakeVisualization, CageGeometry, Frame, NeutralMaterial, Shade, ViewKind};
 
 /// The UI's key light (`viewport::shade`).
 const LIGHT: [f32; 4] = [0.5, 0.8, 0.4, 2.5];
@@ -416,7 +416,7 @@ fn bake_neutral_material_shades_the_low_poly_in_its_settings() {
 fn bake_neutral_material_reads_the_bent_normal_in_the_tangent_frame() {
     let Some((mut h, frame)) = setup() else { return };
     let upload_bent = |h: &mut Headless, texel: [u8; 4]| {
-        let size = texturecraft_render::aux_size((256, 256));
+        let size = add_texture_render::aux_size((256, 256));
         let rgba = texel.repeat((size * size) as usize);
         for ts in 0..2 {
             h.renderer.upload_aux(&h.device, &h.queue, ts, size, &rgba);
@@ -604,7 +604,7 @@ fn oversized_bake_high_poly_leaves_the_view_renderable() {
 
     // The viewport vertex contains position, normal, tangent and UV: twelve f32 values
     let vertex_count = limit as usize / (12 * std::mem::size_of::<f32>()) + 1;
-    let oversized = texturecraft_geom::Mesh { positions: vec![Vec3::ZERO; vertex_count], ..Default::default() };
+    let oversized = add_texture_geom::Mesh { positions: vec![Vec3::ZERO; vertex_count], ..Default::default() };
     let error = headless.renderer.set_bake_high(&headless.device, &headless.queue, Some(&oversized), 2).unwrap_err();
     assert!(error.contains("GPU buffer limit"), "{error}");
 
@@ -626,7 +626,7 @@ fn bake_low_poly_visibility_also_filters_its_wireframe_but_not_by_selected_set()
     let hidden = shaded(&frame, |shade| {
         shade.bake = Some(bake);
         shade.wireframe_3d = true;
-        shade.highlight = Some(texturecraft_render::SetHighlight { set: 0, color: [1.0, 0.5, 0.0] });
+        shade.highlight = Some(add_texture_render::SetHighlight { set: 0, color: [1.0, 0.5, 0.0] });
     });
     let background = render(&mut headless, &Frame { visible: vec![false, false], ..frame.clone() }, "bake_wire_background");
     let hidden_wire = render(&mut headless, &hidden, "bake_wire_hidden");
@@ -635,7 +635,7 @@ fn bake_low_poly_visibility_also_filters_its_wireframe_but_not_by_selected_set()
     for texture_set in [0, 1] {
         let selected = shaded(&hidden, |shade| {
             shade.bake = Some(BakeVisualization { low_poly: shown(bake.low_poly), only_set: Some(texture_set), ..bake });
-            shade.highlight = Some(texturecraft_render::SetHighlight { set: 1 - texture_set, color: [1.0, 0.5, 0.0] });
+            shade.highlight = Some(add_texture_render::SetHighlight { set: 1 - texture_set, color: [1.0, 0.5, 0.0] });
         });
         let expected = shaded(&selected, |shade| shade.bake = Some(BakeVisualization { only_set: None, ..shade.bake.unwrap_or(bake) }));
         let actual = render(&mut headless, &selected, &format!("bake_wire_selected_{texture_set}"));
@@ -656,7 +656,7 @@ fn ortho_background_matches_perspective() {
     assert_ne!(ortho.at(5, 5), ortho.at(240, 5), "the environment varies across the view");
 }
 
-/// Frame cost at 1920×1080: `cargo test -p texturecraft-render --release -- --ignored --nocapture`.
+/// Frame cost at 1920×1080: `cargo test -p add-texture-render --release -- --ignored --nocapture`.
 #[test]
 #[ignore]
 fn bench_1080p() {
@@ -672,7 +672,7 @@ fn bench_1080p() {
             let mut enc = h.device.create_command_encoder(&Default::default());
             h.renderer.prepare(&h.device, &h.queue, &mut enc, frame);
             h.queue.submit([enc.finish()]);
-            let _ = h.device.poll(texturecraft_render::wgpu::PollType::Wait { submission_index: None, timeout: None });
+            let _ = h.device.poll(add_texture_render::wgpu::PollType::Wait { submission_index: None, timeout: None });
         }
         t.elapsed().as_secs_f64() * 1000.0 / 100.0
     };
@@ -722,7 +722,7 @@ fn bench_1080p() {
         let mut enc = h.device.create_command_encoder(&Default::default());
         h.renderer.prepare(&h.device, &h.queue, &mut enc, &taa);
         h.queue.submit([enc.finish()]);
-        let _ = h.device.poll(texturecraft_render::wgpu::PollType::Wait { submission_index: None, timeout: None });
+        let _ = h.device.poll(add_texture_render::wgpu::PollType::Wait { submission_index: None, timeout: None });
     }
     println!("TAA accumulation: {:.3} ms/sample", t.elapsed().as_secs_f64() * 1000.0 / f64::from(TAA_SAMPLES - 1));
     // Shadow map re-rendered every frame (light moving).
@@ -732,7 +732,7 @@ fn bench_1080p() {
         let mut enc = h.device.create_command_encoder(&Default::default());
         h.renderer.prepare(&h.device, &h.queue, &mut enc, &f);
         h.queue.submit([enc.finish()]);
-        let _ = h.device.poll(texturecraft_render::wgpu::PollType::Wait { submission_index: None, timeout: None });
+        let _ = h.device.poll(add_texture_render::wgpu::PollType::Wait { submission_index: None, timeout: None });
     }
     println!("shadows, light moving: {:.3} ms/frame", t.elapsed().as_secs_f64() * 1000.0 / 100.0);
 }
@@ -1045,9 +1045,9 @@ fn patch_diff(a: &Img, b: &Img, (x, y): (u32, u32), r: u32) -> f32 {
 /// View depth of the mesh under the view's center pixel.
 fn center_depth(frame: &Frame) -> f32 {
     let mesh = primitives::material_ball();
-    let bvh = texturecraft_geom::Bvh::new(&mesh);
+    let bvh = add_texture_geom::Bvh::new(&mesh);
     let cam = frame.camera;
-    let ray = cam.ray(texturecraft_geom::glam::Vec2::ZERO, frame.size[0] as f32 / frame.size[1] as f32);
+    let ray = cam.ray(add_texture_geom::glam::Vec2::ZERO, frame.size[0] as f32 / frame.size[1] as f32);
     let hit = bvh.closest(ray.origin, ray.dir, f32::MAX).expect("the ball is in the middle");
     (ray.origin + ray.dir * hit.t - cam.eye()).dot(cam.forward())
 }
@@ -1115,7 +1115,7 @@ fn the_hover_tint_covers_the_blurred_scattering_light_too() {
     fill(&mut h, &[0, 1], DisplayKind::Emissive, &[0, 0, 0, 255]);
 
     let blur = shaded(&lit, |s| s.sss_blur = Some([0.06, 0.024, 0.015]));
-    let hover = |frame: &Frame| shaded(frame, |s| s.set_hover = Some(texturecraft_render::SetHighlight { set: 0, color: [1.0, 0.5, 0.0] }));
+    let hover = |frame: &Frame| shaded(frame, |s| s.set_hover = Some(add_texture_render::SetHighlight { set: 0, color: [1.0, 0.5, 0.0] }));
     let mean = |img: &Img| region_mean(&hovered_set_mask, |x, y| img.luma(x, y));
     let plain = mean(&render(&mut h, &lit, "hover_sss_plain"));
     let blurred = mean(&render(&mut h, &blur, "hover_sss_blur"));
@@ -1155,11 +1155,11 @@ fn the_hover_tint_covers_the_blurred_scattering_light_too() {
 }
 
 /// An environment that is bright only around `dir` (world space, rotation 0).
-fn spot_environment(dir: texturecraft_geom::glam::Vec3) -> ImageRes {
+fn spot_environment(dir: add_texture_geom::glam::Vec3) -> ImageRes {
     let (w, hh) = (256u32, 128u32);
     let rgba = (0..w * hh)
         .map(|i| {
-            let d = texturecraft_render::ibl::dir_of(((i % w) as f32 + 0.5) / w as f32, ((i / w) as f32 + 0.5) / hh as f32);
+            let d = add_texture_render::ibl::dir_of(((i % w) as f32 + 0.5) / w as f32, ((i / w) as f32 + 0.5) / hh as f32);
             if d.dot(dir) > 0.5 { [6.0, 6.0, 6.0, 1.0] } else { [0.02, 0.02, 0.02, 1.0] }
         })
         .collect();

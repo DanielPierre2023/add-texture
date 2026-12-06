@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
-use texturecraft_core::{BakedMap, LayerId};
+use add_texture_core::{BakedMap, LayerId};
 
 use super::{AnchorHeights, CACHE_BYTES, anchor_entry::AnchorEntry};
 use crate::below::StackKey;

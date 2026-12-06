@@ -1,8 +1,8 @@
 //! Wavefront OBJ through the shared bounded mesh reader.
 use super::{MAX_VERTICES, RawMesh, check_vertices};
 use crate::{FormatError, Result, malformed};
+use add_texture_geom::glam::{Vec2, Vec3, Vec4};
 use std::collections::HashMap;
-use texturecraft_geom::glam::{Vec2, Vec3, Vec4};
 
 const KIND: &str = "OBJ";
 
@@ -13,7 +13,7 @@ pub(crate) fn read(bytes: &[u8]) -> Result<RawMesh> {
 fn read_inner(bytes: &[u8]) -> Result<RawMesh> {
     let limits = craft_mesh::Limits {
         max_vertices: MAX_VERTICES,
-        max_triangles: texturecraft_geom::MAX_TRIANGLES,
+        max_triangles: add_texture_geom::MAX_TRIANGLES,
         max_face_corners: MAX_VERTICES,
         max_meshes: MAX_VERTICES,
         max_parts: MAX_VERTICES,

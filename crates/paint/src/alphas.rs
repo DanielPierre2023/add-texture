@@ -6,8 +6,8 @@
 use std::f32::consts::{PI, TAU};
 use std::sync::{LazyLock, OnceLock};
 
+use add_texture_texel::noise;
 use rayon::prelude::*;
-use texturecraft_texel::noise;
 
 use crate::brush::smoothstep;
 
@@ -604,7 +604,7 @@ mod tests {
         }
     }
 
-    /// Run with `cargo test -p texturecraft-paint --release -- --ignored --nocapture`.
+    /// Run with `cargo test -p add-texture-paint --release -- --ignored --nocapture`.
     #[test]
     #[ignore]
     fn bench_library_sampling() {

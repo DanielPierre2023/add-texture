@@ -7,9 +7,9 @@
 //! picked with, so any command that selects another layer leaves a single selection without
 //! having to know about this one.
 
+use add_texture_core::project::MAX_DEPTH;
+use add_texture_core::{LayerId, LayerKind, Project};
 use serde_json::{Value, json};
-use texturecraft_core::project::MAX_DEPTH;
-use texturecraft_core::{LayerId, LayerKind, Project};
 
 use crate::commands::{bad, u64p};
 use crate::session::StackTarget;

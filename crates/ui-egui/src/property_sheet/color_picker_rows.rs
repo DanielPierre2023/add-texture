@@ -7,7 +7,7 @@ use egui::{
 };
 use egui_phosphor::regular as ic;
 
-use texturecraft_engine::core::MAX_SWATCHES;
+use add_texture_engine::core::MAX_SWATCHES;
 
 use super::slider::KNOB_RADIUS;
 use super::value_text_draft::ValueTextDraft;

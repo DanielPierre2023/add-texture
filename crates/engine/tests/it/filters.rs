@@ -1,11 +1,11 @@
 //! Painting while a filter is selected (it is selected right after the shelf adds it): the
 //! stroke paints what lies beneath the filter, so the new paint goes through it.
 
+use add_texture_engine::core::{Channel, EffectKind, LayerId};
+use add_texture_engine::geom::glam::Vec2;
+use add_texture_engine::geom::primitives;
+use add_texture_engine::{Session, StackTarget, execute};
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, EffectKind, LayerId};
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, StackTarget, execute};
 
 const RES: f32 = 256.0;
 
@@ -41,7 +41,7 @@ fn add_filter(s: &mut Session, filter: &str, target: &str) -> LayerId {
     e
 }
 
-fn kinds(effects: &[texturecraft_engine::core::Effect]) -> Vec<&'static str> {
+fn kinds(effects: &[add_texture_engine::core::Effect]) -> Vec<&'static str> {
     effects.iter().map(|e| if matches!(e.kind, EffectKind::Paint) { "paint" } else { "other" }).collect()
 }
 

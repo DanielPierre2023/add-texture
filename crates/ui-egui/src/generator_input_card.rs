@@ -1,10 +1,10 @@
 //! A generator's image input as a slot: what it reads, a picker to replace it with a value, an anchor point or an image, and the way back
 
+use add_texture_engine::core::{LayerId, Source};
 use egui::{Painter, Rect};
 use serde_json::json;
-use texturecraft_engine::core::{LayerId, Source};
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 use crate::dock::{anchor_label, image_drop, mesh_map_color, project_effect_anchors_below};
 use crate::fill_material_panel::{source_choice, source_tabs};
 use crate::generator_input_slot::GeneratorInputSlot;
@@ -19,7 +19,7 @@ const GLYPH_SIZE: f32 = 12.0;
 
 /// The slot of input `slot` of generator effect `id` on `layer`, holding `source`: a card of its own, or a row of the card open now when `in_card`
 pub(crate) fn input_card(
-    app: &mut TextureCraftApp,
+    app: &mut AddTextureApp,
     sheet: &mut PropertySheet<'_>,
     (layer, id): (LayerId, u64),
     slot: GeneratorInputSlot,

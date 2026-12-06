@@ -1,8 +1,8 @@
 //! Edit, viewport and display commands.
 
+use add_texture_core::project::{ENVIRONMENTS, MAX_INDEX_OF_REFRACTION, MIN_INDEX_OF_REFRACTION};
+use add_texture_core::{BakedMap, Channel, EffectKind, EnvAlignment, Filter, Project, ShadowMode, ToneMapping};
 use serde_json::{Value, json};
-use texturecraft_core::project::{ENVIRONMENTS, MAX_INDEX_OF_REFRACTION, MIN_INDEX_OF_REFRACTION};
-use texturecraft_core::{BakedMap, Channel, EffectKind, EnvAlignment, Filter, Project, ShadowMode, ToneMapping};
 
 use crate::commands::{CommandSpec, always, bad, boolp, can_redo, can_undo, color_param, f32p, strp, u64p, vec3};
 use crate::frame_target::FrameTarget;
@@ -299,14 +299,14 @@ fn display(s: &mut Session, p: &Value) -> Result<Value> {
         None => None,
     };
     let environment = strp(p, "environment").map(str::to_string);
-    if let Some(name) = environment.as_deref().and_then(|picked| picked.strip_prefix(texturecraft_core::project::ENV_RESOURCE_PREFIX))
+    if let Some(name) = environment.as_deref().and_then(|picked| picked.strip_prefix(add_texture_core::project::ENV_RESOURCE_PREFIX))
         && !s.images.contains_key(name)
     {
         return Err(bad("display.set", format!("no image resource `{name}` (import it with resource.import)")));
     }
 
     if let Some(unknown) =
-        environment.as_deref().filter(|picked| !picked.starts_with(texturecraft_core::project::ENV_RESOURCE_PREFIX) && !ENVIRONMENTS.contains(picked))
+        environment.as_deref().filter(|picked| !picked.starts_with(add_texture_core::project::ENV_RESOURCE_PREFIX) && !ENVIRONMENTS.contains(picked))
     {
         return Err(bad("display.set", format!("unknown environment `{unknown}`: one of {}, or resource:<image>", ENVIRONMENTS.join(", "))));
     }
@@ -418,7 +418,7 @@ mod tests {
     use crate::execute;
 
     fn sphere_session() -> Session {
-        Session::new_project("t", texturecraft_geom::primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap()
+        Session::new_project("t", add_texture_geom::primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap()
     }
 
     #[test]
@@ -540,9 +540,9 @@ mod tests {
         assert_eq!(s.doc.project.display.env_alignment, EnvAlignment::Camera, "a rejected call changes nothing");
 
         // Projects saved before these settings open with the defaults
-        let old: texturecraft_core::DisplaySettings = serde_json::from_value(json!({"environment": "Night", "shadows": true})).unwrap();
+        let old: add_texture_core::DisplaySettings = serde_json::from_value(json!({"environment": "Night", "shadows": true})).unwrap();
         assert_eq!((old.env_alignment, old.shadow_mode, old.shadow_opacity), (EnvAlignment::World, ShadowMode::Lightweight, 1.0));
-        let saved: texturecraft_core::DisplaySettings = serde_json::from_value(serde_json::to_value(&s.doc.project.display).unwrap()).unwrap();
+        let saved: add_texture_core::DisplaySettings = serde_json::from_value(serde_json::to_value(&s.doc.project.display).unwrap()).unwrap();
         assert_eq!(saved, s.doc.project.display, "the settings survive a save");
     }
 
@@ -572,7 +572,7 @@ mod tests {
 
     #[test]
     fn hdr_resources_become_the_environment() {
-        let mut s = Session::new_project("t", texturecraft_geom::primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap();
+        let mut s = Session::new_project("t", add_texture_geom::primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap();
 
         assert!(execute(&mut s, "display.set", &json!({"environment": "resource:sky.hdr"})).is_err(), "unknown resources are rejected");
 
@@ -611,7 +611,7 @@ mod tests {
 
     #[test]
     fn the_projection_gizmos_hide_per_project_and_old_projects_show_them() {
-        let mut s = Session::new_project("t", texturecraft_geom::primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap();
+        let mut s = Session::new_project("t", add_texture_geom::primitives::sphere(1.0, 16, 8), "builtin:sphere", None, 128).unwrap();
         let shown = serde_json::to_value(&s.doc.project.display).unwrap();
 
         assert!(s.doc.project.display.projection_gizmos && shown.get("projection_gizmos").is_none(), "shown by default and saved as before: {shown}");
@@ -622,11 +622,11 @@ mod tests {
         assert_eq!(hidden["projection_gizmos"], json!(false), "hidden is saved with the project");
         assert!(s.history_labels().is_empty(), "a view flag is no undo step");
 
-        let reopened: texturecraft_core::project::DisplaySettings = serde_json::from_value(hidden).unwrap();
+        let reopened: add_texture_core::project::DisplaySettings = serde_json::from_value(hidden).unwrap();
 
         assert!(!reopened.projection_gizmos, "a saved project opens with its gizmos hidden");
 
-        let old: texturecraft_core::project::DisplaySettings = serde_json::from_value(shown).unwrap();
+        let old: add_texture_core::project::DisplaySettings = serde_json::from_value(shown).unwrap();
 
         assert!(old.projection_gizmos, "a project saved before the flag shows them");
     }

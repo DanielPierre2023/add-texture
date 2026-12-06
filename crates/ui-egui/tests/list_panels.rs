@@ -1,11 +1,11 @@
 //! The History and Log lists fill their panel instead of stopping at a fixed height
 
+use add_texture_ui_egui::AddTextureApp;
+use add_texture_ui_egui::docking::{Dock, Panel};
 use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::{Dock, Panel};
 
 /// The list heights the panels used to stop at
 const OLD_HISTORY_HEIGHT: f32 = 320.0;
@@ -28,7 +28,7 @@ const BAKE_RESOLUTION: u32 = 64;
 const STARTUP_FRAMES: usize = 4;
 
 /// Dock `panel` in the full-height left column, where the Assets panel is by default
-fn dock_in_left_column(harness: &mut Harness<'_, TextureCraftApp>, panel: &str) {
+fn dock_in_left_column(harness: &mut Harness<'_, AddTextureApp>, panel: &str) {
     // Each panel name appears once in the saved dock: in the layout or in the hidden list
     let saved = serde_json::to_string(&harness.state().ui.dock).unwrap();
     let placeholder = "\"swapped-out\"";
@@ -37,23 +37,23 @@ fn dock_in_left_column(harness: &mut Harness<'_, TextureCraftApp>, panel: &str) 
 }
 
 /// The height of the list's scroll bar, which runs the visible height of the list
-fn list_height(harness: &Harness<'_, TextureCraftApp>) -> f32 {
+fn list_height(harness: &Harness<'_, AddTextureApp>) -> f32 {
     let bar = harness.get_all_by_role(Role::ScrollBar).find(|bar| bar.rect().max.x < LEFT_COLUMN_MAX_X).expect("a scroll bar in the left column");
     bar.rect().height()
 }
 
 #[test]
 fn the_history_list_fills_a_tall_panel() {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+    let mut session = add_texture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     let layer = session.selected_layer().unwrap();
     for step in 0..ROWS {
-        texturecraft_engine::execute(&mut session, "layer.rename", &json!({"layer": layer.0, "name": format!("Step {step}")})).unwrap();
+        add_texture_engine::execute(&mut session, "layer.rename", &json!({"layer": layer.0, "name": format!("Step {step}")})).unwrap();
     }
 
     let mut harness = Harness::builder()
         .with_size(WINDOW_SIZE)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     dock_in_left_column(&mut harness, "History");
     harness.run_steps(STARTUP_FRAMES);
 
@@ -64,11 +64,11 @@ fn the_history_list_fills_a_tall_panel() {
 
 #[test]
 fn the_log_list_fills_a_tall_panel() {
-    let session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+    let session = add_texture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     let mut harness = Harness::builder()
         .with_size(WINDOW_SIZE)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     for line in 0..ROWS {
         harness.state_mut().session.log.push(format!("Log line {line}"));
     }

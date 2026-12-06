@@ -1,6 +1,6 @@
-use texturecraft_compose::{BakedMaps, ImageStore, Inputs, PixelStore, mask_at};
-use texturecraft_core::{Channel, Effect, EffectKind, Fill, Generator, Layer, LayerId, LayerKind, Mask, MaskBackground, Project, Source, TextureSet};
-use texturecraft_geom::{Mesh, UvGBuffer};
+use add_texture_compose::{BakedMaps, ImageStore, Inputs, PixelStore, mask_at};
+use add_texture_core::{Channel, Effect, EffectKind, Fill, Generator, Layer, LayerId, LayerKind, Mask, MaskBackground, Project, Source, TextureSet};
+use add_texture_geom::{Mesh, UvGBuffer};
 
 pub(super) struct GeneratorFixture {
     pub(super) project: Project,

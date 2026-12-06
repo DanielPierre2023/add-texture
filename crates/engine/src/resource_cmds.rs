@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
+use add_texture_compose::ImageRes;
+use add_texture_core::{Channel, Fill, Layer, LayerKind, Source};
+use add_texture_formats::{MAX_RESOURCE_NAME_LEN, sanitize_resource_name};
 use serde_json::{Value, json};
-use texturecraft_compose::ImageRes;
-use texturecraft_core::{Channel, Fill, Layer, LayerKind, Source};
-use texturecraft_formats::{MAX_RESOURCE_NAME_LEN, sanitize_resource_name};
 
 use crate::commands::{CommandSpec, always, bad, channel_param, strp};
 use crate::{EngineError, Result, Session, cmd};
@@ -51,7 +51,7 @@ pub fn specs() -> Vec<CommandSpec> {
 pub(crate) const MAX_BYTES: usize = 512 << 20;
 pub(crate) const EXR_SIGNATURE: &[u8] = &[0x76, 0x2f, 0x31, 0x01];
 
-pub(crate) fn decoded(d: texturecraft_formats::DecodedImage) -> Arc<ImageRes> {
+pub(crate) fn decoded(d: add_texture_formats::DecodedImage) -> Arc<ImageRes> {
     Arc::new(ImageRes::new(d.width, d.height, d.rgba, d.srgb))
 }
 
@@ -87,7 +87,7 @@ impl Session {
 
     /// Like [`Self::import_resource_bytes`], with `prefix` put in front of the resource's name
     pub fn import_resource_bytes_prefixed(&mut self, prefix: &str, file_name: &str, bytes: Vec<u8>) -> Result<String> {
-        self.edit("Import resource", |session| session.add_image_resource_prefixed(prefix, file_name, bytes, texturecraft_formats::MAX_RESOURCE_TEXELS))
+        self.edit("Import resource", |session| session.add_image_resource_prefixed(prefix, file_name, bytes, add_texture_formats::MAX_RESOURCE_TEXELS))
     }
 
     /// Add an image within a decoded texel budget, inside the caller's edit
@@ -100,7 +100,7 @@ impl Session {
             return Err(EngineError::Other(format!("{file_name} is larger than {} MB", MAX_BYTES >> 20)));
         }
 
-        let image = texturecraft_formats::decode_image_within(&bytes, max_texels).map_err(|error| EngineError::Other(format!("{file_name}: {error}")))?;
+        let image = add_texture_formats::decode_image_within(&bytes, max_texels).map_err(|error| EngineError::Other(format!("{file_name}: {error}")))?;
         let leaf = std::path::Path::new(file_name).file_name().and_then(|name| name.to_str()).unwrap_or("image");
         let mut base = sanitize_resource_name(leaf);
 
@@ -147,11 +147,11 @@ impl Session {
             // EXR may need a full float decode buffer even when encoded project bytes are small
             let image = match linked_images.get(name.as_str()) {
                 Some(&size) if size > 0 && bytes.starts_with(EXR_SIGNATURE) => {
-                    let texels = (u64::from(size) * u64::from(size)).min(texturecraft_formats::MAX_RESOURCE_TEXELS);
+                    let texels = (u64::from(size) * u64::from(size)).min(add_texture_formats::MAX_RESOURCE_TEXELS);
                     let decoder_bytes = texels * std::mem::size_of::<[f32; 4]>() as u64;
-                    texturecraft_formats::decode_cooked_image(bytes, [size; 2], decoder_bytes).or_else(|_| texturecraft_formats::decode_image(bytes))
+                    add_texture_formats::decode_cooked_image(bytes, [size; 2], decoder_bytes).or_else(|_| add_texture_formats::decode_image(bytes))
                 }
-                _ => texturecraft_formats::decode_image(bytes),
+                _ => add_texture_formats::decode_image(bytes),
             };
             match image {
                 Ok(image) => {
@@ -210,7 +210,7 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
     let bytes = read_image_file("resource.import", path, MAX_BYTES as u64)?;
 
     let name = s.edit("Import resource", |session| {
-        let name = session.add_image_resource_prefixed(prefix, path, bytes, texturecraft_formats::MAX_RESOURCE_TEXELS)?;
+        let name = session.add_image_resource_prefixed(prefix, path, bytes, add_texture_formats::MAX_RESOURCE_TEXELS)?;
         session.doc.project.resource_sources.insert(name.clone(), source);
         Ok(name)
     })?;
@@ -379,7 +379,7 @@ fn rename(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// Points every layer, effect, stored path and the environment that read image resource `from` at `to`
-fn rename_references(project: &mut texturecraft_core::Project, from: &str, to: &str) {
+fn rename_references(project: &mut add_texture_core::Project, from: &str, to: &str) {
     for layer in project.layers.values_mut() {
         let fill_images: Vec<&mut String> = match &mut layer.kind {
             LayerKind::Fill(fill) => fill.images_mut().collect(),
@@ -398,12 +398,12 @@ fn rename_references(project: &mut texturecraft_core::Project, from: &str, to: &
     }
 
     if project.display.environment_resource() == Some(from) {
-        project.display.environment = format!("{}{to}", texturecraft_core::project::ENV_RESOURCE_PREFIX);
+        project.display.environment = format!("{}{to}", add_texture_core::project::ENV_RESOURCE_PREFIX);
     }
 }
 
 /// Every image resource a layer, mask effect, stored path or the environment of `project` uses
-fn project_images(project: &texturecraft_core::Project) -> Vec<String> {
+fn project_images(project: &add_texture_core::Project) -> Vec<String> {
     let mut used = Vec::new();
     for set in &project.texture_sets {
         for root in &set.stack {
@@ -492,9 +492,9 @@ mod tests {
     #[test]
     fn export_writes_the_imported_bytes() {
         let mut session = crate::sample_session(128, 32).unwrap();
-        let bytes = texturecraft_formats::gray16_png(1, 1, [0.5].into_iter()).unwrap();
+        let bytes = add_texture_formats::gray16_png(1, 1, [0.5].into_iter()).unwrap();
         let name = session.import_resource_bytes("icon.png", bytes.clone()).unwrap();
-        let path = std::env::temp_dir().join(format!("texturecraft-export-resource-{}.png", std::process::id()));
+        let path = std::env::temp_dir().join(format!("add-texture-export-resource-{}.png", std::process::id()));
 
         crate::commands::execute(&mut session, "resource.export", &json!({"name": name, "path": path.to_str().unwrap()})).unwrap();
 
@@ -505,7 +505,7 @@ mod tests {
     #[test]
     fn a_renamed_image_stays_in_use_everywhere_it_was() {
         let mut session = crate::sample_session(128, 32).unwrap();
-        let png = texturecraft_formats::gray16_png(1, 1, [0.5].into_iter()).unwrap();
+        let png = add_texture_formats::gray16_png(1, 1, [0.5].into_iter()).unwrap();
         let name = session.import_resource_bytes("photo.png", png).unwrap();
         crate::execute(&mut session, "layer.add.image", &json!({"name": name})).unwrap();
         session.tool.brush.alpha_image = Some(name.clone());
@@ -531,13 +531,13 @@ mod tests {
 
     #[test]
     fn a_renamed_image_keeps_following_its_file() {
-        let path = std::env::temp_dir().join(format!("texturecraft-rename-source-{}.png", std::process::id()));
-        std::fs::write(&path, texturecraft_formats::gray16_png(1, 1, [0.25].into_iter()).unwrap()).unwrap();
+        let path = std::env::temp_dir().join(format!("add-texture-rename-source-{}.png", std::process::id()));
+        std::fs::write(&path, add_texture_formats::gray16_png(1, 1, [0.25].into_iter()).unwrap()).unwrap();
         let mut session = crate::sample_session(128, 32).unwrap();
         let name = crate::execute(&mut session, "resource.import", &json!({"path": path.to_str().unwrap()})).unwrap()["name"].as_str().unwrap().to_string();
 
         let renamed = crate::execute(&mut session, "resource.rename", &json!({"name": name, "to": "stone"})).unwrap()["name"].as_str().unwrap().to_string();
-        std::fs::write(&path, texturecraft_formats::gray16_png(1, 1, [0.75].into_iter()).unwrap()).unwrap();
+        std::fs::write(&path, add_texture_formats::gray16_png(1, 1, [0.75].into_iter()).unwrap()).unwrap();
         // An equal-size file counts as changed once its time moved, as a later save's does
         let later = std::time::SystemTime::now() + std::time::Duration::from_secs(10);
         std::fs::File::options().write(true).open(&path).unwrap().set_modified(later).unwrap();
@@ -549,11 +549,11 @@ mod tests {
 
     #[test]
     fn renaming_a_linked_materials_package_moves_a_material_effects_link_with_it() {
+        use add_texture_core::{Effect, EffectKind, MaterialLink};
         use std::collections::BTreeMap;
-        use texturecraft_core::{Effect, EffectKind, MaterialLink};
 
         let mut session = crate::sample_session(128, 32).unwrap();
-        let png = texturecraft_formats::gray16_png(1, 1, [0.5].into_iter()).unwrap();
+        let png = add_texture_formats::gray16_png(1, 1, [0.5].into_iter()).unwrap();
         let package = session.import_resource_bytes("package.png", png).unwrap();
         crate::execute(&mut session, "layer.add.image", &json!({"name": package})).unwrap();
         let layer_id = session.selected_layer().unwrap();
@@ -585,10 +585,10 @@ mod tests {
 
     #[test]
     fn renaming_an_image_a_generator_reads_as_its_grunge_moves_the_grunge_with_it() {
-        use texturecraft_core::{Effect, EffectKind, Generator, GeneratorKind};
+        use add_texture_core::{Effect, EffectKind, Generator, GeneratorKind};
 
         let mut session = crate::sample_session(128, 32).unwrap();
-        let png = texturecraft_formats::gray16_png(1, 1, [0.5].into_iter()).unwrap();
+        let png = add_texture_formats::gray16_png(1, 1, [0.5].into_iter()).unwrap();
         let grunge = session.import_resource_bytes("grunge.png", png).unwrap();
         crate::execute(&mut session, "layer.add.image", &json!({"name": grunge})).unwrap();
         let layer_id = session.selected_layer().unwrap();
@@ -605,7 +605,7 @@ mod tests {
 
     #[test]
     fn file_reads_obey_the_remaining_byte_budget() {
-        let path = std::env::temp_dir().join(format!("texturecraft-read-image-{}.png", std::process::id()));
+        let path = std::env::temp_dir().join(format!("add-texture-read-image-{}.png", std::process::id()));
         std::fs::write(&path, b"1234").unwrap();
         let name = path.to_str().unwrap();
         assert!(read_image_file("test", name, 3).unwrap_err().to_string().contains("too large"));
@@ -622,7 +622,7 @@ mod tests {
     #[test]
     fn duplicate_prefixed_image_names_survive_saving_and_reopening() {
         let mut session = crate::sample_session(128, 32).unwrap();
-        let png = texturecraft_formats::gray16_png(1, 1, [0.5].into_iter()).unwrap();
+        let png = add_texture_formats::gray16_png(1, 1, [0.5].into_iter()).unwrap();
         let file_name = format!("{}.png", "x".repeat(108));
         let prefix = "material";
         let mut names = Vec::new();
@@ -645,7 +645,7 @@ mod tests {
     #[test]
     fn removing_unused_resources_keeps_the_active_brush_alpha() {
         let mut session = crate::sample_session(128, 32).unwrap();
-        let png = texturecraft_formats::gray16_png(1, 1, [0.5].into_iter()).unwrap();
+        let png = add_texture_formats::gray16_png(1, 1, [0.5].into_iter()).unwrap();
         let alpha = session.import_resource_bytes("brush.png", png.clone()).unwrap();
         let unused = session.import_resource_bytes("unused.png", png).unwrap();
         crate::execute(&mut session, "tool.brush", &json!({"alpha": {"image": alpha}})).unwrap();

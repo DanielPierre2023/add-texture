@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
+use add_texture_bake::BakePaintMap;
+use add_texture_core::TextureSet;
+use add_texture_geom::glam::Vec2;
 use rayon::prelude::*;
-use texturecraft_bake::BakePaintMap;
-use texturecraft_core::TextureSet;
-use texturecraft_geom::glam::Vec2;
 
 use crate::{EngineError, Result};
 

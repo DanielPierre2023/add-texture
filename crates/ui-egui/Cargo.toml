@@ -1,6 +1,6 @@
 [package]
-name = "texturecraft-ui-egui"
-description = "TextureCraft's egui shell: docks, toolbars, viewports and windows"
+name = "add-texture-ui-egui"
+description = "ADD Texture's egui shell: docks, toolbars, viewports and windows"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,8 +10,8 @@ workspace = true
 
 [dependencies]
 chrono = { workspace = true }
-texturecraft-engine = { workspace = true }
-texturecraft-render = { workspace = true }
+add-texture-engine = { workspace = true }
+add-texture-render = { workspace = true }
 eframe = { workspace = true, features = ["default_fonts", "wgpu", "persistence"] }
 egui = { workspace = true }
 craft-ui = { workspace = true }

@@ -1,6 +1,6 @@
 //! `file.importMaterialX`: a MaterialX (`.mtlx`) material becomes one fill layer.
 //!
-//! The document is read by [`texturecraft_formats::materialx_read`]; here its image files are
+//! The document is read by [`add_texture_formats::materialx_read`]; here its image files are
 //! loaded (only from the document's own folder and below: a document is untrusted, and its
 //! `file` values must not reach other files), added to the project as resources and set as the
 //! fill's sources, with constants as uniform sources. The whole import is one undo step. Channels
@@ -10,9 +10,9 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use add_texture_core::{Channel, Fill, Layer, LayerKind, Projection, Source};
+use add_texture_formats::materialx_read::{Material, Value as Mtlx};
 use serde_json::{Value, json};
-use texturecraft_core::{Channel, Fill, Layer, LayerKind, Projection, Source};
-use texturecraft_formats::materialx_read::{Material, Value as Mtlx};
 
 use crate::commands::{CommandSpec, always};
 #[cfg(not(target_arch = "wasm32"))]
@@ -34,7 +34,7 @@ pub fn specs() -> Vec<CommandSpec> {
 /// Loads an image file named in the document (relative to it): its bytes, or why not.
 pub type Loader<'a> = &'a dyn Fn(&str) -> std::result::Result<Vec<u8>, String>;
 
-type LocatedImage = (Vec<u8>, Option<texturecraft_core::ResourceSource>);
+type LocatedImage = (Vec<u8>, Option<add_texture_core::ResourceSource>);
 type LocatedLoader<'a> = &'a dyn Fn(&str) -> std::result::Result<LocatedImage, String>;
 
 impl Session {
@@ -68,7 +68,7 @@ impl Session {
                         Some(n) => n.clone(),
                         None => {
                             let loaded = load(file).and_then(|(bytes, source)| {
-                                texturecraft_formats::decode_image(&bytes).map(|image| (bytes, image, source)).map_err(|e| e.to_string())
+                                add_texture_formats::decode_image(&bytes).map(|image| (bytes, image, source)).map_err(|e| e.to_string())
                             });
                             let (bytes, image, source) = match loaded {
                                 Ok(v) => v,
@@ -78,7 +78,7 @@ impl Session {
                                 }
                             };
                             let leaf = file.rsplit(['/', '\\']).next().unwrap_or(file);
-                            let base = texturecraft_formats::sanitize_resource_name(leaf);
+                            let base = add_texture_formats::sanitize_resource_name(leaf);
                             let unique = crate::resource_cmds::unique_resource_name(base, |name| {
                                 self.doc.resources.contains_key(name) || added.iter().any(|(added_name, _)| added_name == name)
                             });
@@ -128,12 +128,12 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "file.importMaterialX";
     let path = strp(p, "path").filter(|s| !s.trim().is_empty()).ok_or_else(|| bad(cmd, "`path` is required"))?;
     let meta = std::fs::metadata(path).map_err(|e| bad(cmd, format!("cannot read {path}: {e}")))?;
-    if !meta.is_file() || meta.len() > texturecraft_formats::materialx_read::MAX_BYTES as u64 {
+    if !meta.is_file() || meta.len() > add_texture_formats::materialx_read::MAX_BYTES as u64 {
         return Err(bad(cmd, format!("{path} is not a MaterialX file of a readable size")));
     }
 
     let bytes = std::fs::read(path).map_err(|e| bad(cmd, format!("cannot read {path}: {e}")))?;
-    let material = texturecraft_formats::materialx_read::read_materialx(&bytes, strp(p, "material")).map_err(|e| bad(cmd, format!("{path}: {e}")))?;
+    let material = add_texture_formats::materialx_read::read_materialx(&bytes, strp(p, "material")).map_err(|e| bad(cmd, format!("{path}: {e}")))?;
     let folder = Path::new(path).parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
     let dir = folder.canonicalize().map_err(|e| bad(cmd, format!("cannot read the folder of {path}: {e}")))?;
     let load = |file: &str| -> std::result::Result<LocatedImage, String> {

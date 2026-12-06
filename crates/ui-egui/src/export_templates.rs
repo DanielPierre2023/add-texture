@@ -4,14 +4,14 @@
 //! Maps dragged from the Input maps, Mesh maps and Converted maps panes onto an output map's
 //! channel swatches fill its channels.
 
+use add_texture_engine::core::{BakedMap, Channel};
+use add_texture_engine::formats::export::{FILE_TOKENS, MAX_PRESET_NAME, sanitize_file_stem};
+use add_texture_engine::formats::{Dest, ExportPreset, FileFormat, MapSpec, SourceRef, VirtualMap};
 use egui::{Color32, Rect, RichText, Ui, pos2, vec2};
 use egui_phosphor::regular as ic;
 use serde_json::{Value, json};
-use texturecraft_engine::core::{BakedMap, Channel};
-use texturecraft_engine::formats::export::{FILE_TOKENS, MAX_PRESET_NAME, sanitize_file_stem};
-use texturecraft_engine::formats::{Dest, ExportPreset, FileFormat, MapSpec, SourceRef, VirtualMap};
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 use crate::export_window::{ExportLook, GUTTER, TAB_ROW_HEIGHT, drawn, template_label};
 use crate::i18n::{n_, tr, trf};
 use crate::theme::Tokens;
@@ -173,7 +173,7 @@ const MARKER_RADIUS: u8 = 1;
 const MARKER_EDGE_LIGHTEN: u8 = 40;
 /// Where a map entry's name starts
 const ENTRY_NAME_LEFT: f32 = 25.0;
-/// How strongly a map TextureCraft does not have yet is dimmed
+/// How strongly a map ADD Texture does not have yet is dimmed
 const UNAVAILABLE_FADE: f32 = 0.6;
 
 /// Naming pattern's info glyph, from the window's right edge
@@ -229,11 +229,11 @@ const BAR_WHOLE: Color32 = Color32::WHITE;
 const CLEARED_VALUE: f32 = 0.0;
 const CLEARED_ALPHA: f32 = 1.0;
 
-/// The reference's file name variables in its order; ones TextureCraft does not have are greyed
+/// The reference's file name variables in its order; ones ADD Texture does not have are greyed
 const REFERENCE_TOKENS: [&str; 6] = ["$project", "$mesh", "$textureSet", "$udim", "$uvTileName", "$colorSpace"];
 
 /// The file types an output map lists, by extension in the reference order; the ones that
-/// TextureCraft cannot write yet are greyed
+/// ADD Texture cannot write yet are greyed
 const MAP_FILE_TYPES: [&str; 14] = ["bmp", "jpg", "jng", "pgm", "png", "tga", "tif", "hdr", "exr", "j2k", "jp2", "webp", "psd", "sbsar"];
 
 /// An output file's channel layout.
@@ -395,13 +395,13 @@ fn drop_input(map: &mut MapSpec, dest: Dest, input: &SourceRef) {
 }
 
 /// The saved (built-in or user) preset selected in the dialog.
-fn selected(app: &TextureCraftApp) -> Option<ExportPreset> {
+fn selected(app: &AddTextureApp) -> Option<ExportPreset> {
     app.session.export_preset(&app.ui.export.preset)
 }
 
 /// Keep the draft on the selected user preset; a valid draft that differs from the saved preset
 /// was changed elsewhere (an agent) and reloads, an invalid one keeps the user's edit.
-fn sync_draft(app: &mut TextureCraftApp) {
+fn sync_draft(app: &mut AddTextureApp) {
     let e = &mut app.ui.export;
     match app.session.export_presets.list.iter().find(|p| p.name == e.preset) {
         None => {
@@ -458,7 +458,7 @@ pub(crate) fn clear_map_previews(ctx: &egui::Context) {
 }
 
 /// The Output templates tab in `body`: presets, outputs, Input maps, then Mesh maps above Converted maps
-pub fn tab(app: &mut TextureCraftApp, ui: &mut Ui, body: Rect, builtins: &[ExportPreset]) {
+pub fn tab(app: &mut AddTextureApp, ui: &mut Ui, body: Rect, builtins: &[ExportPreset]) {
     // Four swatches and the type menu share a row between the two map panes
     const MIN_EDITOR_WIDTH: f32 = 960.0;
     const MIN_EDITOR_HEIGHT: f32 = CARDS_TOP + 2.0 * CARD_HEIGHT + COUNT_TOP_ABOVE_BOTTOM;
@@ -476,7 +476,7 @@ pub fn tab(app: &mut TextureCraftApp, ui: &mut Ui, body: Rect, builtins: &[Expor
     });
 }
 
-fn template_panes(app: &mut TextureCraftApp, ui: &mut Ui, body: Rect, builtins: &[ExportPreset]) {
+fn template_panes(app: &mut AddTextureApp, ui: &mut Ui, body: Rect, builtins: &[ExportPreset]) {
     sync_draft(app);
     let top = body.top() - TAB_ROW_HEIGHT;
     let names = crate::export_window::template_groups(app, builtins).1;
@@ -504,7 +504,7 @@ fn template_panes(app: &mut TextureCraftApp, ui: &mut Ui, body: Rect, builtins: 
 
 /// Select template `name` from outside the list (the Settings tab's dropdown); an unfinished
 /// edit of the current one is asked about first.
-pub fn select(app: &mut TextureCraftApp, name: String) {
+pub fn select(app: &mut AddTextureApp, name: String) {
     if name != app.ui.export.preset && unfinished(app).is_some() {
         app.ui.export.ask = Some(Ask::Leave(ListAction::Select(name)));
     } else {
@@ -535,7 +535,7 @@ pub(crate) fn naming_pattern(ui: &mut Ui, window_right: f32, y: f32) {
 }
 
 /// The Presets list in `column` with its header's tools; a right click offers Rename, Duplicate and Remove, F2 renames
-fn preset_list(app: &mut TextureCraftApp, ui: &mut Ui, column: Rect, top: f32, names: &[String]) -> Option<ListAction> {
+fn preset_list(app: &mut AddTextureApp, ui: &mut Ui, column: Rect, top: f32, names: &[String]) -> Option<ListAction> {
     let look = ExportLook::get(ui.ctx());
     let mut act = None;
     let selected_name = app.ui.export.preset.clone();
@@ -554,7 +554,7 @@ fn preset_list(app: &mut TextureCraftApp, ui: &mut Ui, column: Rect, top: f32, n
         act = Some(ListAction::Duplicate(selected_name.clone()));
     }
 
-    // TextureCraft's template files: a focusable menu, as the row's right click is pointer only
+    // ADD Texture's template files: a focusable menu, as the row's right click is pointer only
     let actions = drawn::icon_button(ui, icon_at(3.0), ic::DOTS_THREE, PRESET_ICON_SIZE, tr("Template actions"), true, false);
     let opened_now = actions.clicked();
     egui::Popup::menu(&actions).id(ui.make_persistent_id("exp_template_actions")).show(|ui| template_file_items(ui, &mut act, true, opened_now));
@@ -603,7 +603,7 @@ fn preset_list(app: &mut TextureCraftApp, ui: &mut Ui, column: Rect, top: f32, n
                                 act = Some(ListAction::Remove(name.clone()));
                             }
 
-                            // TextureCraft's template files, after the reference's entries
+                            // ADD Texture's template files, after the reference's entries
                             ui.separator();
                             template_file_items(ui, &mut act, *name == selected_name, false);
                         });
@@ -654,12 +654,12 @@ fn preset_row(ui: &mut Ui, rect: Rect, name: &str, label: &str, selected: bool, 
 }
 
 /// The error of the selected template's draft when it does not validate: that edit is not saved.
-fn unfinished(app: &TextureCraftApp) -> Option<String> {
+fn unfinished(app: &AddTextureApp) -> Option<String> {
     app.ui.export.draft.as_ref().and_then(|d| d.validate().err()).map(|e| e.to_string())
 }
 
 /// Run `act`; deleting a template and leaving one with an unfinished edit ask first.
-fn apply(app: &mut TextureCraftApp, ctx: &egui::Context, act: ListAction) {
+fn apply(app: &mut AddTextureApp, ctx: &egui::Context, act: ListAction) {
     let leaves = match &act {
         ListAction::Select(name) | ListAction::StartRename(name) => *name != app.ui.export.preset,
         ListAction::New | ListAction::Duplicate(_) | ListAction::Imported(_) => true,
@@ -674,7 +674,7 @@ fn apply(app: &mut TextureCraftApp, ctx: &egui::Context, act: ListAction) {
     }
 }
 
-fn perform(app: &mut TextureCraftApp, ctx: &egui::Context, act: ListAction) {
+fn perform(app: &mut AddTextureApp, ctx: &egui::Context, act: ListAction) {
     app.ui.export.renaming = None;
     match act {
         ListAction::Select(name) => app.ui.export.preset = name,
@@ -700,7 +700,7 @@ fn perform(app: &mut TextureCraftApp, ctx: &egui::Context, act: ListAction) {
     }
 }
 
-fn remove(app: &mut TextureCraftApp, name: String) {
+fn remove(app: &mut AddTextureApp, name: String) {
     if app.run("export.preset.remove", json!({ "name": name })).is_some() {
         if app.ui.export.preset == name {
             app.ui.export.preset = crate::state::ExportUi::default().preset;
@@ -711,7 +711,7 @@ fn remove(app: &mut TextureCraftApp, name: String) {
 }
 
 /// The open question, if any: Escape or Cancel keeps things as they are.
-pub(crate) fn ask(app: &mut TextureCraftApp, ctx: &egui::Context) {
+pub(crate) fn ask(app: &mut AddTextureApp, ctx: &egui::Context) {
     let Some(question) = app.ui.export.ask.clone() else { return };
 
     // The edit was fixed while the question was open: nothing is dropped any more
@@ -760,7 +760,7 @@ pub(crate) fn ask(app: &mut TextureCraftApp, ctx: &egui::Context) {
 }
 
 /// Save `preset` as a new user preset (renamed when its name is taken) and select it.
-fn save_new(app: &mut TextureCraftApp, preset: &ExportPreset) -> Option<String> {
+fn save_new(app: &mut AddTextureApp, preset: &ExportPreset) -> Option<String> {
     let v = serde_json::to_value(preset).ok()?;
     let r = app.run("export.preset.save", json!({ "preset": v, "unique": true }))?;
     let name = r.get("name").and_then(Value::as_str)?.to_string();
@@ -768,7 +768,7 @@ fn save_new(app: &mut TextureCraftApp, preset: &ExportPreset) -> Option<String> 
     Some(name)
 }
 
-fn rename(app: &mut TextureCraftApp, name: &str) {
+fn rename(app: &mut AddTextureApp, name: &str) {
     let Some(mut p) = app.ui.export.draft.clone() else { return };
     if name.is_empty() || name == p.name {
         return;
@@ -785,7 +785,7 @@ fn rename(app: &mut TextureCraftApp, name: &str) {
 }
 
 /// Add an imported preset (renamed when its name is taken) and select it.
-pub fn import(app: &mut TextureCraftApp, preset: &ExportPreset) {
+pub fn import(app: &mut AddTextureApp, preset: &ExportPreset) {
     if unfinished(app).is_some() {
         app.ui.export.ask = Some(Ask::Leave(ListAction::Imported(preset.clone())));
     } else {
@@ -793,18 +793,18 @@ pub fn import(app: &mut TextureCraftApp, preset: &ExportPreset) {
     }
 }
 
-fn add_imported(app: &mut TextureCraftApp, preset: &ExportPreset) {
+fn add_imported(app: &mut AddTextureApp, preset: &ExportPreset) {
     if let Some(name) = save_new(app, preset) {
         app.toast(trf("Imported template \"{name}\"", &[("name", &name)]), false);
     }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn import_file(app: &mut TextureCraftApp, _ctx: &egui::Context) {
+fn import_file(app: &mut AddTextureApp, _ctx: &egui::Context) {
     use crate::file_dialogs::{Bound, FileDialog};
     app.ask_file(FileDialog::open().filter(tr("Export template"), &["json"]), Bound::App, |app, paths| {
         let Some(path) = paths.first() else { return };
-        match texturecraft_engine::formats::load_preset(path) {
+        match add_texture_engine::formats::load_preset(path) {
             Ok(p) => import(app, &p),
             Err(e) => app.toast(trf("Couldn't import {name}: {error}", &[("name", &path.display()), ("error", &e)]), true),
         }
@@ -812,14 +812,14 @@ fn import_file(app: &mut TextureCraftApp, _ctx: &egui::Context) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn import_file(_app: &mut TextureCraftApp, ctx: &egui::Context) {
+fn import_file(_app: &mut AddTextureApp, ctx: &egui::Context) {
     crate::web_files::import_preset(ctx);
 }
 
-fn export_file(app: &mut TextureCraftApp) {
+fn export_file(app: &mut AddTextureApp) {
     let Some(p) = selected(app) else { return };
     let name = format!("{}.json", sanitize_file_stem(&p.name));
-    let json = match texturecraft_engine::formats::preset_to_json(&p) {
+    let json = match add_texture_engine::formats::preset_to_json(&p) {
         Ok(json) => json,
         Err(e) => {
             export_failed(app, &e);
@@ -829,17 +829,17 @@ fn export_file(app: &mut TextureCraftApp) {
     write_json(app, p.name, name, json);
 }
 
-fn export_failed(app: &mut TextureCraftApp, error: &dyn std::fmt::Display) {
+fn export_failed(app: &mut AddTextureApp, error: &dyn std::fmt::Display) {
     app.toast(trf("Couldn't export the template: {error}", &[("error", error)]), true);
 }
 
-fn exported(app: &mut TextureCraftApp, name: &str, to: &str) {
+fn exported(app: &mut AddTextureApp, name: &str, to: &str) {
     app.toast(trf("Exported template \"{name}\" to {path}", &[("name", &name), ("path", &to)]), false);
 }
 
 /// Asks where to save `json` with the native dialog.
 #[cfg(not(target_arch = "wasm32"))]
-fn write_json(app: &mut TextureCraftApp, preset: String, name: String, json: String) {
+fn write_json(app: &mut AddTextureApp, preset: String, name: String, json: String) {
     use crate::file_dialogs::{Bound, FileDialog};
     app.ask_file(FileDialog::save().filter(tr("Export template"), &["json"]).file_name(name), Bound::App, move |app, paths| {
         let Some(path) = paths.first() else { return };
@@ -851,7 +851,7 @@ fn write_json(app: &mut TextureCraftApp, preset: String, name: String, json: Str
 }
 
 #[cfg(target_arch = "wasm32")]
-fn write_json(app: &mut TextureCraftApp, preset: String, name: String, json: String) {
+fn write_json(app: &mut AddTextureApp, preset: String, name: String, json: String) {
     match crate::web_files::download(&name, json.as_bytes()) {
         Ok(()) => exported(app, &preset, &name),
         Err(e) => export_failed(app, &e),
@@ -859,17 +859,17 @@ fn write_json(app: &mut TextureCraftApp, preset: String, name: String, json: Str
 }
 
 /// Read the user's templates: the library folder on the desktop, the app storage on the web.
-pub fn load_library(app: &mut TextureCraftApp, storage: Option<&dyn eframe::Storage>) {
+pub fn load_library(app: &mut AddTextureApp, storage: Option<&dyn eframe::Storage>) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let _ = storage;
         let skipped = app.session.load_export_presets(crate::user_dir("export-presets"));
-        app.session.log.warnings(texturecraft_engine::log::LIBRARY_SOURCE, skipped.into_iter().map(|w| format!("Export template skipped: {w}")));
+        app.session.log.warnings(add_texture_engine::log::LIBRARY_SOURCE, skipped.into_iter().map(|w| format!("Export template skipped: {w}")));
     }
     #[cfg(target_arch = "wasm32")]
     for preset in storage.and_then(|s| eframe::get_value::<Vec<ExportPreset>>(s, STORAGE_KEY)).unwrap_or_default() {
         if let Err(error) = app.session.export_presets.restore(preset) {
-            app.session.log.warnings(texturecraft_engine::log::LIBRARY_SOURCE, [format!("Export template skipped: {error}")]);
+            app.session.log.warnings(add_texture_engine::log::LIBRARY_SOURCE, [format!("Export template skipped: {error}")]);
         }
     }
 }
@@ -878,7 +878,7 @@ pub fn load_library(app: &mut TextureCraftApp, storage: Option<&dyn eframe::Stor
 const STORAGE_KEY: &str = "export_presets";
 
 /// Keep the user's templates in the app storage (the web has no library folder).
-pub fn save_library(app: &TextureCraftApp, storage: &mut dyn eframe::Storage) {
+pub fn save_library(app: &AddTextureApp, storage: &mut dyn eframe::Storage) {
     #[cfg(target_arch = "wasm32")]
     eframe::set_value(storage, STORAGE_KEY, &app.session.export_presets.list);
     #[cfg(not(target_arch = "wasm32"))]
@@ -886,7 +886,7 @@ pub fn save_library(app: &TextureCraftApp, storage: &mut dyn eframe::Storage) {
 }
 
 /// The selected template's output maps in `column`, editable for user templates
-fn outputs(app: &mut TextureCraftApp, ui: &mut Ui, column: Rect, top: f32) {
+fn outputs(app: &mut AddTextureApp, ui: &mut Ui, column: Rect, top: f32) {
     let look = ExportLook::get(ui.ctx());
     let tokens = Tokens::get(ui.ctx());
     let (mut preset, editable) = match (&app.ui.export.draft, selected(app)) {
@@ -1053,7 +1053,7 @@ fn outputs(app: &mut TextureCraftApp, ui: &mut Ui, column: Rect, top: f32) {
 
 /// Keep the edited draft; save it when valid. `origin` gives each map's index in the saved
 /// template: once saved, the texture set overrides of the maps follow them.
-fn commit(app: &mut TextureCraftApp, preset: ExportPreset, mut origin: Vec<Option<usize>>) {
+fn commit(app: &mut AddTextureApp, preset: ExportPreset, mut origin: Vec<Option<usize>>) {
     if preset.validate().is_ok()
         && let Ok(v) = serde_json::to_value(&preset)
         && app.run("export.preset.save", json!({ "preset": v })).is_some()
@@ -1067,7 +1067,7 @@ fn commit(app: &mut TextureCraftApp, preset: ExportPreset, mut origin: Vec<Optio
 }
 
 /// The `export.plan` and `export.preview` params of `preset` for the current texture set with the window's settings
-fn plan_params(app: &TextureCraftApp, preset: &ExportPreset) -> Result<Value, String> {
+fn plan_params(app: &AddTextureApp, preset: &ExportPreset) -> Result<Value, String> {
     let mut params = crate::export_window::set_params(app, app.session.ts());
     let export = &app.ui.export;
     let same_template = params.get("preset").and_then(Value::as_str) == Some(export.preset.as_str());
@@ -1090,8 +1090,8 @@ fn plan_params(app: &TextureCraftApp, preset: &ExportPreset) -> Result<Value, St
 }
 
 /// The file each map of `params`' template writes for the texture set (None: no sources), via `export.plan`; a PSD's maps each get the file and their layer
-fn planned_outputs(app: &mut TextureCraftApp, params: &Value) -> Result<Vec<Option<PlannedOutput>>, String> {
-    let plan = texturecraft_engine::execute(&mut app.session, "export.plan", params).map_err(|e| e.to_string())?;
+fn planned_outputs(app: &mut AddTextureApp, params: &Value) -> Result<Vec<Option<PlannedOutput>>, String> {
+    let plan = add_texture_engine::execute(&mut app.session, "export.plan", params).map_err(|e| e.to_string())?;
     let map_count = params.pointer("/preset/maps").and_then(Value::as_array).map_or(0, Vec::len);
     let index = |value: &Value| value.get("map").and_then(Value::as_u64).and_then(|i| usize::try_from(i).ok());
 
@@ -1382,7 +1382,7 @@ fn source_of(map: &MapSpec, target: ChannelTarget) -> Option<&SourceRef> {
 }
 
 /// The choices of the drop popup ("Which part of <map>?"): "Red, green and blue" only for a colour map on
-/// the RGB swatch; None marks a choice TextureCraft cannot read yet (a map's gray or alpha)
+/// the RGB swatch; None marks a choice ADD Texture cannot read yet (a map's gray or alpha)
 fn source_choices(source: &SourceRef, target: ChannelTarget) -> Vec<(&'static str, Option<SourcePick>)> {
     if source.components() != 3 {
         return vec![(n_("Gray value"), Some(SourcePick::Component(0))), (n_("Alpha channel"), None)];
@@ -1436,7 +1436,7 @@ fn read_channel_name(map: &MapSpec, source: &SourceRef, target: ChannelTarget) -
 
 /// A swatch's tooltip: "Empty (writes black)" ("Empty (writes white)" for alpha) when empty, the
 /// other way round when the swatch is inverted, else "<map>, <part>"; another constant
-/// (TextureCraft's own) gives its value
+/// (ADD Texture's own) gives its value
 fn swatch_tooltip(map: &MapSpec, source: &SourceRef, target: ChannelTarget, inverted: bool) -> String {
     let alpha = target == ChannelTarget::One(Dest::A);
     let cleared = if alpha { CLEARED_ALPHA } else { CLEARED_VALUE };
@@ -1608,7 +1608,7 @@ fn channel_swatches(ui: &mut Ui, area: Rect, index: usize, map: &mut MapSpec, sp
     changed
 }
 
-/// TextureCraft's own swatch tools on the right click (the reference has none there): invert,
+/// ADD Texture's own swatch tools on the right click (the reference has none there): invert,
 /// constants and the output map's channel layout. True when the map changed.
 fn swatch_extras_menu(ui: &mut Ui, map: &mut MapSpec, target: ChannelTarget) -> bool {
     let mut changed = false;
@@ -1768,7 +1768,7 @@ fn source_channel_popup(ui: &Ui, pending: &mut Option<PendingDrop>, maps: &mut [
             }
         });
     // The app's shortcuts can consume Escape before the popup sees it, so read the raw event too; the runtime keeps an
-    // Escape nothing of TextureCraft's has focus for as the window's cancel, which the framework reads
+    // Escape nothing of ADD Texture's has focus for as the window's cancel, which the framework reads
     let escaped = crate::framework::escape_pressed(ui.ctx())
         || ui.input(|input| input.raw.events.iter().any(|event| matches!(event, egui::Event::Key { key: egui::Key::Escape, pressed: true, .. })));
     if picked.is_some() || escaped || shown.is_none_or(|menu| menu.response.should_close()) {
@@ -1781,7 +1781,7 @@ fn source_channel_popup(ui: &Ui, pending: &mut Option<PendingDrop>, maps: &mut [
 }
 
 /// The maps the selected template's outputs read, with their colours, for the panes' markers
-fn marked_sources(app: &TextureCraftApp) -> Vec<(SourceRef, Color32)> {
+fn marked_sources(app: &AddTextureApp) -> Vec<(SourceRef, Color32)> {
     let Some(preset) = app.ui.export.draft.clone().or_else(|| selected(app)) else { return Vec::new() };
 
     let sources = preset.maps.iter().flat_map(|map| map.channels.iter().map(|(_, source)| source));
@@ -1890,8 +1890,8 @@ mod tests {
         use crate::state::{MapExport, SetExport};
         use egui_kittest::Harness;
 
-        let session = texturecraft_engine::sample_session(256, 64).unwrap();
-        let mut harness = Harness::builder().with_context_setup(crate::framework::install_headless).build_eframe(|cc| TextureCraftApp::new(cc, session));
+        let session = add_texture_engine::sample_session(256, 64).unwrap();
+        let mut harness = Harness::builder().with_context_setup(crate::framework::install_headless).build_eframe(|cc| AddTextureApp::new(cc, session));
         let app = harness.state_mut();
         let ts = app.session.ts();
         let saved = app.session.export_preset("Unreal Engine (Packed)").unwrap();
@@ -1921,13 +1921,13 @@ mod tests {
 
     #[test]
     fn tiled_raster_and_psd_previews_describe_the_whole_atlas() {
+        use add_texture_engine::Session;
+        use add_texture_engine::geom::primitives::udim_plane;
         use egui_kittest::Harness;
         use egui_kittest::kittest::Queryable as _;
-        use texturecraft_engine::Session;
-        use texturecraft_engine::geom::primitives::udim_plane;
 
         let session = Session::new_project("Tiles", udim_plane(), "builtin:udim_plane", None, 128).unwrap();
-        let mut harness = Harness::builder().with_context_setup(crate::framework::install_headless).build_eframe(|cc| TextureCraftApp::new(cc, session));
+        let mut harness = Harness::builder().with_context_setup(crate::framework::install_headless).build_eframe(|cc| AddTextureApp::new(cc, session));
         let app = harness.state_mut();
         let mut preset = app.session.export_preset("Separate maps").unwrap();
         preset.maps.truncate(2);

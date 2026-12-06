@@ -1,9 +1,9 @@
 //! Layer clipboard (copy, cut, paste across texture sets), flatten, and resampling of painted
 //! pixels when a texture set changes size.
 
+use add_texture_core::{Channel, ChannelKind, LayerId, LayerKind};
+use add_texture_texel::TileImage;
 use serde_json::{Value, json};
-use texturecraft_core::{Channel, ChannelKind, LayerId, LayerKind};
-use texturecraft_texel::TileImage;
 
 use crate::commands::{CommandSpec, boolp, has_layer, layer_param};
 use crate::session::{Document, StackTarget};
@@ -45,7 +45,7 @@ fn can_paste(s: &Session) -> std::result::Result<(), String> {
 
 /// Encoded "nothing painted" texel for a channel image (value 0, coverage 0).
 pub(crate) fn empty_texel(c: Channel) -> Vec<u16> {
-    let zero = if c.kind() == ChannelKind::Signed { texturecraft_texel::to_u16_signed(0.0) } else { 0 };
+    let zero = if c.kind() == ChannelKind::Signed { add_texture_texel::to_u16_signed(0.0) } else { 0 };
     let mut v = vec![zero; c.components()];
     v.push(0);
     v
@@ -59,7 +59,7 @@ pub(crate) fn fit(img: &TileImage, (w, h): (u32, u32), empty: &[u16]) -> TileIma
 /// `ts`, above `above` (or inside it when `inside`). Pixels are resampled to the target set's
 /// resolution. Returns the new id.
 pub(crate) fn copy_tree(src: &Document, id: LayerId, s: &mut Document, ts: usize, above: Option<LayerId>, inside: bool, depth: usize) -> Result<LayerId> {
-    if depth > texturecraft_core::project::MAX_DEPTH {
+    if depth > add_texture_core::project::MAX_DEPTH {
         return Err(EngineError::Other("layer groups nested too deeply".into()));
     }
 
@@ -111,7 +111,7 @@ pub(crate) fn copy_tree(src: &Document, id: LayerId, s: &mut Document, ts: usize
 }
 
 /// Retarget saved seed resets to the layers and effects of the new folder.
-fn remap_seed_records(source: &texturecraft_core::Project, destination: &mut texturecraft_core::Project, original: LayerId, copy: LayerId) -> Result<()> {
+fn remap_seed_records(source: &add_texture_core::Project, destination: &mut add_texture_core::Project, original: LayerId, copy: LayerId) -> Result<()> {
     let mut pairs = vec![(original, copy)];
     let mut ids = std::collections::HashMap::new();
     while let Some((original, copy)) = pairs.pop() {
@@ -120,7 +120,7 @@ fn remap_seed_records(source: &texturecraft_core::Project, destination: &mut tex
         ids.insert(original, copy);
         pairs.extend(old.children().iter().copied().zip(new.children().iter().copied()));
 
-        fn effect_ids(layer: &texturecraft_core::Layer) -> impl Iterator<Item = LayerId> {
+        fn effect_ids(layer: &add_texture_core::Layer) -> impl Iterator<Item = LayerId> {
             layer.content_effects.iter().chain(layer.mask.iter().flat_map(|mask| &mask.effects)).map(|effect| effect.id)
         }
 
@@ -232,9 +232,9 @@ fn flatten(s: &mut Session, p: &Value) -> Result<Value> {
 impl Session {
     /// Layer `id` of texture set `ts` alone (content times mask) as premultiplied tiles per
     /// channel over the set's covered tiles. None for folders or a set not ready.
-    pub(crate) fn flatten(&self, ts: usize, id: LayerId) -> Option<Vec<texturecraft_compose::eval::FlatTile>> {
+    pub(crate) fn flatten(&self, ts: usize, id: LayerId) -> Option<Vec<add_texture_compose::eval::FlatTile>> {
         let tiles: Vec<(u32, u32)> = self.caches.get(ts)?.covered_tiles.iter().copied().collect();
-        self.with_inputs(ts, |inp| texturecraft_compose::flatten_layer(inp, id, &tiles))
+        self.with_inputs(ts, |inp| add_texture_compose::flatten_layer(inp, id, &tiles))
     }
 }
 

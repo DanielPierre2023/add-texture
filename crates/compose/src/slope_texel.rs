@@ -1,6 +1,6 @@
 //! What a Blur Slope filter reads for one texel: its source's slope, then the values downhill of it
 
-use texturecraft_core::{SlopeBlending, SourceSlopeBlur, SourceWarp};
+use add_texture_core::{SlopeBlending, SourceSlopeBlur, SourceWarp};
 
 use crate::eval::LINE_SAMPLES;
 use crate::warp_source_sample::WarpSourceSample;

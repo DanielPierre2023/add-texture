@@ -1,5 +1,5 @@
 use crate::{BakeError, MAX_TEXELS};
-use texturecraft_geom::glam::Vec2;
+use add_texture_geom::glam::Vec2;
 
 pub const MAX_DABS: usize = 200_000;
 

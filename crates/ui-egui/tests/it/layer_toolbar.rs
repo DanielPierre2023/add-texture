@@ -1,14 +1,14 @@
 //! The Layers panel's top row: Add effect greys what can't go where the selection is, Add mask adds a mask with its effect, and
 //! Bitmap adds nothing until a texture is picked
 
+use add_texture_engine::core::{Channel, EffectKind, LayerId, Source};
+use add_texture_engine::paint::alphas;
+use add_texture_engine::{StackTarget, execute};
+use add_texture_ui_egui::AddTextureApp;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, EffectKind, LayerId, Source};
-use texturecraft_engine::paint::alphas;
-use texturecraft_engine::{StackTarget, execute};
-use texturecraft_ui_egui::TextureCraftApp;
 
 use crate::{BAKE_RESOLUTION, SETTLE_FRAMES, STARTUP_FRAMES, TEXTURE_RESOLUTION, click_at, click_widget};
 
@@ -22,26 +22,26 @@ const TOOLTIP_DELAY_FRAMES: usize = 60;
 const EDGE_TOLERANCE: f32 = 1.0;
 
 /// The app with a selected fill layer, its content the target
-fn app() -> (Harness<'static, TextureCraftApp>, LayerId) {
-    let mut session = texturecraft_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
+fn app() -> (Harness<'static, AddTextureApp>, LayerId) {
+    let mut session = add_texture_engine::sample_session(TEXTURE_RESOLUTION, BAKE_RESOLUTION).unwrap();
     let layer = LayerId(execute(&mut session, "layer.add.fill", &Value::Null).unwrap()["layer"].as_u64().unwrap());
     execute(&mut session, "layer.select", &json!({"layer": layer.0})).unwrap();
     let mut harness = Harness::builder()
         .with_size(WINDOW_SIZE)
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.state_mut().ui.prefs.language = "en".into();
     harness.run_steps(STARTUP_FRAMES);
     (harness, layer)
 }
 
 /// Opens the row's menu `menu` and clicks its item `item`
-fn pick(harness: &mut Harness<'_, TextureCraftApp>, menu: &str, item: &str) {
+fn pick(harness: &mut Harness<'_, AddTextureApp>, menu: &str, item: &str) {
     click_widget(harness, Role::Button, menu);
     click_widget(harness, Role::Button, item);
 }
 
-fn mask_kinds(harness: &Harness<'_, TextureCraftApp>, layer: LayerId) -> Vec<EffectKind> {
+fn mask_kinds(harness: &Harness<'_, AddTextureApp>, layer: LayerId) -> Vec<EffectKind> {
     let project = &harness.state().session.doc.project;
     project.layer(layer).unwrap().mask.as_ref().map(|mask| mask.effects.iter().map(|effect| effect.kind.clone()).collect()).unwrap_or_default()
 }
@@ -105,7 +105,7 @@ fn bitmap_opens_the_texture_picker_and_adds_the_mask_only_once_one_is_picked() {
     let tile = harness.get_by_label(&alpha.label).rect();
     click_at(&mut harness, tile.center());
     let kinds = mask_kinds(&harness, layer);
-    let name = texturecraft_engine::fill_alpha::resource_name(alpha);
+    let name = add_texture_engine::fill_alpha::resource_name(alpha);
     assert!(matches!(kinds.as_slice(), [EffectKind::Fill { source: Source::Image { name: read, .. }, .. }] if *read == name), "{kinds:?}");
 }
 
@@ -142,8 +142,8 @@ fn narrow_layers() -> egui::Rect {
 /// In a narrow floating Layers panel the add-layer buttons and Remove wrap inside it, where a click still reaches them
 #[test]
 fn a_narrow_layers_panel_keeps_every_toolbar_button_inside_and_clickable() {
+    use add_texture_ui_egui::docking::{Dock, Panel, permissions};
     use craft_behavior::dock::Action;
-    use texturecraft_ui_egui::docking::{Dock, Panel, permissions};
 
     let (mut harness, _) = app();
     let mut workspace = harness.state().ui.dock.workspace().clone();
@@ -158,7 +158,7 @@ fn a_narrow_layers_panel_keeps_every_toolbar_button_inside_and_clickable() {
         assert!(button.left() >= left && button.right() <= left + width, "{label} at {button:?} stays inside the panel");
     }
 
-    let layers = |harness: &Harness<'_, TextureCraftApp>| harness.state().session.doc.project.layers.len();
+    let layers = |harness: &Harness<'_, AddTextureApp>| harness.state().session.doc.project.layers.len();
     let before = layers(&harness);
     let folder = harness.get_by_role_and_label(Role::Button, "Add folder").rect();
     click_at(&mut harness, folder.center());
@@ -185,12 +185,12 @@ fn a_toolbar_tooltip_shows_above_its_button_off_the_layer_rows() {
 }
 
 /// Where the Layers panel's channel list shows `current`, if it does (the topmost list showing it: Properties sits below)
-fn channel_list(harness: &Harness<'_, TextureCraftApp>, current: &str) -> Option<egui::Rect> {
+fn channel_list(harness: &Harness<'_, AddTextureApp>, current: &str) -> Option<egui::Rect> {
     harness.query_all_by_role_and_label(Role::ComboBox, current).map(|node| node.rect()).min_by(|a, b| a.top().total_cmp(&b.top()))
 }
 
 /// Opens the Layers panel's channel list showing `current` and picks `item` in it (the nearest `item` under the list)
-fn pick_channel(harness: &mut Harness<'_, TextureCraftApp>, current: &str, item: &str) {
+fn pick_channel(harness: &mut Harness<'_, AddTextureApp>, current: &str, item: &str) {
     let list = channel_list(harness, current).unwrap();
     click_at(harness, list.center());
 

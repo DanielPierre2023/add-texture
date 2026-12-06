@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
-use texturecraft_bake::NamePair;
-use texturecraft_core::{BakedMap, MeshMatchMode, Project};
+use add_texture_bake::NamePair;
+use add_texture_core::{BakedMap, MeshMatchMode, Project};
 
 use super::{BakeHighState, BakeLogHigh, BakeLogMap, BakeLogMatching, BakeMapState, BakeMesh};
 use crate::Session;

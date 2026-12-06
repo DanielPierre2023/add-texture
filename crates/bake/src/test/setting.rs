@@ -1,5 +1,5 @@
 use super::*;
-use texturecraft_core::{
+use add_texture_core::{
     AmbientOcclusionAttenuation, HeightNormalization, IdColorSource, MeshMatchMode, PositionAxis, PositionNormalizationScale, ThicknessNormalization,
 };
 

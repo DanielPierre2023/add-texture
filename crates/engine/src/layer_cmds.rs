@@ -1,12 +1,12 @@
 //! Layer stack commands: add, remove, duplicate, select, rename, visibility, reorder, group,
 //! per-channel blending and fill sources.
 
-use serde_json::{Value, json};
-use texturecraft_core::{
+use add_texture_core::{
     Backface, BlendMode, Channel, ChannelBlend, ChannelKind, Decal, EffectKind, Fill, FillSymmetry, Filtering, ImageInput, Layer, LayerId, LayerKind,
     NormalFormat, Procedural, ProceduralKind, Project, Projection, Projector, Sampling, ScaleMode, ShapeCrop, Source, SymmetryKind, UvTransform, UvWrap,
 };
-use texturecraft_paint::alphas::{self, LibraryAlpha};
+use add_texture_paint::alphas::{self, LibraryAlpha};
+use serde_json::{Value, json};
 
 use crate::commands::{
     CommandSpec, always, bad, blend_param, boolp, channel_param, color_param, content_param, f32p, has_layer, layer_param, normal_format_param, strp, u64p,
@@ -19,7 +19,7 @@ mod fill_target;
 pub(crate) use fill_target::FillTarget;
 
 /// One full turn, in degrees (the brush's, so every angle wraps on the same turn)
-pub(crate) use texturecraft_paint::FULL_TURN_DEGREES;
+pub(crate) use add_texture_paint::FULL_TURN_DEGREES;
 
 /// The smallest scale or tiling a fill's placement takes
 pub const MIN_SCALE: f32 = 0.001;

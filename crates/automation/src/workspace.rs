@@ -15,7 +15,7 @@ use serde_json::Value;
 use crate::{AutomationError, bad};
 
 /// Largest file read through automation (the mesh importer's own limit).
-pub const MAX_READ_BYTES: u64 = texturecraft_engine::formats::mesh_import::MAX_MESH_FILE_BYTES;
+pub const MAX_READ_BYTES: u64 = add_texture_engine::formats::mesh_import::MAX_MESH_FILE_BYTES;
 
 /// Separate read and write directory capabilities. A missing authority fails closed.
 #[derive(Clone, Default)]
@@ -276,7 +276,7 @@ mod tests {
     #[test]
     fn registry_path_params_are_classified() {
         let probe = json!({"path": "/outside/probe", "dir": "/outside", "mesh": "/outside/m.obj"});
-        let open: Vec<&str> = texturecraft_engine::command_specs()
+        let open: Vec<&str> = add_texture_engine::command_specs()
             .iter()
             .filter(|c| c.params.contains("path") || c.params.contains("{dir"))
             .filter(|c| authorize_command(c.id, &probe).is_ok())

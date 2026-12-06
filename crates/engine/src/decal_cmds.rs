@@ -2,13 +2,13 @@
 //! (a decal fill with a planar projection), as a fill layer with a decal projection, and moving
 //! the frame of any planar or warp projection
 
-use serde_json::{Value, json};
-use texturecraft_compose::axis_frame::{placed_from_axis, placing_moves_pattern};
-use texturecraft_compose::frame_placement::{MIN_FRAME_SIDE, culling_folds, folded, longer_side, placed, placement as frame_placement};
-use texturecraft_core::{
+use add_texture_compose::axis_frame::{placed_from_axis, placing_moves_pattern};
+use add_texture_compose::frame_placement::{MIN_FRAME_SIDE, culling_folds, folded, longer_side, placed, placement as frame_placement};
+use add_texture_core::{
     Channel, Decal, DecalFlip, DecalSymmetry, Effect, EffectKind, Fill, Layer, LayerId, LayerKind, Mask, MaskBackground, Projection, Source,
 };
-use texturecraft_geom::glam::{Quat, Vec2, Vec3};
+use add_texture_geom::glam::{Quat, Vec2, Vec3};
+use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, always, bad, boolp, channel_param, f32p, layer_param, strp, u64p, vec3};
 use crate::layer_cmds::{FULL_TURN_DEGREES, MAX_PROJECTION_DEPTH};

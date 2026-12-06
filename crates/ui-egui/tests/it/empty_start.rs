@@ -1,16 +1,16 @@
 //! The app starts with no project and no popup; File > Close goes back to that empty state.
 
+use add_texture_engine::Session;
+use add_texture_ui_egui::{AddTextureApp, menus};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use texturecraft_engine::Session;
-use texturecraft_ui_egui::{TextureCraftApp, menus};
 
-fn harness(session: Session) -> Harness<'static, TextureCraftApp> {
+fn harness(session: Session) -> Harness<'static, AddTextureApp> {
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
 
     // The exact-text checks below need English, whatever the OS language is
     harness.state_mut().ui.prefs.language = "en".into();
@@ -18,16 +18,16 @@ fn harness(session: Session) -> Harness<'static, TextureCraftApp> {
     harness
 }
 
-fn empty() -> Harness<'static, TextureCraftApp> {
+fn empty() -> Harness<'static, AddTextureApp> {
     harness(Session::closed().unwrap())
 }
 
-fn open_project() -> Harness<'static, TextureCraftApp> {
-    harness(texturecraft_engine::sample_session(256, 64).unwrap())
+fn open_project() -> Harness<'static, AddTextureApp> {
+    harness(add_texture_engine::sample_session(256, 64).unwrap())
 }
 
 /// Texts painted this frame as (text, left edge)
-fn painted(harness: &Harness<'static, TextureCraftApp>) -> Vec<(String, f32)> {
+fn painted(harness: &Harness<'static, AddTextureApp>) -> Vec<(String, f32)> {
     harness
         .output()
         .shapes
@@ -39,11 +39,11 @@ fn painted(harness: &Harness<'static, TextureCraftApp>) -> Vec<(String, f32)> {
         .collect()
 }
 
-fn has_camera_picker(harness: &Harness<'static, TextureCraftApp>) -> bool {
+fn has_camera_picker(harness: &Harness<'static, AddTextureApp>) -> bool {
     painted(harness).iter().any(|(text, _)| text == "Default camera")
 }
 
-fn invoke(harness: &mut Harness<'static, TextureCraftApp>, id: &str) {
+fn invoke(harness: &mut Harness<'static, AddTextureApp>, id: &str) {
     let ctx = harness.ctx.clone();
     menus::invoke(harness.state_mut(), &ctx, id);
     harness.run_steps(3);
@@ -171,7 +171,7 @@ fn creating_or_opening_a_project_from_the_empty_state_works() {
     let samples_folder = directory.join("Samples");
     std::fs::create_dir(&samples_folder).unwrap();
     let file = samples_folder.join("Material Ball.tcraft");
-    let sample = Session::new_project("Chosen sample", texturecraft_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
+    let sample = Session::new_project("Chosen sample", add_texture_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
     std::fs::write(&file, sample.to_project_bytes().unwrap()).unwrap();
     let mut harness = empty();
     harness.state_mut().samples_folder = samples_folder.clone();
@@ -179,10 +179,10 @@ fn creating_or_opening_a_project_from_the_empty_state_works() {
     let started_in = std::rc::Rc::new(std::cell::RefCell::new(None));
     let recorded = started_in.clone();
     harness.state_mut().file_dialogs.set_override(Some(Box::new(move |request| {
-        if let texturecraft_ui_egui::file_dialogs::Request::File(dialog) = request {
+        if let add_texture_ui_egui::file_dialogs::Request::File(dialog) = request {
             *recorded.borrow_mut() = dialog.directory.clone();
         }
-        texturecraft_ui_egui::file_dialogs::Answer::Paths(vec![picked.clone()])
+        add_texture_ui_egui::file_dialogs::Answer::Paths(vec![picked.clone()])
     })));
 
     invoke(&mut harness, "project.sample");
@@ -218,17 +218,14 @@ fn close_drops_the_pending_resize_and_the_viewport_images() {
 
     assert!(harness.state().resize.is_some(), "a resize is running");
 
-    let had_image = texturecraft_ui_egui::control::screenshot(harness.state(), texturecraft_ui_egui::viewport::VIEW_3D).is_some();
+    let had_image = add_texture_ui_egui::control::screenshot(harness.state(), add_texture_ui_egui::viewport::VIEW_3D).is_some();
 
     invoke(&mut harness, "file.close");
 
     assert!(harness.state().resize.is_none(), "Close drops the resize of the closed project");
     assert!(!harness.state().session.modified, "a late resize result does not mark the empty project modified");
     if had_image {
-        assert!(
-            texturecraft_ui_egui::control::screenshot(harness.state(), texturecraft_ui_egui::viewport::VIEW_3D).is_none(),
-            "no image of the closed project"
-        );
+        assert!(add_texture_ui_egui::control::screenshot(harness.state(), add_texture_ui_egui::viewport::VIEW_3D).is_none(), "no image of the closed project");
     }
 }
 
@@ -256,7 +253,7 @@ fn control_project_replacement_discards_the_old_resize() {
     let owners_before = resize_progress.strong_count();
 
     let ctx = harness.ctx.clone();
-    let reply = texturecraft_ui_egui::control::handle(
+    let reply = add_texture_ui_egui::control::handle(
         harness.state_mut(),
         &ctx,
         "command.run",
@@ -292,11 +289,11 @@ fn control_close_rejects_a_viewport_capture_before_the_next_frame() {
     let mut harness = open_project();
     let ctx = harness.ctx.clone();
 
-    let reply = texturecraft_ui_egui::control::handle(harness.state_mut(), &ctx, "command.run", &json!({"id": "file.close"}));
+    let reply = add_texture_ui_egui::control::handle(harness.state_mut(), &ctx, "command.run", &json!({"id": "file.close"}));
 
     assert_eq!(reply["ok"], true);
     assert!(!harness.state().session.project_open);
-    assert!(texturecraft_ui_egui::control::screenshot(harness.state(), texturecraft_ui_egui::viewport::VIEW_3D).is_none());
+    assert!(add_texture_ui_egui::control::screenshot(harness.state(), add_texture_ui_egui::viewport::VIEW_3D).is_none());
 }
 
 #[test]
@@ -305,7 +302,7 @@ fn control_close_dismisses_the_export_dialog() {
     harness.state_mut().ui.windows.export = true;
     let ctx = harness.ctx.clone();
 
-    let reply = texturecraft_ui_egui::control::handle(harness.state_mut(), &ctx, "command.run", &json!({"id": "file.close"}));
+    let reply = add_texture_ui_egui::control::handle(harness.state_mut(), &ctx, "command.run", &json!({"id": "file.close"}));
 
     assert_eq!(reply["ok"], true);
     assert!(!harness.state().session.project_open);
@@ -327,7 +324,7 @@ fn uploaded_project_replacement_discards_the_old_resize() {
     let resize_progress = std::sync::Arc::downgrade(&harness.state().resize.as_ref().unwrap().progress);
     let owners_before = resize_progress.strong_count();
 
-    texturecraft_ui_egui::web_files::load(harness.state_mut(), "replacement.tcraft", bytes);
+    add_texture_ui_egui::web_files::load(harness.state_mut(), "replacement.tcraft", bytes);
 
     assert!(harness.state().session.project_open);
     assert!(harness.state().resize.is_none(), "the previous project's resize must be discarded");
@@ -355,7 +352,7 @@ fn uploaded_project_replacement_discards_the_old_resize() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn file_new_discards_the_old_resize() {
-    let path = std::env::temp_dir().join(format!("texturecraft-file-new-resize-{}.obj", std::process::id()));
+    let path = std::env::temp_dir().join(format!("add-texture-file-new-resize-{}.obj", std::process::id()));
     std::fs::write(&path, "v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nf 1/1 2/2 3/3\n").unwrap();
     let mut harness = open_project();
     harness.state_mut().start_resize(0, 128);
@@ -380,7 +377,7 @@ fn closed_session_rejects_project_control_operations() {
         let mut harness = empty();
         let ctx = harness.ctx.clone();
 
-        let reply = texturecraft_ui_egui::control::handle(harness.state_mut(), &ctx, method, &params);
+        let reply = add_texture_ui_egui::control::handle(harness.state_mut(), &ctx, method, &params);
 
         assert_eq!(reply["ok"], false, "{method}: {reply}");
         assert!(reply["error"].as_str().unwrap().contains("no project is open"));

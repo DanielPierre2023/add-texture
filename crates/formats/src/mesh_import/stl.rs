@@ -1,6 +1,6 @@
 //! STL (binary and ASCII), read by the shared bounded mesh importer.
 
-use texturecraft_geom::glam::{Vec3, Vec4};
+use add_texture_geom::glam::{Vec3, Vec4};
 
 use super::{MAX_VERTICES, RawMesh, check_triangles};
 use crate::{FormatError, Result};
@@ -17,7 +17,7 @@ pub(crate) fn read(bytes: &[u8]) -> Result<RawMesh> {
     let has_colors = !scene.materials.is_empty();
     for mesh in scene.meshes {
         // The shared model groups colored facets into parts. Position indices still reflect
-        // source order, so merge the parts back into STL order for TextureCraft's raw mesh.
+        // source order, so merge the parts back into STL order for ADD Texture's raw mesh.
         let mut triangles = Vec::new();
         for part in mesh.parts {
             let material = part.material.and_then(|i| scene.materials.get(i));
@@ -36,7 +36,7 @@ pub(crate) fn read(bytes: &[u8]) -> Result<RawMesh> {
                 let p = mesh.positions.get(corner.position as usize).ok_or_else(|| FormatError::Invalid(format!("{KIND}: position index out of range")))?;
                 points[i] = Vec3::new(p[0] as f32, p[1] as f32, p[2] as f32);
             }
-            // Recompute per-facet normals as TextureCraft's old importer did; stored STL
+            // Recompute per-facet normals as ADD Texture's old importer did; stored STL
             // normals are often zero or disagree with the vertex winding.
             let normal = (points[1] - points[0]).cross(points[2] - points[0]).try_normalize().unwrap_or(Vec3::Y);
             raw.positions.extend_from_slice(&points);

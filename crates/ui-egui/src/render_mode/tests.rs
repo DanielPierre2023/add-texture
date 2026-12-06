@@ -6,8 +6,8 @@ use super::{
     LOADING_RESTART_S, MOTION_SETTLE_S, Motion, OrbitCamera, SETTLE_HOLD_MAX_S, SETTLE_HOLD_SAMPLES, gpu_scene_key, holds_previous, scene_key, show_image,
     take_in_textures, textures_loading, traced_size,
 };
-use texturecraft_engine::Session;
-use texturecraft_engine::geom::primitives;
+use add_texture_engine::Session;
+use add_texture_engine::geom::primitives;
 
 /// A small, fully composed sphere avoids unrelated texture-loading transitions.
 fn session() -> Session {
@@ -24,7 +24,7 @@ fn height_strength_changes_restart_the_gpu_scene_without_displacement() {
     let before = gpu_scene_key(&session);
     assert!(!session.doc.project.display.displacement);
 
-    texturecraft_engine::execute(&mut session, "textureSet.settings", &serde_json::json!({"heightStrength": 5.0})).unwrap();
+    add_texture_engine::execute(&mut session, "textureSet.settings", &serde_json::json!({"heightStrength": 5.0})).unwrap();
     session.update();
 
     assert_ne!(gpu_scene_key(&session), before, "the GPU shader must receive the new bump strength");
@@ -34,14 +34,14 @@ fn height_strength_changes_restart_the_gpu_scene_without_displacement() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn environment_cache_retains_source_identity_until_replaced() {
+    use add_texture_engine::compose::ImageRes;
     use std::sync::Arc;
-    use texturecraft_engine::compose::ImageRes;
 
     // The harness draws once; parallel translation tests must not change its language mid-frame
     let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut app = egui_kittest::Harness::builder()
         .with_context_setup(crate::framework::install_headless)
-        .build_eframe(|context| crate::TextureCraftApp::new(context, session()))
+        .build_eframe(|context| crate::AddTextureApp::new(context, session()))
         .into_state();
     app.session.doc.project.display.environment = "resource:environment".into();
     let source = Arc::new(ImageRes::new(2, 1, vec![[1.0, 0.0, 0.0, 1.0]; 2], false));
@@ -76,7 +76,7 @@ fn a_new_display_background_restarts_the_render() {
     let _language = crate::i18n::TEST_LANGUAGE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut app = egui_kittest::Harness::builder()
         .with_context_setup(crate::framework::install_headless)
-        .build_eframe(|context| crate::TextureCraftApp::new(context, session()))
+        .build_eframe(|context| crate::AddTextureApp::new(context, session()))
         .into_state();
     let before = super::key(&app, "scene", (64, 64));
     assert_eq!(super::key(&app, "scene", (64, 64)), before);
@@ -88,7 +88,7 @@ fn a_new_display_background_restarts_the_render() {
 
 /// Create one harness device, skipping unavailable or non-compute backends.
 #[cfg(not(target_arch = "wasm32"))]
-fn gpu_app() -> Option<crate::TextureCraftApp> {
+fn gpu_app() -> Option<crate::AddTextureApp> {
     use eframe::egui_wgpu::{RenderState, RendererOptions, WgpuConfiguration};
     use egui_kittest::wgpu::{WgpuTestRenderer, default_wgpu_setup};
 
@@ -116,7 +116,7 @@ fn gpu_app() -> Option<crate::TextureCraftApp> {
         .with_size(egui::vec2(800.0, 600.0))
         .renderer(WgpuTestRenderer::from_render_state(render_state))
         .with_context_setup(crate::framework::install_headless)
-        .build_eframe(|context| crate::TextureCraftApp::new(context, session()))
+        .build_eframe(|context| crate::AddTextureApp::new(context, session()))
         .into_state();
     app.session.update();
     for cache in &mut app.session.caches {
@@ -128,7 +128,7 @@ fn gpu_app() -> Option<crate::TextureCraftApp> {
 
 /// Build a GPU rendering frame at a controlled time without executing its callback.
 #[cfg(not(target_arch = "wasm32"))]
-fn draw_gpu(app: &mut crate::TextureCraftApp, context: &egui::Context, time: f64) -> egui::FullOutput {
+fn draw_gpu(app: &mut crate::AddTextureApp, context: &egui::Context, time: f64) -> egui::FullOutput {
     context.run_ui(egui::RawInput { time: Some(time), ..Default::default() }, |ui| {
         assert!(super::show_gpu(app, ui, egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(128.0, 96.0))));
     })

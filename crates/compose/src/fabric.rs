@@ -3,8 +3,8 @@
 //! Every pattern repeats every unit in U and V, so it tiles without seams. Values are shaded like
 //! a height map: threads round across, their ends tucked under the threads that cross them.
 
-use texturecraft_geom::glam::{Vec2, Vec3};
-use texturecraft_texel::noise;
+use add_texture_geom::glam::{Vec2, Vec3};
+use add_texture_texel::noise;
 
 use crate::organic::{smoothstep, unit};
 

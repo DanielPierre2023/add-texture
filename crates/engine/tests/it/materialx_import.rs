@@ -2,10 +2,10 @@
 
 use std::path::{Path, PathBuf};
 
+use add_texture_engine::core::{Channel, LayerKind, Source};
+use add_texture_engine::geom::primitives;
+use add_texture_engine::{Session, execute};
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, LayerKind, Source};
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
 
 fn session() -> Session {
     Session::new_project("t", primitives::builtin("plane").unwrap(), "builtin:plane", None, 128).unwrap()
@@ -46,8 +46,8 @@ const MATERIAL: &str = r#"<?xml version="1.0"?>
   </surfacematerial>
 </materialx>"#;
 
-fn fill_of(s: &Session, layer: u64) -> texturecraft_engine::core::Fill {
-    let l = s.doc.project.layer(texturecraft_engine::core::LayerId(layer)).unwrap();
+fn fill_of(s: &Session, layer: u64) -> add_texture_engine::core::Fill {
+    let l = s.doc.project.layer(add_texture_engine::core::LayerId(layer)).unwrap();
     match &l.kind {
         LayerKind::Fill(f) => f.clone(),
         other => panic!("not a fill: {other:?}"),
@@ -74,7 +74,7 @@ fn a_material_becomes_one_fill_layer_in_one_undo_step() {
     assert!(matches!(fill.sources.get(&Channel::BaseColor), Some(Source::Image { name: n, .. }) if *n == name));
     assert!(matches!(fill.sources.get(&Channel::Roughness), Some(Source::Image { name: n, .. }) if *n == name));
     assert_eq!(fill.sources.get(&Channel::Metallic), Some(&Source::Uniform([1.0; 3])));
-    assert!(matches!(fill.projection, texturecraft_engine::core::Projection::Uv { scale, .. } if scale == [3.0, 3.0]), "{:?}", fill.projection);
+    assert!(matches!(fill.projection, add_texture_engine::core::Projection::Uv { scale, .. } if scale == [3.0, 3.0]), "{:?}", fill.projection);
     assert_eq!(s.doc.resources.len(), before + 1);
     assert!(s.images.contains_key(&name), "the image is decoded for the viewport");
 
@@ -92,7 +92,7 @@ fn a_material_becomes_one_fill_layer_in_one_undo_step() {
     // One undo removes the layer and its images together.
     execute(&mut s, "edit.undo", &Value::Null).unwrap();
     assert_eq!(s.doc.resources.len(), before);
-    assert!(s.doc.project.layer(texturecraft_engine::core::LayerId(r["layer"].as_u64().unwrap())).is_err());
+    assert!(s.doc.project.layer(add_texture_engine::core::LayerId(r["layer"].as_u64().unwrap())).is_err());
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::remove_file(dir.parent().unwrap().join("escape.png"));
 }

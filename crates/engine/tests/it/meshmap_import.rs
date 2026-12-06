@@ -2,10 +2,10 @@
 
 use std::path::{Path, PathBuf};
 
+use add_texture_engine::core::BakedMap;
+use add_texture_engine::geom::primitives;
+use add_texture_engine::{Session, execute};
 use serde_json::{Value, json};
-use texturecraft_engine::core::BakedMap;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
 
 /// The material ball: texture sets "Ball" and "Base"
 fn session() -> Session {
@@ -14,7 +14,7 @@ fn session() -> Session {
 
 /// A folder of 4×4 gray PNGs named `files`, each with its own gray level
 fn bake_folder(test: &str, files: &[&str]) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("texturecraft-meshmap-import-{test}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-texture-meshmap-import-{test}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     for (index, file) in files.iter().enumerate() {
         let gray = u8::try_from(20 + 20 * index).unwrap_or(u8::MAX);
@@ -188,10 +188,10 @@ fn an_invalid_map_override_does_not_fall_back_to_the_file_name() {
 #[test]
 #[ignore = "release benchmark; run with --ignored --nocapture --test-threads=1"]
 fn benchmark_baked_map_import() {
+    use add_texture_engine::core::BakeResolution;
     use std::time::Instant;
-    use texturecraft_engine::core::BakeResolution;
 
-    let dir = std::env::temp_dir().join(format!("texturecraft-import-benchmark-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-texture-import-benchmark-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     for (size, tiled) in [(1024, false), (2048, false), (1024, true)] {
         let mut files = Vec::new();

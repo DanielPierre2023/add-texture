@@ -15,10 +15,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 LIB = HERE / "nightly-lib.sh"
-APP = "TextureCraft Nightly.app"
+APP = "ADD Texture Nightly.app"
 IDENTITY = "A" * 40
 TEAM = "DJ6XS33FX8"
-APP_CONFIG_ID = "ai.storyteller.texturecraft.nightly"
+APP_CONFIG_ID = "com.addindividualsolutions.add-texture.nightly"
 
 
 
@@ -33,15 +33,15 @@ class VersionFromAsset(unittest.TestCase):
 
     def test_accepts_only_the_prepared_nightly_archive_name(self):
         version = "0.24.0-nightly.20261124.7.2.g" + "0123456789ab"
-        self.assertTrue(self.check(f"texturecraft-{version}-macos-aarch64-nightly.zip"))
+        self.assertTrue(self.check(f"add-texture-{version}-macos-aarch64-nightly.zip"))
         for name in [
-            f"texturecraft-{version}-macos-aarch64.zip",
-            f"texturecraft-{version}-linux-x86_64-nightly.tar.gz",
-            f"texturecraft-0.24.0-macos-aarch64-nightly.zip",
-            f"texturecraft-{version.upper()}-macos-aarch64-nightly.zip",
+            f"add-texture-{version}-macos-aarch64.zip",
+            f"add-texture-{version}-linux-x86_64-nightly.tar.gz",
+            f"add-texture-0.24.0-macos-aarch64-nightly.zip",
+            f"add-texture-{version.upper()}-macos-aarch64-nightly.zip",
             f"photocraft-{version}-macos-aarch64-nightly.zip",
-            f"texturecraft-{version}-macos-x86_64-nightly.zip",
-            f"texturecraft-{version}-macos-aarch64-nightly.zip.sig",
+            f"add-texture-{version}-macos-x86_64-nightly.zip",
+            f"add-texture-{version}-macos-aarch64-nightly.zip.sig",
         ]:
             self.assertFalse(self.check(name), name)
 
@@ -51,7 +51,7 @@ class Keychain(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.work = Path(self.directory.name).resolve()
-        self.keychain = self.work / "texturecraft-signing.keychain-db"
+        self.keychain = self.work / "add-texture-signing.keychain-db"
         self.keychain.write_bytes(b"stand-in keychain")
 
     def ours(self, keychain, work=None):
@@ -66,14 +66,14 @@ class Keychain(unittest.TestCase):
         # import-cert.sh may put it in a private directory of its own under the run.
         nested = self.work / "private"
         nested.mkdir()
-        self.assertFalse(self.ours(nested / "texturecraft-signing.keychain-db"), "a missing file is not ours")
-        (nested / "texturecraft-signing.keychain-db").write_bytes(b"x")
-        self.assertTrue(self.ours(nested / "texturecraft-signing.keychain-db"))
+        self.assertFalse(self.ours(nested / "add-texture-signing.keychain-db"), "a missing file is not ours")
+        (nested / "add-texture-signing.keychain-db").write_bytes(b"x")
+        self.assertTrue(self.ours(nested / "add-texture-signing.keychain-db"))
         self.assertFalse(self.ours(self.work / "other.keychain-db"))
         with tempfile.TemporaryDirectory() as outside:
-            (Path(outside) / "texturecraft-signing.keychain-db").write_bytes(b"x")
-            self.assertFalse(self.ours(Path(outside) / "texturecraft-signing.keychain-db"))
-        alias = self.work / "texturecraft-signing.keychain-db-alias"
+            (Path(outside) / "add-texture-signing.keychain-db").write_bytes(b"x")
+            self.assertFalse(self.ours(Path(outside) / "add-texture-signing.keychain-db"))
+        alias = self.work / "add-texture-signing.keychain-db-alias"
         alias.symlink_to(self.keychain)
         self.assertFalse(self.ours(alias))
 
@@ -123,7 +123,7 @@ class Signature(unittest.TestCase):
             self.assertFalse(self.check(self.DETAILS.replace(missing, "")), missing)
         self.assertFalse(self.check(self.DETAILS.replace("flags=0x10000(runtime)", "flags=0x0(none)")))
         self.assertFalse(self.check(self.DETAILS, team="ZZZZZZZZZZ"))
-        self.assertFalse(self.check(self.DETAILS.replace(APP_CONFIG_ID, "ai.storyteller.texturecraft")))
+        self.assertFalse(self.check(self.DETAILS.replace(APP_CONFIG_ID, "com.addindividualsolutions.add-texture")))
 
 
 class Assessment(unittest.TestCase):
@@ -165,7 +165,7 @@ class ZipEntries(unittest.TestCase):
         good = [
             (f"{APP}/", stat.S_IFDIR | 0o755),
             (f"{APP}/Contents/Info.plist", stat.S_IFREG | 0o644),
-            (f"{APP}/Contents/MacOS/TextureCraft", stat.S_IFREG | 0o755),
+            (f"{APP}/Contents/MacOS/ADD Texture", stat.S_IFREG | 0o755),
         ]
         self.assertTrue(self.checked(good))
         for entry in [

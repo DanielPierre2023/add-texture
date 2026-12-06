@@ -1,10 +1,10 @@
 //! The color picker popup keeps its place while the color changes, picks from its square and hue
 //! strip, and copies its values.
 
+use add_texture_ui_egui::{theme, widgets};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_ui_egui::{theme, widgets};
 
 /// A swatch at the right edge of the window, like the Properties panel's, with its picker open.
 fn open_picker(color: [f32; 3]) -> Harness<'static, [f32; 3]> {

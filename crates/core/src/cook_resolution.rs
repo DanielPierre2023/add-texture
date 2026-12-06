@@ -1,4 +1,4 @@
-//! The size a cooked source (a MaterialCraft material's maps) is made at
+//! The size a cooked source (an ADD Material material's maps) is made at
 
 use serde::{Deserialize, Serialize};
 

@@ -17,7 +17,7 @@ from nightly_paths import OwnedBuildRoot
 
 MAX_TEMPLATE_BYTES = 256 * 1024
 
-IDENTIFIER = "ai.storyteller.texturecraft.nightly"
+IDENTIFIER = "com.addindividualsolutions.add-texture.nightly"
 # Stable's own document, mesh and project declarations: a Nightly install registers no associations.
 ASSOCIATIONS = ("CFBundleDocumentTypes", "CFBundleURLTypes", "UTExportedTypeDeclarations", "UTImportedTypeDeclarations")
 VERSION = re.compile(r"([0-9]+\.[0-9]+\.[0-9]+)-nightly\.([0-9]{8})\.[0-9]+\.[0-9]+\.g([0-9a-f]{12})\Z")
@@ -34,15 +34,15 @@ def render(template: bytes, version: str, commit: str) -> bytes:
     for key in ASSOCIATIONS:
         data.pop(key, None)
     data.update(
-        CFBundleDisplayName="TextureCraft Nightly",
-        CFBundleName="TextureCraft Nightly",
+        CFBundleDisplayName="ADD Texture Nightly",
+        CFBundleName="ADD Texture Nightly",
         CFBundleIdentifier=IDENTIFIER,
-        CFBundleExecutable="TextureCraft",
-        CFBundleIconFile="texturecraft-nightly",
+        CFBundleExecutable="ADD Texture",
+        CFBundleIconFile="add-texture-nightly",
         CFBundleShortVersionString=match[1],
         CFBundleVersion=match[1],
-        TextureCraftVersion=version,
-        TextureCraftBuildCommit=commit,
+        AddTextureVersion=version,
+        AddTextureBuildCommit=commit,
     )
     return plistlib.dumps(data, fmt=plistlib.FMT_XML, sort_keys=False)
 

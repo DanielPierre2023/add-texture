@@ -1,7 +1,7 @@
 //! The 3D Distance and 3D Linear Gradient generators: gradients around a point and between two points across the mesh's bounds
 
-use texturecraft_core::{DistanceParameters, GeneratorGlobal, LinearGradientParameters};
-use texturecraft_geom::glam::Vec3;
+use add_texture_core::{DistanceParameters, GeneratorGlobal, LinearGradientParameters};
+use add_texture_geom::glam::Vec3;
 
 use crate::histogram_scan::histogram_scan;
 

@@ -2,10 +2,10 @@
 //! Preset list, Invert and Balance, and Gradient Dynamic's orientation and Gradient Input Position
 
 use crate::filter_support::{WINDOW_HEIGHT, along, app_with, click_at, drag, drag_through, filter_of, lowest, topmost, undo, undo_depth};
+use add_texture_engine::core::{CurvePreset, Filter, GrayscaleMode};
+use add_texture_engine::filter_lib::GRADIENT_QUANTITY_MIN;
 use egui::accesskit::Role;
 use egui_kittest::kittest::Queryable;
-use texturecraft_engine::core::{CurvePreset, Filter, GrayscaleMode};
-use texturecraft_engine::filter_lib::GRADIENT_QUANTITY_MIN;
 
 /// Dragging Color 2's marker along the ramp moves its place, and one undo puts it back
 #[test]

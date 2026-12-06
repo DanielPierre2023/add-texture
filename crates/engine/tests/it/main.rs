@@ -2,6 +2,7 @@
 //! Keep feature tests in their own modules; the standalone session.rs target remains available.
 
 mod add_mask_items;
+mod add_material_link;
 mod auto_rebake;
 mod bake;
 mod bake_checks;
@@ -55,7 +56,6 @@ mod mask_clone_smudge;
 mod mask_export;
 mod mask_fill_source;
 mod mask_paint_image;
-mod materialcraft_link;
 mod materialx;
 mod materialx_import;
 mod meshmap_import;

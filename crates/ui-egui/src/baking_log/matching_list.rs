@@ -1,8 +1,8 @@
 //! The Baking Log's Matching by Name tab: which low poly part the latest bake paired with which high poly part
 
+use add_texture_engine::bake::{BakeLogMatching, NamePair};
 use egui::{Align2, Color32, CornerRadius, FontId, Rect, Role, Sense, Stroke, Ui, WidgetInfo, pos2, vec2};
 use egui_phosphor::regular as ic;
-use texturecraft_engine::bake::{BakeLogMatching, NamePair};
 
 use super::{GLYPH_SIZE, HOVER_INSET, NAME_SIZE, ROW_HEIGHT};
 use crate::i18n::{tr, trf};

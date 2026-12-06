@@ -1,11 +1,11 @@
 //! Instance layers across texture sets, mask with height, change-driven invalidation and the
 //! frame-budgeted compositor, through engine commands.
 
+use add_texture_engine::core::{Channel, Fill, LayerId, LayerKind, Source};
+use add_texture_engine::geom::glam::Vec2;
+use add_texture_engine::geom::primitives;
+use add_texture_engine::{Session, execute};
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, Fill, LayerId, LayerKind, Source};
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::{Session, execute};
 
 /// Two texture sets (ball and base) at 256².
 fn session() -> Session {
@@ -22,7 +22,7 @@ fn id(v: Value, key: &str) -> LayerId {
 /// A texel covered by texture set `ts`.
 fn covered(s: &Session, ts: usize) -> (u32, u32) {
     let g = &s.caches[ts].gbuf;
-    let i = g.tri.iter().position(|t| *t != texturecraft_engine::geom::NO_TRI).unwrap();
+    let i = g.tri.iter().position(|t| *t != add_texture_engine::geom::NO_TRI).unwrap();
     (i as u32 % g.width, i as u32 / g.width)
 }
 

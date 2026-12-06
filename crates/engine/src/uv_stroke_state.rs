@@ -1,6 +1,6 @@
 //! Where a stroke in the 2D view is between pointer samples.
 
-use texturecraft_geom::glam::Vec2;
+use add_texture_geom::glam::Vec2;
 
 /// A 2D view stroke's progress: its last point, the distance carried to the next stamp and the stamps so far.
 #[derive(Clone, Copy, Debug, Default)]

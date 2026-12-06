@@ -10,10 +10,10 @@ use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Weak};
 
-use texturecraft_core::project::MAX_DEPTH;
-use texturecraft_core::{BakedMap, Channel, EffectKind, Filter, Layer, LayerId, LayerKind, Project, Source, TextureSet};
-use texturecraft_geom::Mesh;
-use texturecraft_texel::TileImage;
+use add_texture_core::project::MAX_DEPTH;
+use add_texture_core::{BakedMap, Channel, EffectKind, Filter, Layer, LayerId, LayerKind, Project, Source, TextureSet};
+use add_texture_geom::Mesh;
+use add_texture_texel::TileImage;
 
 use crate::eval::{Inputs, PaintTarget, lights_material};
 use crate::held_fields::HeldFields;
@@ -349,7 +349,7 @@ impl BelowCache {
         // Native builds free cached bands off-thread to avoid a frame stall
         #[cfg(not(target_arch = "wasm32"))]
         if !tiles.is_empty() {
-            let _ = std::thread::Builder::new().name("texturecraft-free".into()).spawn(move || drop(tiles));
+            let _ = std::thread::Builder::new().name("add-texture-free".into()).spawn(move || drop(tiles));
         }
         #[cfg(target_arch = "wasm32")]
         drop(tiles);
@@ -577,7 +577,7 @@ mod tests {
             .layer_mut(id)
             .unwrap()
             .channels
-            .insert(Channel::BaseColor, texturecraft_core::ChannelBlend { mode: texturecraft_core::BlendMode::Multiply, opacity: 0.5 });
+            .insert(Channel::BaseColor, add_texture_core::ChannelBlend { mode: add_texture_core::BlendMode::Multiply, opacity: 0.5 });
         assert_eq!(before.changed_tiles(&key(&project, &pixels)), None);
     }
 

@@ -1,5 +1,5 @@
+use add_texture_core::BakedMap;
 use std::collections::BTreeMap;
-use texturecraft_core::BakedMap;
 
 #[derive(Clone, Debug, PartialEq)]
 /// Row-major maps, with BakedMap::components() floats per texel

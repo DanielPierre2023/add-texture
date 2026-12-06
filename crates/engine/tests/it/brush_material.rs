@@ -1,12 +1,12 @@
 //! A simple shelf material can be the brush's material (`tool.material {material}`): no layer, and the
 //! next stroke paints it. Shelf drops place new layers with `below` and `top`.
 
+use add_texture_engine::core::{Channel, LayerId};
+use add_texture_engine::geom::glam::Vec2;
+use add_texture_engine::geom::primitives;
+use add_texture_engine::materials::{MATERIALS, brush_values};
+use add_texture_engine::{Session, execute};
 use serde_json::{Value, json};
-use texturecraft_engine::core::{Channel, LayerId};
-use texturecraft_engine::geom::glam::Vec2;
-use texturecraft_engine::geom::primitives;
-use texturecraft_engine::materials::{MATERIALS, brush_values};
-use texturecraft_engine::{Session, execute};
 
 fn session() -> Session {
     let mut s = Session::new_project("t", primitives::sphere(1.0, 48, 24), "builtin:sphere", None, 256).unwrap();

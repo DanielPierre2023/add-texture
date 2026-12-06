@@ -1,15 +1,15 @@
 //! Toolbar layout and input coverage
 
+use add_texture_engine::{Session, Tool};
+use add_texture_ui_egui::state::{Mode, ViewLayout};
+use add_texture_ui_egui::{AddTextureApp, theme, toolbar};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_engine::{Session, Tool};
-use texturecraft_ui_egui::state::{Mode, ViewLayout};
-use texturecraft_ui_egui::{TextureCraftApp, theme, toolbar};
 
-fn toolbar_harness(width: f32, tool: Tool) -> Harness<'static, TextureCraftApp> {
-    let session = Session::new_project("Toolbar", texturecraft_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
+fn toolbar_harness(width: f32, tool: Tool) -> Harness<'static, AddTextureApp> {
+    let session = Session::new_project("Toolbar", add_texture_engine::geom::primitives::cube(1.0), "builtin:cube", None, 128).unwrap();
     let context = eframe::CreationContext::_new_kittest(egui::Context::default());
-    let mut app = TextureCraftApp::new(&context, session);
+    let mut app = AddTextureApp::new(&context, session);
     app.session.tool.tool = tool;
     app.session.tool.brush.lazy = 20.0;
     let mut harness = Harness::builder()
@@ -23,7 +23,7 @@ fn toolbar_harness(width: f32, tool: Tool) -> Harness<'static, TextureCraftApp> 
     harness
 }
 
-fn size_label(harness: &Harness<'_, TextureCraftApp>) -> (egui::Pos2, egui::Rect) {
+fn size_label(harness: &Harness<'_, AddTextureApp>) -> (egui::Pos2, egui::Rect) {
     harness
         .output()
         .shapes
@@ -94,14 +94,14 @@ fn shorter_tools_and_wider_windows_remove_the_arrows() {
     harness.get_by_label("Scroll right").click();
     harness.run_steps(30);
     harness.state_mut().session.tool.tool = Tool::PolygonFill;
-    harness.state_mut().session.tool.fill_mode = texturecraft_engine::FillMode::Mesh;
+    harness.state_mut().session.tool.fill_mode = add_texture_engine::FillMode::Mesh;
     harness.run_steps(4);
     assert!(harness.query_by_label("Scroll right").is_none());
     let triangle = harness.get_by_label("Triangle fill").rect();
     harness.get_by_label("Triangle fill").click();
     harness.run_steps(2);
     assert!(harness.ctx.content_rect().contains_rect(triangle));
-    assert_eq!(harness.state().session.tool.fill_mode, texturecraft_engine::FillMode::Triangle);
+    assert_eq!(harness.state().session.tool.fill_mode, add_texture_engine::FillMode::Triangle);
 
     harness.state_mut().session.tool.tool = Tool::Path;
     harness.set_size(egui::vec2(1600.0, 200.0));
@@ -121,7 +121,7 @@ fn compact_view_buttons_can_be_scrolled_into_view_and_clicked() {
         if visible {
             harness.get_by_label("UV checker").click();
             harness.run_steps(3);
-            assert_eq!(harness.state().session.view, texturecraft_engine::ViewMode::UvChecker);
+            assert_eq!(harness.state().session.view, add_texture_engine::ViewMode::UvChecker);
             return;
         }
 
@@ -196,12 +196,12 @@ fn toolbar_window_snapshots() {
     };
 
     std::fs::create_dir_all(&directory).unwrap();
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+    let session = add_texture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
         .wgpu()
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|context| TextureCraftApp::new(context, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|context| AddTextureApp::new(context, session));
     harness.state_mut().session.tool.tool = Tool::Path;
     harness.state_mut().session.tool.brush.lazy = 20.0;
     for (width, scale) in [(1600.0, 1.0), (960.0, 1.0), (960.0, 1.5)] {

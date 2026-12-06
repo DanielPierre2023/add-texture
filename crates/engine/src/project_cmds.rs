@@ -1,9 +1,9 @@
 //! Project-level commands: new project, rename, sample project, smart materials, inspection.
 
+use add_texture_compose::BakedMaps;
+use add_texture_core::{BakeResolution, CurvatureMethod};
+use add_texture_geom::primitives;
 use serde_json::{Value, json};
-use texturecraft_compose::BakedMaps;
-use texturecraft_core::{BakeResolution, CurvatureMethod};
-use texturecraft_geom::primitives;
 
 use crate::commands::{CommandSpec, always, bad, boolp, strp, u64p};
 use crate::materials::Place;

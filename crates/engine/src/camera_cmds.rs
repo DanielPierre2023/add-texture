@@ -3,10 +3,10 @@
 
 use std::f32::consts::TAU;
 
+use add_texture_core::Camera;
+use add_texture_geom::OrbitCamera;
+use add_texture_geom::glam::{Quat, Vec2, Vec3};
 use serde_json::{Value, json};
-use texturecraft_core::Camera;
-use texturecraft_geom::OrbitCamera;
-use texturecraft_geom::glam::{Quat, Vec2, Vec3};
 
 use crate::commands::{CommandSpec, always, bad, f32p, strp, u64p};
 use crate::tool_cmds::viewport_of;
@@ -370,7 +370,7 @@ mod tests {
     use crate::execute;
 
     fn session() -> Session {
-        Session::new_project("t", texturecraft_geom::primitives::sphere(1.0, 24, 12), "builtin:sphere", None, 128).unwrap()
+        Session::new_project("t", add_texture_geom::primitives::sphere(1.0, 24, 12), "builtin:sphere", None, 128).unwrap()
     }
 
     #[test]
@@ -382,7 +382,7 @@ mod tests {
         let saved_view = session.camera;
         assert!(saved_view.up().y < -0.9);
         execute(&mut session, "camera.add", &json!({"name": "Upside down"})).unwrap();
-        let bytes = texturecraft_formats::save_project_bytes(&session.project_file()).unwrap();
+        let bytes = add_texture_formats::save_project_bytes(&session.project_file()).unwrap();
         let mut loaded = Session::from_project_bytes(&bytes).unwrap();
 
         execute(&mut loaded, "camera.rotation.free", &Value::Null).unwrap();
@@ -593,7 +593,7 @@ mod tests {
         execute(&mut s, "camera.set", &json!({"yaw": -20, "fov": 60})).unwrap();
         execute(&mut s, "camera.add", &json!({"name": "Hero"})).unwrap();
         execute(&mut s, "display.set", &json!({"dof": {"enabled": true, "focusDistance": 3.5, "aperture": 0.2}, "ior": 1.33})).unwrap();
-        let bytes = texturecraft_formats::save_project_bytes(&s.project_file()).unwrap();
+        let bytes = add_texture_formats::save_project_bytes(&s.project_file()).unwrap();
         let back = Session::from_project_bytes(&bytes).unwrap();
         assert_eq!(back.doc.project.cameras, s.doc.project.cameras);
         assert_eq!(back.doc.project.display.dof, s.doc.project.display.dof);
@@ -602,7 +602,7 @@ mod tests {
         let mut v = serde_json::to_value(&s.doc.project).unwrap();
         v.as_object_mut().unwrap().remove("cameras");
         v["display"].as_object_mut().unwrap().remove("dof");
-        let old: texturecraft_core::Project = serde_json::from_value(v).unwrap();
+        let old: add_texture_core::Project = serde_json::from_value(v).unwrap();
         assert!(old.cameras.is_empty() && !old.display.dof.enabled);
     }
 

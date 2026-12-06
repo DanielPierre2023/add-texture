@@ -1,12 +1,12 @@
 //! Cheap shelf previews on a unit sphere: plain materials and library filters (smart ones use [`crate::orb_preview`])
 
-use rayon::prelude::*;
-use texturecraft_compose::pattern::{Coords, procedural};
-use texturecraft_core::{
+use add_texture_compose::pattern::{Coords, procedural};
+use add_texture_core::{
     Channel, Effect, EffectKind, Fill, Filter, Layer, LayerKind, Procedural, ProceduralKind, Project, Projection, SIZE_REFERENCE_RES, Source, TextureSet,
     TileTransform,
 };
-use texturecraft_geom::glam::{Vec2, Vec3};
+use add_texture_geom::glam::{Vec2, Vec3};
+use rayon::prelude::*;
 
 use crate::materials::{Builder, build};
 
@@ -125,8 +125,8 @@ pub fn filter(id: &str, size: usize) -> Option<Vec<Option<Sample>>> {
 }
 
 fn render_filter_preview(kind: EffectKind, size: usize, res: u32, shapes: bool) -> Option<Vec<Option<Sample>>> {
-    let mesh = texturecraft_geom::primitives::plane(2.0, 2);
-    let gbuf = texturecraft_geom::UvGBuffer::new(&mesh, 0, res, res);
+    let mesh = add_texture_geom::primitives::plane(2.0, 2);
+    let gbuf = add_texture_geom::UvGBuffer::new(&mesh, 0, res, res);
     let mut p = Project::new("preview", "");
     p.texture_sets.push(TextureSet::new("preview", 0, res));
     let procedural =
@@ -144,7 +144,7 @@ fn render_filter_preview(kind: EffectKind, size: usize, res: u32, shapes: bool) 
     layer.content_effects.push(Effect::new(p.alloc_id(), kind));
     p.insert_layer(0, layer, None, false).ok()?;
     let (pixels, baked, images) = (Default::default(), Default::default(), Default::default());
-    let inp = texturecraft_compose::Inputs {
+    let inp = add_texture_compose::Inputs {
         project: &p,
         ts: 0,
         mesh: &mesh,
@@ -156,8 +156,8 @@ fn render_filter_preview(kind: EffectKind, size: usize, res: u32, shapes: bool) 
         images: &images,
         bounds: mesh.bounds(),
     };
-    let mut out = texturecraft_compose::Composite::new(&CHANNELS, res);
-    texturecraft_compose::composite_tiles(&inp, &mut out, &texturecraft_compose::all_tiles(res, res));
+    let mut out = add_texture_compose::Composite::new(&CHANNELS, res);
+    add_texture_compose::composite_tiles(&inp, &mut out, &add_texture_compose::all_tiles(res, res));
     Some(
         sphere_normals(size)
             .enumerate()

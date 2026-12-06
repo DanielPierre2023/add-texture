@@ -1,18 +1,18 @@
 //! Key presses run the commands bound to exactly that chord.
 
+use add_texture_ui_egui::AddTextureApp;
+use add_texture_ui_egui::docking::Panel;
+use add_texture_ui_egui::state::ViewLayout;
 use egui::{Event, Key, Modifiers, OutputCommand};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable as _;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
-use texturecraft_ui_egui::state::ViewLayout;
 
-fn harness() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn harness() -> Harness<'static, AddTextureApp> {
+    let session = add_texture_engine::sample_session(256, 64).unwrap();
     let mut h = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     h.run_steps(4);
     h
 }
@@ -21,7 +21,7 @@ fn press(key: Key, modifiers: Modifiers, repeat: bool) -> Event {
     Event::Key { key, physical_key: None, pressed: true, repeat, modifiers }
 }
 
-fn hidden(h: &Harness<'_, TextureCraftApp>) -> bool {
+fn hidden(h: &Harness<'_, AddTextureApp>) -> bool {
     h.state().ui.hide_ui
 }
 
@@ -76,8 +76,8 @@ fn copy_with_a_log_line_selected_puts_its_text_on_the_clipboard() {
     h.state_mut().session.log.push("a line to copy".into());
     h.state_mut().ui.dock.focus(Panel::Log);
     h.run_steps(4);
-    let line = h.get_all_by_label("[TextureCraft] a line to copy").next().unwrap().rect();
-    h.get_all_by_label("[TextureCraft] a line to copy").next().unwrap().click();
+    let line = h.get_all_by_label("[ADD Texture] a line to copy").next().unwrap().rect();
+    h.get_all_by_label("[ADD Texture] a line to copy").next().unwrap().click();
     h.run_steps(2);
     h.hover_at(line.center());
     h.step();
@@ -87,7 +87,7 @@ fn copy_with_a_log_line_selected_puts_its_text_on_the_clipboard() {
         OutputCommand::CopyText(text) => Some(text.clone()),
         _ => None,
     });
-    assert_eq!(last_copied.as_deref(), Some("[TextureCraft] a line to copy"), "the selected line is the last text copied");
+    assert_eq!(last_copied.as_deref(), Some("[ADD Texture] a line to copy"), "the selected line is the last text copied");
 }
 
 #[test]

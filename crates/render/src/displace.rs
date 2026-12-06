@@ -4,10 +4,10 @@
 
 use std::sync::Arc;
 
-use texturecraft_core::Channel;
-use texturecraft_core::project::DisplaySettings;
-use texturecraft_geom::glam::{Vec2, Vec3, Vec4};
-use texturecraft_geom::{Bvh, Mesh, SubMesh};
+use add_texture_core::Channel;
+use add_texture_core::project::DisplaySettings;
+use add_texture_geom::glam::{Vec2, Vec3, Vec4};
+use add_texture_geom::{Bvh, Mesh, SubMesh};
 
 use crate::subdivide::{self, Draw, Vertex};
 use crate::trace::TraceSet;
@@ -128,8 +128,8 @@ impl Heights {
 
 #[cfg(test)]
 mod tests {
-    use texturecraft_compose::Composite;
-    use texturecraft_geom::primitives;
+    use add_texture_compose::Composite;
+    use add_texture_geom::primitives;
 
     use super::*;
 
@@ -137,8 +137,8 @@ mod tests {
     fn set(height: f32, strength: f32) -> TraceSet {
         let mut composite = Composite::new(&[Channel::BaseColor, Channel::Height], 64);
         if let Some(img) = composite.channels.get_mut(&Channel::Height) {
-            for (x, y) in texturecraft_compose::all_tiles(64, 64) {
-                img.tile_mut(x, y, &[texturecraft_texel::to_u16_signed(height)]);
+            for (x, y) in add_texture_compose::all_tiles(64, 64) {
+                img.tile_mut(x, y, &[add_texture_texel::to_u16_signed(height)]);
             }
         }
         TraceSet { material: 0, composite, height_strength: strength }

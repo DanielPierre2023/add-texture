@@ -3,10 +3,10 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use add_texture_engine::Session;
+use add_texture_engine::core::{LayerId, PathShape};
+use add_texture_engine::geom::glam::Vec3;
 use egui::cache::CacheTrait;
-use texturecraft_engine::Session;
-use texturecraft_engine::core::{LayerId, PathShape};
-use texturecraft_engine::geom::glam::Vec3;
 
 pub(crate) type SurfaceCurve = Arc<Vec<Vec<Option<Vec3>>>>;
 

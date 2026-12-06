@@ -4,15 +4,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use serde_json::json;
-use texturecraft_compose::ImageRes;
-use texturecraft_core::{
+use add_texture_compose::ImageRes;
+use add_texture_core::{
     BakeResolution, BakedMap, BlendMode, Channel, CurvatureMethod, EffectKind, Generator, GeneratorKind, KindControls, LayerId, MaskBackground, Procedural,
     ProceduralKind, Source,
 };
-use texturecraft_geom::glam::Vec3;
-use texturecraft_geom::primitives;
-use texturecraft_texel::TILE;
+use add_texture_geom::glam::Vec3;
+use add_texture_geom::primitives;
+use add_texture_texel::TILE;
+use serde_json::json;
 
 pub use crate::mask_preview_pixel::MaskPreviewPixel;
 pub use crate::material_preview_pixel::MaterialPreviewPixel;
@@ -224,8 +224,8 @@ fn material_at(session: &Session, texels: &[(u32, u32)]) -> Option<Vec<Sample>> 
     let tiles: Vec<(u32, u32)> = tiles.into_iter().collect();
 
     session.with_inputs(SET, |inputs| {
-        let mut composite = texturecraft_compose::Composite::new(&MATERIAL_CHANNELS, TEXTURE_PX);
-        texturecraft_compose::composite_tiles(inputs, &mut composite, &tiles);
+        let mut composite = add_texture_compose::Composite::new(&MATERIAL_CHANNELS, TEXTURE_PX);
+        add_texture_compose::composite_tiles(inputs, &mut composite, &tiles);
 
         let samples = texels
             .iter()

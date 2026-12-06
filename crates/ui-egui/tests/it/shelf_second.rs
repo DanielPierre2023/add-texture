@@ -1,24 +1,24 @@
 //! The Assets panel's folder button opens a second Assets panel with its own search
 
+use add_texture_ui_egui::AddTextureApp;
+use add_texture_ui_egui::docking::Panel;
 use egui::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use texturecraft_ui_egui::TextureCraftApp;
-use texturecraft_ui_egui::docking::Panel;
 
 /// The sample project at 1600 x 960
-fn sample_app() -> Harness<'static, TextureCraftApp> {
-    let session = texturecraft_engine::sample_session(256, 64).unwrap();
+fn sample_app() -> Harness<'static, AddTextureApp> {
+    let session = add_texture_engine::sample_session(256, 64).unwrap();
     let mut harness = Harness::builder()
         .with_size(egui::vec2(1600.0, 960.0))
-        .with_context_setup(texturecraft_ui_egui::framework::install_headless)
-        .build_eframe(|cc| TextureCraftApp::new(cc, session));
+        .with_context_setup(add_texture_ui_egui::framework::install_headless)
+        .build_eframe(|cc| AddTextureApp::new(cc, session));
     harness.run_steps(4);
     harness
 }
 
 /// Type `text` into the search field of the Assets panel shown left of the 3D view
-fn search_shown_panel(harness: &mut Harness<'_, TextureCraftApp>, text: &str) {
+fn search_shown_panel(harness: &mut Harness<'_, AddTextureApp>, text: &str) {
     let left_of_view = harness.state().viewport_rect.min.x;
     harness.get_all_by_role(Role::TextInput).find(|field| field.rect().max.x < left_of_view).expect("the shown Assets panel has a search field").click();
     harness.run_steps(2);

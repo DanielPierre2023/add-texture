@@ -4,8 +4,8 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use texturecraft_core::{Channel, ChannelKind, Filtering, LayerId, Sampling};
-use texturecraft_texel::{TileImage, from_u16, from_u16_signed, srgb_to_linear};
+use add_texture_core::{Channel, ChannelKind, Filtering, LayerId, Sampling};
+use add_texture_texel::{TileImage, from_u16, from_u16_signed, srgb_to_linear};
 
 use crate::mip_level::MipLevel;
 
@@ -248,7 +248,7 @@ impl ImageRes {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_core::UvWrap;
+    use add_texture_core::UvWrap;
 
     #[test]
     fn a_huge_texture_coordinate_samples_without_overflowing() {

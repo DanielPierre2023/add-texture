@@ -5,11 +5,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use texturecraft_compose::eval::FlatTile;
-use texturecraft_compose::{Composite, MASK_CHANNEL, PaintTarget};
-use texturecraft_core::Channel;
-use texturecraft_geom::{NO_TRI, UvGBuffer};
-use texturecraft_texel::{TILE, TILE_AREA, TileImage, from_u16, to_u16};
+use add_texture_compose::eval::FlatTile;
+use add_texture_compose::{Composite, MASK_CHANNEL, PaintTarget};
+use add_texture_core::Channel;
+use add_texture_geom::{NO_TRI, UvGBuffer};
+use add_texture_texel::{TILE, TILE_AREA, TileImage, from_u16, to_u16};
 
 use crate::StampSource;
 use crate::commit::{dec, enc};
@@ -88,7 +88,7 @@ impl Pickup {
     }
 
     /// A pickup reading one layer alone, from its flattened tiles (premultiplied values plus
-    /// coverage per channel, see `texturecraft_compose::flatten_layer`) at `size`: where the
+    /// coverage per channel, see `add_texture_compose::flatten_layer`) at `size`: where the
     /// layer is empty the stroke deposits nothing.
     pub fn from_layer(mode: PickupMode, flat: &[FlatTile], size: (u32, u32), gbuf: Arc<UvGBuffer>, channels: impl IntoIterator<Item = Channel>) -> Pickup {
         let channels: Vec<Channel> = channels.into_iter().collect();
@@ -178,13 +178,13 @@ impl Pickup {
         let Some(inputs) = snapshot.inputs(&self.gbuf) else { return };
         match snapshot.target {
             PaintTarget::Layer(id) => {
-                if let Some(flat) = texturecraft_compose::flatten_layer(&inputs, id, &missing) {
+                if let Some(flat) = add_texture_compose::flatten_layer(&inputs, id, &missing) {
                     self.add_layer_tiles(&flat);
                 }
             }
             PaintTarget::Mask(owner) => {
                 if let Some(output) = self.source.channels.get_mut(&MASK_CHANNEL) {
-                    texturecraft_compose::eval::mask_values_into(&inputs, owner, &missing, output);
+                    add_texture_compose::eval::mask_values_into(&inputs, owner, &missing, output);
                 }
             }
         }
@@ -326,8 +326,8 @@ fn extent(texels: &[(u32, u32, f32)]) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_geom::primitives;
-    use texturecraft_texel::{TILE, to_u16};
+    use add_texture_geom::primitives;
+    use add_texture_texel::{TILE, to_u16};
 
     /// A 64² plane (fully covered) whose roughness is `f(x)`.
     fn setup(f: impl Fn(u32) -> f32) -> (Composite, Arc<UvGBuffer>) {
@@ -358,7 +358,7 @@ mod tests {
 
     #[test]
     fn layer_and_mask_pickups_only_evaluate_the_shifted_tiles_the_stroke_reads() {
-        use texturecraft_core::{Fill, Layer, LayerKind, Mask, MaskBackground, Project, Source, TextureSet};
+        use add_texture_core::{Fill, Layer, LayerKind, Mask, MaskBackground, Project, Source, TextureSet};
 
         let size = 4 * TILE;
         let mesh = Arc::new(primitives::plane(2.0, 4));
@@ -479,7 +479,7 @@ mod tests {
     /// Two copies smudging through the same texels: copy B drags exactly what it would alone.
     #[test]
     fn mirrored_smudge_copies_do_not_feed_each_other() {
-        use texturecraft_geom::glam::{Mat3, Vec3};
+        use add_texture_geom::glam::{Mat3, Vec3};
         let source = |x: f32| Some(StampSource { origin: Vec3::ZERO, to_source: Mat3::from_diagonal(Vec3::new(x, 1.0, 1.0)) });
         let (a, b) = (source(1.0), source(-1.0));
         let smudge = || {

@@ -1,6 +1,6 @@
 [package]
-name = "texturecraft-automation"
-description = "TextureCraft automation: MCP server (rmcp), headless JSON-lines RPC and a bridge to the running app"
+name = "add-texture-automation"
+description = "ADD Texture automation: MCP server (rmcp), headless JSON-lines RPC and a bridge to the running app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,9 +9,9 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-texturecraft-engine = { workspace = true }
-texturecraft-render = { workspace = true }
-texturecraft-formats = { workspace = true }
+add-texture-engine = { workspace = true }
+add-texture-render = { workspace = true }
+add-texture-formats = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

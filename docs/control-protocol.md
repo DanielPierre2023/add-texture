@@ -1,14 +1,14 @@
 # Control protocol, MCP and CLI
 
-Everything TextureCraft does is an engine command with a stable id (`layer.add.fill`,
+Everything ADD Texture does is an engine command with a stable id (`layer.add.fill`,
 `bake.run`, `edit.undo`, …). Agents and scripts reach the same commands four ways:
 
 | Surface | Start it with | Use it for |
 |---|---|---|
-| Control channel | `texturecraft --control <port>` | Drive the running desktop app: commands, inspect, menus, screenshots |
-| MCP server | `texturecraft-cli mcp` | AI agents (Claude Code, Claude Desktop, any MCP client), headless or bridged to the app |
-| JSON-lines server | `texturecraft-cli serve [--port <port>]` | Scripts that keep one headless session open |
-| CLI subcommands | `texturecraft-cli info/run/batch/bake/export/render/new` | One-shot jobs in shells and pipelines |
+| Control channel | `add-texture --control <port>` | Drive the running desktop app: commands, inspect, menus, screenshots |
+| MCP server | `add-texture-cli mcp` | AI agents (Claude Code, Claude Desktop, any MCP client), headless or bridged to the app |
+| JSON-lines server | `add-texture-cli serve [--port <port>]` | Scripts that keep one headless session open |
+| CLI subcommands | `add-texture-cli info/run/batch/bake/export/render/new` | One-shot jobs in shells and pipelines |
 
 Programmatic calls never open dialogs: a command runs with its defaults. Only `ui.menu.invoke`
 behaves like a menu click. `session.inspect` shows every layer, mask, effect, fill source and
@@ -234,8 +234,8 @@ back), and removing the soloed layer ends it. `session.inspect` reports it as `s
 ## Control channel (desktop app)
 
 ```sh
-texturecraft --control 7878
-# stderr: texturecraft: control token written to <temp>/texturecraft-control-7878.token
+add-texture --control 7878
+# stderr: add-texture: control token written to <temp>/add-texture-control-7878.token
 ```
 
 Loopback TCP (`127.0.0.1` only), one JSON object per line each way. Requests are
@@ -248,18 +248,18 @@ Loopback TCP (`127.0.0.1` only), one JSON object per line each way. Requests are
 {"id": 0, "method": "auth", "params": {"token": "<token>"}}
 ```
 
-The token is `TEXTURECRAFT_CONTROL_TOKEN` when that is set (16 to 1024 printable ASCII
+The token is `ADD_TEXTURE_CONTROL_TOKEN` when that is set (16 to 1024 printable ASCII
 characters; surrounding whitespace is ignored), otherwise a fresh random 256-bit token the app
-writes to `<temp>/texturecraft-control-<port>.token` (`<temp>` is `%TEMP%` on Windows, `$TMPDIR`
+writes to `<temp>/add-texture-control-<port>.token` (`<temp>` is `%TEMP%` on Windows, `$TMPDIR`
 or `/tmp` elsewhere). On Unix the file is created new and readable by its owner only; when an
 existing file there cannot be replaced (another user's, in a shared `/tmp`), the control server
-stays off: set `TEXTURECRAFT_CONTROL_TOKEN` instead. Clients (`texturecraft-cli mcp --bridge`)
+stays off: set `ADD_TEXTURE_CONTROL_TOKEN` instead. Clients (`add-texture-cli mcp --bridge`)
 only read a token file that is a regular file owned by them with no group or other permissions.
 
 A connection must authenticate within 10 seconds. Any other first request, or a wrong token, is
 refused and the connection closed. At most 16 connections are served at once.
 
-Scripted runs (agents, recordings, tests) can set `TEXTURECRAFT_NO_PREFS` (any value) so the app
+Scripted runs (agents, recordings, tests) can set `ADD_TEXTURE_NO_PREFS` (any value) so the app
 neither reads nor overwrites the user's saved layout and settings: it starts from the defaults and
 keeps its state in a throwaway file.
 
@@ -274,7 +274,7 @@ keeps its state in a throwaway file.
 | `ui.menu.invoke` | `{id}` | behaves like a menu click (may open a window; `ui.resetUi` opens its question; `file.exportMesh` opens the Mesh Export Options prompt, whose Export asks for the file; `ui.view.export` opens the right bar's Export panel). `{"id": "ui.layout.apply", "name": "<layout>"}` switches to a legacy named panel layout (still accessible through assigned shortcuts) (panels only; mode, zoom and wireframes stay) and errors when no layout has that name. `ui.layout.save` still saves the active mode; `ui.layout.save.painting`, `ui.layout.save.rendering` and `ui.layout.save.baking` ask where to save only that mode's panels and view arrangement as a JSON file (without preferences or recent projects); loading preserves the other modes, `ui.layout.load` asks for one to load ("Load UI Layout"); `ui.toolbar.docks` and `ui.toolbar.tools` show or hide the right bar and the painting tools; the disabled Snooze Autosave button and the Resources Updater button (enabled while a project is open) stay visible when Tools is off; `ui.view.renderer` toggles the Renderer Settings panel (Rendering Mode only). `{"id": "ui.layout.swap"}` swaps the 3D and 2D views of the split layout (F4) |
 | `ui.menu.invoke` id `project.sample` | `{id}` | File > Open Sample Project opens a picker for a `.tcraft` file. On desktop, it copies any missing bundled samples (currently `Material Ball.tcraft`) into `Samples` under the data folder and opens the picker there. If preparation fails, it shows an error and opens the picker without a start folder. In the browser, the picker uses local files. The direct `project.sample` engine command generates a sample for automation. |
 | `ui.menu.invoke` id `ui.saveAsTemplate` | `{id}` | File > More Save Options > Save As Template opens a save dialog in the user templates folder. The choice supplies the file path and template name to `project.template.save`. `ui.saveReduced` (Save and Reduce File Size) is listed as not implemented and not enabled |
-| `ui.menu.invoke` ids `ui.help.releaseNotes`, `ui.help.showLog`, `ui.help.exportLog` | `{id}` | Help > Release Notes opens the releases page in the browser; Help > Show Log opens the current desktop run's rolling `log.txt` in the system text-file handler; Help > Export Log exports the session log with each entry’s recorded UTC time, severity and source (a save dialog on desktop with a `Log_TextureCraft_<version>_<date>_<os>_<gpuMode>.txt` name, a download on the web) |
+| `ui.menu.invoke` ids `ui.help.releaseNotes`, `ui.help.showLog`, `ui.help.exportLog` | `{id}` | Help > Release Notes opens the releases page in the browser; Help > Show Log opens the current desktop run's rolling `log.txt` in the system text-file handler; Help > Export Log exports the session log with each entry’s recorded UTC time, severity and source (a save dialog on desktop with a `Log_ADD-Texture_<version>_<date>_<os>_<gpuMode>.txt` name, a download on the web) |
 | `ui.menu.invoke` id `ui.wireframe` | `{id}` | Show mesh wireframe: shows or hides the mesh wireframe in the 3D and 2D views (the Display Settings check box). It has no menu entry and no default key; bind it in Settings > Shortcuts. The key bindings `camera.next` and `camera.previous` (Select next camera `>`, Select previous camera `<`) and `ui.mode.bake` (F8) run the same commands as before |
 | `ui.reset` | | resets the panels, view settings and interface language without asking for confirmation. Other preferences and shortcuts stay |
 | `ui.bake.start` | `{ts?: index \| [indices]}` (default: the sets ticked in Bake mode) | Opens Bake mode and bakes in the background like the Bake button: the 3D view shows the maps landing on the model as they finish (see *Live bake preview*). → the `bake.preview` state. Errors when a bake is already running |
@@ -386,8 +386,8 @@ A minimal client (Python, for illustration):
 ```python
 import json, os, socket, tempfile
 port = 7878
-token = os.environ.get("TEXTURECRAFT_CONTROL_TOKEN") or open(
-    os.path.join(tempfile.gettempdir(), f"texturecraft-control-{port}.token")).read().strip()
+token = os.environ.get("ADD_TEXTURE_CONTROL_TOKEN") or open(
+    os.path.join(tempfile.gettempdir(), f"add-texture-control-{port}.token")).read().strip()
 s = socket.create_connection(("127.0.0.1", port)); f = s.makefile("rw")
 def call(method, params=None, _id=[0]):
     _id[0] += 1
@@ -419,13 +419,13 @@ the automatic Bake mode map preview when the panel's Map Preview switch is also 
 `local_cache_directory` are stored preferences for future use. For `local_cache_directory`, an
 empty or relative path selects the app's per-user cache directory, or the profile cache for Nightly.
 For example, the `libraries` field can contain `[{"name": "Studio", "path": "/assets/studio"}]`.
-Use an absolute path on the host running TextureCraft. To change one preference, read `state.prefs`
+Use an absolute path on the host running ADD Texture. To change one preference, read `state.prefs`
 with `ui.inspect`, update that field and send the full `prefs` object to `ui.set`.
 A `prefs` object without `language` sets the system language (`""`), the default.
 
 ## MCP server
 
-`texturecraft-cli mcp` speaks MCP on stdin/stdout (stdout carries only protocol messages).
+`add-texture-cli mcp` speaks MCP on stdin/stdout (stdout carries only protocol messages).
 
 - **Headless** (default): an in-process session that starts on the material ball (1024).
   Files are reachable only below the roots given at launch, as forward-slash paths relative to
@@ -435,8 +435,8 @@ A `prefs` object without `language` sets the system language (`""`), the default
   same flags). Headless mcp refuses to start unless both roots are set; file access is only
   below them. `..`, absolute
   paths, drive letters, device names and symlink or junction escapes are refused.
-- **Bridge**: `--bridge <port>` forwards to a running `texturecraft --control <port>` (token from
-  `--token`, `TEXTURECRAFT_CONTROL_TOKEN` or the app's token file). The app reads and writes its
+- **Bridge**: `--bridge <port>` forwards to a running `add-texture --control <port>` (token from
+  `--token`, `ADD_TEXTURE_CONTROL_TOKEN` or the app's token file). The app reads and writes its
   own files, so the path tools are unavailable there; `project_save` without a path invokes
   File › Save.
 
@@ -446,7 +446,7 @@ the files a project names) and any command given a `path` or `dir`, at the top l
 a `files` entry (`resource.import`, `material.save`, `material.load`, `textureSet.meshMap.import`, …), in both modes: use the workspace tools below. `resource.text`
 takes a font family, not a path: it reads only the system's font folders.
 
-`file.close` leaves no project open: `session.inspect` then reports `projectOpen: false`, `command.list` marks every command but the project-independent ones as not enabled: the ones that open or create a project (`file.open`, `file.new`, `project.new`, `project.sample`), `project.inspect`, `viewport.frame`, `project.templates`, the `export.preset*` commands (`export.presets`, `export.preset.get`, `export.preset.save`, `export.preset.remove`) and the library and preset listings (`brush.preset.list`, `alpha.list`, `filter.list`, `material.list`, `mask.smart.list`, `text.fonts`), each still subject to its own enabled check. The rest are refused with "no project is open" until a project is opened or created. A `texturecraft --control` run starts with the sample project (an empty material ball with `--empty`); the app without `--control` starts with no project.
+`file.close` leaves no project open: `session.inspect` then reports `projectOpen: false`, `command.list` marks every command but the project-independent ones as not enabled: the ones that open or create a project (`file.open`, `file.new`, `project.new`, `project.sample`), `project.inspect`, `viewport.frame`, `project.templates`, the `export.preset*` commands (`export.presets`, `export.preset.get`, `export.preset.save`, `export.preset.remove`) and the library and preset listings (`brush.preset.list`, `alpha.list`, `filter.list`, `material.list`, `mask.smart.list`, `text.fonts`), each still subject to its own enabled check. The rest are refused with "no project is open" until a project is opened or created. A `add-texture --control` run starts with the sample project (an empty material ball with `--empty`); the app without `--control` starts with no project.
 
 The desktop control channel accepts `rebuildUvs: true` on `file.new` to generate a new UV layout.
 The default keeps a complete authored layout and unwraps meshes that need UVs, including on reopen.
@@ -468,7 +468,7 @@ With `rebuildUvs: true`, the project file saves the generated layout. Reopening 
 | `bake_mesh_add` | `{path, cage?}` | Add a high-definition mesh for baking, or set the cage → `{name, meshes}` |
 | `resource_import` | `{path}` | Image resource (png, jpg, tga, tif, bmp, webp, exr, hdr) → its name, for `layer.add.image` / `tool.stencil`, or as a mesh map instead of baking it: `textureSet.meshMap.set {ts?, map, image}` (`textureSet.meshMap.clear {ts?, map}` empties the slot); call it once per baked map file (the desktop app's `textureSet.meshMap.import`, which takes host paths, is refused through `command_run`) |
 | `material_save` | `{path, layer?, name?}` | A layer or folder as a `.tcmat` smart material below the write root |
-| `material_load` | `{path}` | Add a `.tcmat` smart material, a MaterialCraft `.mcmat` material or a `.mcraft` package above the selection |
+| `material_load` | `{path}` | Add a `.tcmat` smart material, an ADD Material `.mcmat` material or a `.mcraft` package above the selection |
 | `textures_export` | `{dir, preset?, ts?, format?, padding?, size?}` | Writes files below the write root |
 | `bake` | `{ts?, resolution?, maps?, cpu?}` | Mesh maps for generators and smart materials; rays on the GPU when there is one (`cpu: true`: on the CPU). Per-map ray settings (`ao`, `thickness`, `bentNormal`: rays, maxDistance, spread, distribution; AO ignoreBackface, selfOcclusion) are `bake.settings` parameters |
 | `paint_stroke` | `{points, viewport?, color?, roughness?, metallic?, height?, size?, hardness?}` | Paint tool + brush material + `tool.stroke`; points in viewport pixels |
@@ -491,9 +491,9 @@ mask.add.black` → `command_run effect.add.generator {"generator": "edgeWear"}`
 ### Claude Code
 
 ```sh
-claude mcp add texturecraft -- texturecraft-cli mcp --read-root . --write-root .
+claude mcp add add-texture -- add-texture-cli mcp --read-root . --write-root .
 # bridged to the running app:
-claude mcp add texturecraft-app -- texturecraft-cli mcp --bridge 7878
+claude mcp add add-texture-app -- add-texture-cli mcp --bridge 7878
 ```
 
 or a project `.mcp.json`:
@@ -501,7 +501,7 @@ or a project `.mcp.json`:
 ```json
 {
   "mcpServers": {
-    "texturecraft": { "command": "texturecraft-cli", "args": ["mcp", "--read-root", ".", "--write-root", "."] }
+    "add-texture": { "command": "add-texture-cli", "args": ["mcp", "--read-root", ".", "--write-root", "."] }
   }
 }
 ```
@@ -513,8 +513,8 @@ In `claude_desktop_config.json` (Settings › Developer › Edit Config), with a
 ```json
 {
   "mcpServers": {
-    "texturecraft": {
-      "command": "C:\\Program Files\\TextureCraft\\texturecraft-cli.exe",
+    "add-texture": {
+      "command": "C:\\Program Files\\ADD Texture\\add-texture-cli.exe",
       "args": ["mcp", "--read-root", "C:\\Users\\me\\Texturing", "--write-root", "C:\\Users\\me\\Texturing"]
     }
   }
@@ -523,10 +523,10 @@ In `claude_desktop_config.json` (Settings › Developer › Edit Config), with a
 
 ## Headless JSON-lines server
 
-`texturecraft-cli serve` keeps one headless session open and answers the control channel's
+`add-texture-cli serve` keeps one headless session open and answers the control channel's
 envelope on stdin/stdout (no authentication: the caller started the process). With
 `--port <port>` it listens on `127.0.0.1:<port>` instead, with the same `auth` handshake and
-token rules as the app (a generated token goes to `<temp>/texturecraft-control-<port>.token`).
+token rules as the app (a generated token goes to `<temp>/add-texture-control-<port>.token`).
 File access follows `--read-root` / `--write-root` as for MCP.
 
 | Method | Params |
@@ -561,7 +561,7 @@ Brush preset operations are engine commands. Send each through `command.run` wit
 
 ```sh
 printf '%s\n' '{"id":1,"method":"command.run","params":{"id":"project.new","params":{"mesh":"torus"}}}' \
-              '{"id":2,"method":"render","params":{"width":512,"height":512}}' | texturecraft-cli serve
+              '{"id":2,"method":"render","params":{"width":512,"height":512}}' | add-texture-cli serve
 ```
 
 ## Resources Updater
@@ -571,7 +571,7 @@ saved with the project): `resource.import {path}`, the images `file.importPbrFol
 (not ORM channels split out, not archive entries), the images of `file.importMaterialX` and the files of
 `textureSet.meshMap.import` (with their mesh map: an update resamples it while it still holds what the
 old file gave it, so a bake or another image set over it since is kept). The shelf's Resources Updater
-window lists the project's images and linked MaterialCraft packages. It checks image files when it opens, on
+window lists the project's images and linked ADD Material packages. It checks image files when it opens, on
 Refresh, twice a second while it stays open, once after a project opens and when the app gets the
 focus back; a notice ("N resources changed on disk", with an Update button) appears when the set of
 outdated resources differs from the last notice. A file whose size matches but whose time changed is
@@ -580,7 +580,7 @@ modification time, each check compares its contents.
 
 | Command | Params and result |
 |---|---|
-| `resource.status` | `{}` → `{resources: [{name, status, path?, error?}], total, outdated}`; `status` is `outdated` (the file's size or contents differ from the resource), `missing` (the file is gone or unreadable, `error` says why), `upToDate`, `noSource` (made in the app or imported without a path) or `material` (the package of a linked MaterialCraft material, stored in the project without a source file); outdated first, then by name. An equal-size file is compared when its modification time changed or is unknown |
+| `resource.status` | `{}` → `{resources: [{name, status, path?, error?}], total, outdated}`; `status` is `outdated` (the file's size or contents differ from the resource), `missing` (the file is gone or unreadable, `error` says why), `upToDate`, `noSource` (made in the app or imported without a path) or `material` (the package of a linked ADD Material material, stored in the project without a source file); outdated first, then by name. An equal-size file is compared when its modification time changed or is unknown |
 | `resource.update` | `{names?: [name]}` (default: every outdated resource) → `{updated, failed: [{name, error}]}`: reads the files again and replaces the resources' bytes and pixels under the same names, so every layer, mask and view using them recomposites; one undo step, none when nothing changed. A file that cannot be read fails alone; when none could be read the command is an error. Unknown names and resources without a file are refused |
 | `resource.relink` | `{name, path}` → `{name, path}`: an image resource takes the image file's pixels (within the image import limits) and follows that file from then on; one undo step |
 
@@ -763,7 +763,7 @@ its Material section). `layer.fill.material {layer? | effect?, material}` sets e
 material writes from it, turns those channels on and the others off, and keeps the fill's projection;
 `material: null` returns the channels to their defaults (a content fill effect keeps the channels it
 changes, at their defaults); setting what the fill already holds adds no undo step. Smart materials (folders of layers) are added
-with `material.apply` instead. The command rejects linked MaterialCraft fills. The fill remembers the material (`Fill.material`, saved only when set;
+with `material.apply` instead. The command rejects linked ADD Material fills. The fill remembers the material (`Fill.material`, saved only when set;
 `project.inspect` shows it as `material`) until a channel's source is set on its own with
 `layer.fill.set`. A plain material added from the shelf names its fill the same way.
 
@@ -794,9 +794,9 @@ with `material.apply` instead. The command rejects linked MaterialCraft fills. T
   rotation and scale. Projection Depth, crop and culling stay. Each reset is one undo step, or none
   when nothing changes.
 
-## MaterialCraft materials
+## ADD Material materials
 
-A v3 `.mcmat` holds a published SBS graph and its source assets. TextureCraft uses the shared `craft-mcmat` reader and cooks the archive through `materialcraft-cli`. The resulting fill stores its channel textures and the original archive in the project. Linked cooks use the Settings percentage of available RAM. A cook that exceeds the estimated budget reports the required and configured byte counts without replacing the current fill. Its exposed values, presets and mesh-map inputs appear in `project.inspect`. Republish older MCMAT files from their original authoring project. Procedural imports and re-cooks require the desktop CLI. Saved projects retain their baked maps for use in the browser.
+A v3 `.mcmat` holds a published SBS graph and its source assets. ADD Texture uses the shared `craft-mcmat` reader and cooks the archive through `add-material-cli` (or MaterialCraft's `materialcraft-cli`). The resulting fill stores its channel textures and the original archive in the project. Linked cooks use the Settings percentage of available RAM. A cook that exceeds the estimated budget reports the required and configured byte counts without replacing the current fill. Its exposed values, presets and mesh-map inputs appear in `project.inspect`. Republish older MCMAT files from their original authoring project. Procedural imports and re-cooks require the desktop CLI. Saved projects retain their baked maps for use in the browser.
 
 Saving and linked cooks share one reservation for the configured RAM allowance. Autosave waits
 until a cook releases the reservation. An explicit save or cook that conflicts with the other
@@ -812,9 +812,11 @@ operation returns a busy error and can be retried.
 | `material.link.cook` | `{layer?}`: re-cook at its picked resolution (default: the texture set's) with its baked mesh maps (after a bake or a resize) |
 | `material.link.saveSource` | `{layer?, path}`: the original linked source with its `.mcmat`, `.mcraft` or `.sbs` extension |
 
-For a 1024-pixel texture set, TextureCraft requests `materialcraft-cli export source.mcmat maps --profile maps --size 1024x1024` with repeated `--set` and `--input` arguments. It discovers the published image inputs through `info` when the texture set supplies mesh maps. The desktop worker decodes the returned maps before installing the fill at its original drop target. The executable is resolved from
-`$MATERIALCRAFT_CLI`, else `materialcraft-cli` next to the TextureCraft executable, else on `PATH`
-(the app is `$MATERIALCRAFT` / `materialcraft`). Baked maps feed graph input nodes whose identifier
+For a 1024-pixel texture set, ADD Texture requests `add-material-cli export source.mcmat maps --profile maps --size 1024x1024` with repeated `--set` and `--input` arguments. It discovers the published image inputs through `info` when the texture set supplies mesh maps. The desktop worker decodes the returned maps before installing the fill at its original drop target. The executable is resolved from
+`$ADD_MATERIAL_CLI`, else `$MATERIALCRAFT_CLI`, else `add-material-cli` or `materialcraft-cli` next to
+the ADD Texture executable, else the same two names on `PATH`, the ADD name first each time, so an
+installed MaterialCraft keeps working (the app is `$ADD_MATERIAL` / `$MATERIALCRAFT`, `add-material` /
+`materialcraft`). Baked maps feed graph input nodes whose identifier
 matches the map's shared id (`ambientOcclusion`, `curvature`, `thickness`, `position`,
 `worldNormal`, `normal`, `height`, `id`, `bentNormal`, `opacity`, `colorMap`, `worldDirection`;
 case and underscores ignored; `normal` and `bentNormal` are tangent space, OpenGL green). Usages
@@ -825,18 +827,18 @@ set.
 ## CLI
 
 ```sh
-texturecraft-cli --version                                   # texturecraft-cli 0.1.0 (abc1234 2026-10-14)
-texturecraft-cli info model.glb                              # triangles, materials, UV report
-texturecraft-cli info project.tcraft                         # texture sets, layers, baked maps
-texturecraft-cli commands --filter mask --json
-texturecraft-cli new builtin:material_ball ball.tcraft --resolution 1024 --sample   # mesh maps baked at ≤ 1024 px
-texturecraft-cli new model.glb model.tcraft --resolution 2048
-texturecraft-cli run ball.tcraft layer.add.fill '{"color":"#c08040","metallic":1}' -o ball.tcraft --in-place
-texturecraft-cli batch script.json
-texturecraft-cli bake model.tcraft --resolution 2048 --maps ambientOcclusion,curvature,thickness --in-place
-texturecraft-cli export model.tcraft out/ --preset "Unreal Engine (Packed)" --format png --size 2048
-texturecraft-cli render ball.tcraft ball.png --size 1280x800 --view 3d --yaw 30 --pitch 15
-texturecraft-cli render scene.tcraft hero.png --size 1200x900 --camera Hero --samples 2048   # a saved camera (camera.add), path traced
+add-texture-cli --version                                   # add-texture-cli 0.1.0 (abc1234 2026-10-14)
+add-texture-cli info model.glb                              # triangles, materials, UV report
+add-texture-cli info project.tcraft                         # texture sets, layers, baked maps
+add-texture-cli commands --filter mask --json
+add-texture-cli new builtin:material_ball ball.tcraft --resolution 1024 --sample   # mesh maps baked at ≤ 1024 px
+add-texture-cli new model.glb model.tcraft --resolution 2048
+add-texture-cli run ball.tcraft layer.add.fill '{"color":"#c08040","metallic":1}' -o ball.tcraft --in-place
+add-texture-cli batch script.json
+add-texture-cli bake model.tcraft --resolution 2048 --maps ambientOcclusion,curvature,thickness --in-place
+add-texture-cli export model.tcraft out/ --preset "Unreal Engine (Packed)" --format png --size 2048
+add-texture-cli render ball.tcraft ball.png --size 1280x800 --view 3d --yaw 30 --pitch 15
+add-texture-cli render scene.tcraft hero.png --size 1200x900 --camera Hero --samples 2048   # a saved camera (camera.add), path traced
 ```
 
 `<input>` is a `.tcraft` project, a mesh file or `builtin:<id>`. A batch script is a list of
@@ -856,22 +858,22 @@ steps or an object with an optional input and output (paths relative to the curr
 
 The CLI is a console program and never opens a window; `render` needs a GPU or software adapter.
 
-`texturecraft-cli` follows [RFC-0018](https://github.com/storytold/craft-contrib/blob/main/rfcs/0018-cli-conventions.md)
-(command-line conventions); `texturecraft-cli --help` and `<subcommand> --help` are the reference for every flag.
+`add-texture-cli` follows [RFC-0018](https://github.com/storytold/craft-contrib/blob/main/rfcs/0018-cli-conventions.md)
+(command-line conventions); `add-texture-cli --help` and `<subcommand> --help` are the reference for every flag.
 Exit status: 0 success, 1 a command failed, 2 a usage error (an unknown or repeated flag, a bad value, flags that
 conflict or that the subcommand doesn't use, all checked before any file is touched), and 128 plus the signal number
 when a signal ends the process. Errors are `error: <message>` on stderr. `--version`/`-V` work on every subcommand
-(`texturecraft-cli 0.6.1 (<commit> <date>)`, with no `version` subcommand), and no arguments print the help on
+(`add-texture-cli 0.6.1 (<commit> <date>)`, with no `version` subcommand), and no arguments print the help on
 stderr and exit 2. `info`, `run`, `batch` and `bake` print JSON because agents read it; `commands --json` prints the
 list as JSON where it prints a table without it.
 
-- **Environment.** `TEXTURECRAFT_CONTROL_TOKEN` is the one variable the CLI reads for a flag (`mcp --bridge`'s
+- **Environment.** `ADD_TEXTURE_CONTROL_TOKEN` is the one variable the CLI reads for a flag (`mcp --bridge`'s
   `--token`; `serve --port` reads it for its own token). The flag wins, an empty or blank variable counts as unset,
   and `--help` never shows its value. No variable grants file access (roots come from `--read-root`/`--write-root`)
-  or replaces a file. The app's own `TEXTURECRAFT_NO_PREFS` is a setting of the app, not a flag fallback.
+  or replaces a file. The app's own `ADD_TEXTURE_NO_PREFS` is a setting of the app, not a flag fallback.
 - **Replacing files.** `run -o` and `bake -o` onto the project they opened, and `bake` of a project without `-o`,
   need `--in-place`; `render` and `new` never replace their input, and `bake` of a mesh needs `-o`.
-- **Packages.** The Linux packages (deb, rpm, tar.gz) and the FreeBSD package install `texturecraft-cli`'s man pages
+- **Packages.** The Linux packages (deb, rpm, tar.gz) and the FreeBSD package install `add-texture-cli`'s man pages
   and its bash, zsh and fish completions. Nightly packages ship no CLI, so none; macOS and Windows are outside
   RFC-0018's scope.
 - **Not yet.** The ast-grep scan of RFC-0018 section 3 is not switched on.

@@ -4,9 +4,9 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use add_texture_compose::{ImageRes, ImageStore};
+use add_texture_core::{BakedMap, MAX_RESOLUTION, Project, UDIM_RANGE};
 use serde_json::{Value, json};
-use texturecraft_compose::{ImageRes, ImageStore};
-use texturecraft_core::{BakedMap, MAX_RESOLUTION, Project, UDIM_RANGE};
 
 use crate::commands::{CommandSpec, always, bad, strp};
 use crate::set_cmds::ts_param;
@@ -97,7 +97,7 @@ pub(crate) fn image_map_size(s: &Session, cmd: &str, ts: usize) -> Result<(u32, 
         }
     };
     let empty = width == 0 || height == 0;
-    let too_many_texels = u64::from(width) * u64::from(height) > texturecraft_bake::MAX_TEXELS;
+    let too_many_texels = u64::from(width) * u64::from(height) > add_texture_bake::MAX_TEXELS;
     let too_wide = grid.is_none() && width > MAX_RESOLUTION;
     if empty || too_many_texels || too_wide {
         return Err(bad(cmd, format!("mesh map size {width} × {height} is too large or empty")));

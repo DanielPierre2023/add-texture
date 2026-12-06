@@ -1,7 +1,7 @@
 //! Path tool geometry: a smooth curve through control points and the antialiased coverage of
 //! a closed curve (lasso fill). Works in any 2D space (screen pixels or texels).
 
-use texturecraft_geom::glam::Vec2;
+use add_texture_geom::glam::Vec2;
 
 /// Most samples per curve segment.
 const MAX_SEGMENT_SAMPLES: f32 = 1024.0;

@@ -2,11 +2,11 @@
 
 use std::sync::Arc;
 
+use add_texture_engine::core::{CompareOp, CompareSource, Layer, LayerId};
 use egui::{Align2, Color32, FontId, Mesh, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
 use serde_json::json;
-use texturecraft_engine::core::{CompareOp, CompareSource, Layer, LayerId};
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 use crate::compare_settings::CompareSettings;
 use crate::histogram_cache::{HISTOGRAM_BUCKETS, cached_histogram};
 use crate::i18n::{n_, tr};
@@ -45,7 +45,7 @@ const SOURCE_TAGS: [Color32; 2] = [AXIS_COLORS[1], AXIS_COLORS[2]];
 const OPERATOR_WORDS: [&str; 3] = ["<", "≈", ">"];
 
 /// The properties of compare mask `effect_id` on `layer`; every edit goes through `effect.set`
-pub(crate) fn compare_properties(app: &mut TextureCraftApp, ui: &mut Ui, layer: &Layer, effect_id: LayerId, settings: CompareSettings) {
+pub(crate) fn compare_properties(app: &mut AddTextureApp, ui: &mut Ui, layer: &Layer, effect_id: LayerId, settings: CompareSettings) {
     let project = &app.session.doc.project;
     let channels = project.locate(layer.id).and_then(|(set, _, _)| project.texture_set(set).ok()).map(|set| set.channel_list()).unwrap_or_default();
     let id = effect_id.0;
@@ -160,7 +160,7 @@ fn spread_mesh(well: Rect, bins: &[u32], tallest: f32, tint: Color32) -> Mesh {
 }
 
 /// What the two sides of compare mask `effect_id` read
-fn histogram_counts(app: &TextureCraftApp, ui: &Ui, effect_id: LayerId) -> Option<Arc<[Vec<u32>; 2]>> {
+fn histogram_counts(app: &AddTextureApp, ui: &Ui, effect_id: LayerId) -> Option<Arc<[Vec<u32>; 2]>> {
     let key = egui::Id::unique(("compare_histograms", effect_id.0));
     cached_histogram(ui, "compare_histograms_owner", key, app.session.revision, || app.session.compare_histograms(effect_id, HISTOGRAM_BUCKETS))
 }

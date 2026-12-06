@@ -110,17 +110,17 @@ fn cmd_layers() -> Result<(), String> {
 
 /// Packages that must build for wasm32-unknown-unknown, in dependency order.
 const WASM_PACKAGES: &[&str] = &[
-    "texturecraft-core",
-    "texturecraft-texel",
-    "texturecraft-geom",
-    "texturecraft-compose",
-    "texturecraft-bake",
-    "texturecraft-paint",
-    "texturecraft-formats",
-    "texturecraft-engine",
-    "texturecraft-render",
-    "texturecraft-ui-egui",
-    "texturecraft-web",
+    "add-texture-core",
+    "add-texture-texel",
+    "add-texture-geom",
+    "add-texture-compose",
+    "add-texture-bake",
+    "add-texture-paint",
+    "add-texture-formats",
+    "add-texture-engine",
+    "add-texture-render",
+    "add-texture-ui-egui",
+    "add-texture-web",
 ];
 
 fn cmd_wasm() -> Result<(), String> {

@@ -24,11 +24,11 @@ use std::collections::{BTreeMap, HashSet};
 use std::io::{Cursor, Read, Seek, Write};
 use std::sync::Arc;
 
-use texturecraft_compose::{BakedMaps, PixelStore};
-use texturecraft_core::project::REBUILT_MESH_UVS_VERSION;
-use texturecraft_core::{BakePaintTarget, BakedMap, Channel, FORMAT_VERSION, LayerId, Project, TANGENT_BENT_NORMAL_VERSION};
-use texturecraft_geom::glam::Vec2;
-use texturecraft_texel::{TILE_AREA, TileImage};
+use add_texture_compose::{BakedMaps, PixelStore};
+use add_texture_core::project::REBUILT_MESH_UVS_VERSION;
+use add_texture_core::{BakePaintTarget, BakedMap, Channel, FORMAT_VERSION, LayerId, Project, TANGENT_BENT_NORMAL_VERSION};
+use add_texture_geom::glam::Vec2;
+use add_texture_texel::{TILE_AREA, TileImage};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
@@ -359,7 +359,7 @@ pub fn load_project(path: &std::path::Path) -> Result<ProjectFile> {
     crate::guard(KIND, || load(std::io::BufReader::new(file)))
 }
 
-/// Read a native smart material in place. MaterialCraft packages go to the bounded cook reader.
+/// Read a native smart material in place. ADD Material packages go to the bounded cook reader.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn load_smart_material_project(file: std::fs::File) -> Result<Option<ProjectFile>> {
     crate::guard(KIND, || {
@@ -464,7 +464,7 @@ fn load_archive<R: Read + Seek>(mut zip: ZipArchive<R>, mut budget: LoadBudget) 
 
     let (project, mut recovered) = recovery::read_project(&json).map_err(|e| malformed(KIND, format!("project.json: {e}")))?;
     project.validate()?;
-    let too_large = |t: &texturecraft_core::TextureSet| u64::from(t.size().0) * u64::from(t.size().1) > MAX_TEXELS;
+    let too_large = |t: &add_texture_core::TextureSet| u64::from(t.size().0) * u64::from(t.size().1) > MAX_TEXELS;
     if let Some(ts) = project.texture_sets.iter().find(|t| t.resolution == 0 || t.resolution > MAX_IMAGE_SIZE || too_large(t)) {
         return Err(malformed(KIND, format!("texture set \"{}\" has resolution {} over {} UV tiles", ts.name, ts.resolution, ts.uv_tiles.len().max(1))));
     }
@@ -588,7 +588,7 @@ fn load_archive<R: Read + Seek>(mut zip: ZipArchive<R>, mut budget: LoadBudget) 
 
     if recovered {
         project_file.warnings.push(
-            "Warning: Some project settings or mesh maps could not be imported. TextureCraft recovered what it could, using defaults where needed.".into(),
+            "Warning: Some project settings or mesh maps could not be imported. ADD Texture recovered what it could, using defaults where needed.".into(),
         );
     }
 
@@ -609,7 +609,7 @@ fn drop_world_space_bent_normals(pf: &mut ProjectFile) {
     pf.baked.retain(|_, maps| !maps.maps.is_empty());
     if !names.is_empty() {
         pf.warnings.push(format!(
-            "Warning: This project was saved with bent normal maps in world space. TextureCraft now bakes them in tangent space and removed the old ones from texture set {}. Bake the Bent Normals map again, or set its image again if it came from a file.",
+            "Warning: This project was saved with bent normal maps in world space. ADD Texture now bakes them in tangent space and removed the old ones from texture set {}. Bake the Bent Normals map again, or set its image again if it came from a file.",
             names.join(", ")
         ));
     }

@@ -7,7 +7,7 @@ pub use crate::log_level::LogLevel;
 pub use crate::session_log::SessionLog;
 
 /// The source of entries that came without one (plain `push`)
-pub const DEFAULT_SOURCE: &str = "TextureCraft";
+pub const DEFAULT_SOURCE: &str = "ADD Texture";
 
 /// The source of everything about resources, templates, presets and materials: the Log
 /// panel's Assets tab shows these entries

@@ -1,5 +1,5 @@
-use texturecraft_compose::BakedMaps;
-use texturecraft_core::BakedMap;
+use add_texture_compose::BakedMaps;
+use add_texture_core::BakedMap;
 
 /// The maps of one texture set streamed so far.
 #[derive(Clone, Debug, Default)]

@@ -1,6 +1,6 @@
 //! Where a symmetry copy of a stamp comes from
 
-use texturecraft_geom::glam::{Mat3, Vec3};
+use add_texture_geom::glam::{Mat3, Vec3};
 
 /// The map from a symmetry copy back to its source stamp: a copy paints where its source would be painted
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -1,9 +1,9 @@
 //! The Log panel: the session's messages under a General and an Assets tab, one per channel
 
+use add_texture_engine::log::{LogEntry, LogLevel};
 use egui::{Color32, RichText, Ui};
-use texturecraft_engine::log::{LogEntry, LogLevel};
 
-use crate::TextureCraftApp;
+use crate::AddTextureApp;
 use crate::i18n::tr;
 use crate::theme::Tokens;
 
@@ -12,7 +12,7 @@ mod log_channel;
 pub use log_channel::LogChannel;
 
 /// The entries a tab lists, as indices into the session log
-fn listed(app: &TextureCraftApp, channel: LogChannel) -> Vec<usize> {
+fn listed(app: &AddTextureApp, channel: LogChannel) -> Vec<usize> {
     app.session.log.iter().enumerate().filter(|(_, entry)| channel_of(entry) == channel).map(|(index, _)| index).collect()
 }
 
@@ -31,14 +31,14 @@ fn level_color(tk: &Tokens, level: LogLevel) -> Color32 {
 }
 
 /// The plain text of the selected lines, one per row
-pub(crate) fn selected_text(app: &TextureCraftApp) -> String {
+pub(crate) fn selected_text(app: &AddTextureApp) -> String {
     let lines: Vec<String> = app.ui.log_selection.iter().filter_map(|index| app.session.log.get(*index)).map(LogEntry::line).collect();
     lines.join("\n")
 }
 
 /// Apply a click on row `index`: Ctrl toggles it, Shift extends from the last clicked row, a
 /// plain click selects only it
-fn select(app: &mut TextureCraftApp, shown: &[usize], index: usize, modifiers: egui::Modifiers) {
+fn select(app: &mut AddTextureApp, shown: &[usize], index: usize, modifiers: egui::Modifiers) {
     let anchor = app.ui.log_anchor.filter(|anchor| shown.contains(anchor));
     if modifiers.shift
         && let Some(anchor) = anchor
@@ -64,7 +64,7 @@ fn select(app: &mut TextureCraftApp, shown: &[usize], index: usize, modifiers: e
 }
 
 /// Remove the log entries `remove` says yes to; the selection is dropped, as its indices move
-fn remove_entries(app: &mut TextureCraftApp, mut remove: impl FnMut(usize, &LogEntry) -> bool) {
+fn remove_entries(app: &mut AddTextureApp, mut remove: impl FnMut(usize, &LogEntry) -> bool) {
     let mut index = 0;
     app.session.log.retain(|entry| {
         let drop = remove(index, entry);
@@ -77,7 +77,7 @@ fn remove_entries(app: &mut TextureCraftApp, mut remove: impl FnMut(usize, &LogE
 
 /// The right-click menu: Copy to clipboard, a separator, then Clear (General) or Clear all and
 /// Clear selected (Assets)
-fn context_menu(app: &mut TextureCraftApp, ui: &mut Ui, shown: LogChannel) {
+fn context_menu(app: &mut AddTextureApp, ui: &mut Ui, shown: LogChannel) {
     let copy = egui::Button::new(tr("Copy to clipboard")).shortcut_text("Ctrl+C");
     if ui.add(copy).clicked() {
         let text = selected_text(app);
@@ -106,7 +106,7 @@ fn context_menu(app: &mut TextureCraftApp, ui: &mut Ui, shown: LogChannel) {
     }
 }
 
-fn shown_assets_filter(app: &TextureCraftApp) -> bool {
+fn shown_assets_filter(app: &AddTextureApp) -> bool {
     app.ui.log_channel == LogChannel::Assets
 }
 
@@ -116,7 +116,7 @@ fn rect_id() -> egui::Id {
 
 /// Whether this frame's Copy event belongs to the Log: lines are selected and the pointer is over
 /// the panel. The app's layer copy must not run on the same Ctrl+C.
-pub(crate) fn takes_copy(app: &TextureCraftApp, ctx: &egui::Context) -> bool {
+pub(crate) fn takes_copy(app: &AddTextureApp, ctx: &egui::Context) -> bool {
     if app.ui.log_id != app.session.log_id || app.ui.log_selection.is_empty() {
         return false;
     }
@@ -129,7 +129,7 @@ pub(crate) fn takes_copy(app: &TextureCraftApp, ctx: &egui::Context) -> bool {
 }
 
 /// The Log panel body (a dock tab or rail popup)
-pub(crate) fn body(app: &mut TextureCraftApp, ui: &mut Ui) {
+pub(crate) fn body(app: &mut AddTextureApp, ui: &mut Ui) {
     ui.horizontal(|ui| {
         for channel in LogChannel::ALL {
             if ui.selectable_label(app.ui.log_channel == channel, tr(channel.name())).clicked() {

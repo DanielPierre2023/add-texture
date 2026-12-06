@@ -9,10 +9,10 @@
 
 
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.texturecraft.png" width="128" height="128" alt="TextureCraft icon: an engraved zebra on a copper tile">
+  <img src="assets/app-icon/hicolor/256x256/apps/com.addindividualsolutions.add-texture.png" width="128" height="128" alt="ADD Texture icon: an engraved zebra on a copper tile">
 </p>
 
-<h1 align="center">TextureCraft</h1>
+<h1 align="center">ADD Texture</h1>
 
 <p align="center">
   <b>3D texture painting; an open-source, modern texture painting application, built in pure Rust.</b>
@@ -32,8 +32,8 @@
   <img alt="MCP server for agents" src="https://img.shields.io/badge/agents-MCP%20server-555555?style=flat-square">
   <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-555555?style=flat-square">
   <br>
-  <a href="https://sonarcloud.io/project/overview?id=storytold_texturecraft"><img alt="Scanned by SonarCloud" src="https://img.shields.io/badge/Scanned_by-SonarCloud-4b9fd5?style=flat-square&logo=sonarqubecloud&logoColor=white"></a>
-  <a href="https://coderabbit.ai"><img alt="Reviewed by CodeRabbit" src="https://img.shields.io/coderabbit/prs/github/storytold/texturecraft?style=flat-square&label=Reviewed%20by%20CodeRabbit&logo=coderabbit"></a>
+  <a href="https://sonarcloud.io/project/overview?id=storytold_add_texture"><img alt="Scanned by SonarCloud" src="https://img.shields.io/badge/Scanned_by-SonarCloud-4b9fd5?style=flat-square&logo=sonarqubecloud&logoColor=white"></a>
+  <a href="https://coderabbit.ai"><img alt="Reviewed by CodeRabbit" src="https://img.shields.io/coderabbit/prs/github/DanielPierre2023/add-texture?style=flat-square&label=Reviewed%20by%20CodeRabbit&logo=coderabbit"></a>
 </p>
 
 <p align="center">
@@ -41,7 +41,7 @@
 </p>
 
 <p align="center">
-  <a href="https://getartcraft.com/apps/texturecraft"><b>TextureCraft on getartcraft.com</b></a> ·
+  <a href="https://github.com/DanielPierre2023/add-texture"><b>ADD Texture on getartcraft.com</b></a> ·
   <a href="https://getartcraft.com/">ArtCraft</a> ·
   <a href="https://getartcraft.com/apps">All Crafting Apps</a>
 </p>
@@ -49,7 +49,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/images/texturecraft-workspace.png" alt="The TextureCraft workspace: the material library on the left; the 3D viewport and the 2D UV view of a 1970s portable TV in aged cream plastic with a hand-drawn crayon flower; and the texture set list, the layer stack with its Crayon doodle and Wear and dirt folders, and the fill layer properties on the right" width="100%">
+  <img src="docs/images/add-texture-workspace.png" alt="The ADD Texture workspace: the material library on the left; the 3D viewport and the 2D UV view of a 1970s portable TV in aged cream plastic with a hand-drawn crayon flower; and the texture set list, the layer stack with its Crayon doodle and Wear and dirt folders, and the fill layer properties on the right" width="100%">
   <br><sub><b>The workspace</b>: asset shelf, 3D viewport, 2D UV view, texture sets, layer stack and properties</sub>
 </p>
 
@@ -60,8 +60,8 @@
 
 <p align="center">
   <a href="#a-look-around">A look around</a> ·
-  <a href="#made-in-texturecraft">Made in TextureCraft</a> ·
-  <a href="#why-texturecraft">Why TextureCraft</a> ·
+  <a href="#made-in-add-texture">Made in ADD Texture</a> ·
+  <a href="#why-add-texture">Why ADD Texture</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#status">Status</a> ·
   <a href="#downloads">Downloads</a> ·
@@ -74,46 +74,46 @@
 <table>
 <tr>
 <td width="50%" valign="top">
-  <img src="docs/images/texturecraft-bake.png" alt="Bake mode on the portable TV: its seven texture sets and the mesh map bakers on the left, the common bake parameters below them, and the Bake selected textures button under the viewport" width="100%">
+  <img src="docs/images/add-texture-bake.png" alt="Bake mode on the portable TV: its seven texture sets and the mesh map bakers on the left, the common bake parameters below them, and the Bake selected textures button under the viewport" width="100%">
   <p align="center"><sub><b>Bake mesh maps</b>: ambient occlusion, curvature, thickness and more, ray traced on the GPU</sub></p>
 </td>
 <td width="50%" valign="top">
-  <img src="docs/images/texturecraft-export.png" alt="The Export textures dialog: texture sets to export, the output directory, an output template, file type, size, padding and normal map format" width="100%">
+  <img src="docs/images/add-texture-export.png" alt="The Export textures dialog: texture sets to export, the output directory, an output template, file type, size, padding and normal map format" width="100%">
   <p align="center"><sub><b>Export textures</b>: presets for common engines, or your own output templates with channel packing</sub></p>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-  <img src="docs/images/texturecraft-rendering.png" alt="Rendering mode: the portable TV path traced on the GPU at 256 samples with denoising, the curved screen catching the studio light, and the render settings in a card over the viewport" width="100%">
+  <img src="docs/images/add-texture-rendering.png" alt="Rendering mode: the portable TV path traced on the GPU at 256 samples with denoising, the curved screen catching the studio light, and the render settings in a card over the viewport" width="100%">
   <p align="center"><sub><b>Rendering mode</b> (F10): your textures path traced on the GPU, with a denoiser</sub></p>
 </td>
 <td width="50%" valign="top">
-  <img src="docs/images/texturecraft-light.png" alt="TextureCraft in the light brightness level with the blue accent: the same panels as tiles on a light background around the dark 3D viewport" width="100%">
+  <img src="docs/images/add-texture-light.png" alt="ADD Texture in the light brightness level with the blue accent: the same panels as tiles on a light background around the dark 3D viewport" width="100%">
   <p align="center"><sub><b>Light theme</b>: four brightness levels and seven accent colours</sub></p>
 </td>
 </tr>
 </table>
 
-## Made in TextureCraft
+## Made in ADD Texture
 
-Two original props, modelled procedurally by contributors, textured layer by layer with TextureCraft's
+Two original props, modelled procedurally by contributors, textured layer by layer with ADD Texture's
 own materials, masks and mesh-map generators (no textures or models from anywhere else) and path
-traced on the GPU by `texturecraft-cli render`.
+traced on the GPU by `add-texture-cli render`.
 
 <table>
 <tr>
 <td width="50%" valign="top">
-  <img src="docs/images/texturecraft-lantern.png" alt="A path-traced storm lantern on a dark stage: red enamel chipped to bare steel on the edges, rust and grime in the seams, a cream pinstripe, a tarnished brass burner and knob, rusty guard wires and a glowing flame behind the glass globe" width="100%">
+  <img src="docs/images/add-texture-lantern.png" alt="A path-traced storm lantern on a dark stage: red enamel chipped to bare steel on the edges, rust and grime in the seams, a cream pinstripe, a tarnished brass burner and knob, rusty guard wires and a glowing flame behind the glass globe" width="100%">
   <p align="center"><sub><b>Storm lantern</b>: chipped enamel, rust, soot and a lit flame over eight texture sets</sub></p>
 </td>
 <td width="50%" valign="top">
-  <img src="docs/images/texturecraft-camera.png" alt="A path-traced vintage rangefinder camera: black enamel worn through to brass along the edges and corners of the top plate, cognac leatherette, knurled chrome dials, a black lens barrel with an engraved distance scale and a coated front element" width="100%">
+  <img src="docs/images/add-texture-camera.png" alt="A path-traced vintage rangefinder camera: black enamel worn through to brass along the edges and corners of the top plate, cognac leatherette, knurled chrome dials, a black lens barrel with an engraved distance scale and a coated front element" width="100%">
   <p align="center"><sub><b>Rangefinder camera</b>: black paint brassing, leatherette, chrome and coated glass</sub></p>
 </td>
 </tr>
 </table>
 
-## Why TextureCraft
+## Why ADD Texture
 
 - **Familiar.** The layout, tools, menus, panels and shortcuts texture artists already know: texture
   sets, a layer stack with per-channel blending, masks and generators, smart materials, the tool
@@ -128,8 +128,8 @@ traced on the GPU by `texturecraft-cli render`.
 - **Open.** glTF/GLB, FBX, COLLADA, USD, Alembic, OBJ, PLY and STL in; PNG, JPEG, TGA, TIFF, BMP,
   WEBP, EXR and HDR textures out at 8, 16 or 32 bits, with UDIM tiles; textured OBJ, GLB and USD
   mesh export. Every material, environment, brush alpha and built-in mesh is procedural.
-- **Works with MaterialCraft.** Node-based materials from
-  [MaterialCraft](https://github.com/storytold/materialcraft) (`.mcmat`, sent straight to the
+- **Works with ADD Material.** Node-based materials from
+  [ADD Material](https://github.com/storytold/materialcraft) (`.mcmat`, sent straight to the
   shelf) paint and fill like any material, and their graph inputs stay sliders, colors and
   presets here: each change re-cooks the material at the texture set's resolution, with this
   mesh's baked maps feeding the graph.
@@ -143,31 +143,31 @@ The full list of what's in it is in [`docs/features.md`](docs/features.md).
 ## Quick start
 
 ```sh
-git clone https://github.com/storytold/texturecraft
-cd texturecraft
+git clone https://github.com/DanielPierre2023/add-texture
+cd add-texture
 
-cargo run --release -p texturecraft                          # desktop app (starts with no project)
-cargo run --release -p texturecraft -- model.glb             # a new project from a mesh
-cargo run --release -p texturecraft -- --control 7878        # + JSON control channel
-cargo run --release -p texturecraft-cli -- mcp               # MCP server (stdio)
-cargo run --release -p texturecraft-cli -- new builtin:crate crate.tcraft --sample
-cargo run --release -p texturecraft-cli -- render crate.tcraft crate.png --samples 256   # path traced
-cargo run --release -p texturecraft-cli -- export crate.tcraft textures                 # headless export
-cd apps/texturecraft-web && trunk serve                      # web build
+cargo run --release -p add-texture                          # desktop app (starts with no project)
+cargo run --release -p add-texture -- model.glb             # a new project from a mesh
+cargo run --release -p add-texture -- --control 7878        # + JSON control channel
+cargo run --release -p add-texture-cli -- mcp               # MCP server (stdio)
+cargo run --release -p add-texture-cli -- new builtin:crate crate.tcraft --sample
+cargo run --release -p add-texture-cli -- render crate.tcraft crate.png --samples 256   # path traced
+cargo run --release -p add-texture-cli -- export crate.tcraft textures                 # headless export
+cd apps/add-texture-web && trunk serve                      # web build
 cargo xtask ci                                               # fmt, clippy, tests, layering, wasm (not on Windows)
 ```
 
 You need Rust 1.95 or newer. The app opens with no project (**File ▸ Open sample project** loads a baked one, and **File ▸ Close** returns to the empty state).
-**File ▸ New project** starts from your own mesh file and a project template. TextureCraft generates UVs if the mesh has none.
+**File ▸ New project** starts from your own mesh file and a project template. ADD Texture generates UVs if the mesh has none.
 
 Japanese, Chinese, Korean and Arabic interface text uses the fonts of
 [storytold/craft-fonts](https://github.com/storytold/craft-fonts) where it has them, an optional
-build input (releases always use it): `CRAFT_FONTS_DIR="$PWD/../craft-fonts" cargo run --release -p texturecraft`
+build input (releases always use it): `CRAFT_FONTS_DIR="$PWD/../craft-fonts" cargo run --release -p add-texture`
 (an absolute path). Without it, the desktop app uses the installed system fonts.
 
 If the app cannot start (no usable GPU, say) or has to close, it says why in a message box and
-appends the details to `errors.log` beside its settings (`%APPDATA%\TextureCraft\data` on Windows,
-`~/Library/Application Support/TextureCraft` on macOS, `~/.local/share/texturecraft` on Linux).
+appends the details to `errors.log` beside its settings (`%APPDATA%\ADD Texture\data` on Windows,
+`~/Library/Application Support/ADD Texture` on macOS, `~/.local/share/add-texture` on Linux).
 On a machine with several GPUs, `--gpu <part of the name>` or `--power-pref high` picks one.
 
 ### Use it from Claude Code and other agents
@@ -175,20 +175,20 @@ On a machine with several GPUs, `--gpu <part of the name>` or `--power-pref high
 Register the MCP server with Claude Code, giving it the folders it may read and write:
 
 ```sh
-claude mcp add texturecraft -- /path/to/texturecraft-cli mcp --read-root /work/project --write-root /work/project
+claude mcp add add-texture -- /path/to/add-texture-cli mcp --read-root /work/project --write-root /work/project
 ```
 
 To drive the running app instead, start it with `--control 7878` and bridge to it:
 
 ```sh
-claude mcp add texturecraft-app -- /path/to/texturecraft-cli mcp --bridge 7878
+claude mcp add add-texture-app -- /path/to/add-texture-cli mcp --bridge 7878
 ```
 
 The details are in [`docs/control-protocol.md`](docs/control-protocol.md).
 
 ## Status
 
-TextureCraft is under active development. [**ROADMAP.md**](ROADMAP.md) has the parity estimate by
+ADD Texture is under active development. [**ROADMAP.md**](ROADMAP.md) has the parity estimate by
 area, the remaining work and what's next.
 
 **Where we are (2026-11-01):** we estimate about 93% of a texture artist's daily workflow works end
@@ -211,7 +211,7 @@ from our code against public documentation.
 and file format gaps. The ranked list is in [`ROADMAP.md`](ROADMAP.md).
 
 **Workspace:** `crates/{core, texel, geom, compose, bake, paint, formats, engine, render, automation, ui-egui}`
-and `apps/{texturecraft, texturecraft-cli, texturecraft-web}`. The egui frontend is its own crate, so
+and `apps/{add-texture, add-texture-cli, add-texture-web}`. The egui frontend is its own crate, so
 the UI can be swapped without touching the engine; [`docs/architecture.md`](docs/architecture.md)
 explains how it fits together.
 
@@ -222,51 +222,51 @@ are built, signed and published. Every bundled asset is listed with its licence 
 
 ## Downloads
 
-**New to TextureCraft?** Download it from the [TextureCraft page on getartcraft.com](https://getartcraft.com/apps/texturecraft). That's the easiest way to install it.
+**New to ADD Texture?** Download it from the [ADD Texture page on getartcraft.com](https://github.com/DanielPierre2023/add-texture). That's the easiest way to install it.
 
-**Want a specific build or format?** On GitHub, the [latest release](https://github.com/storytold/texturecraft/releases/latest) has every build listed below, and [all releases](https://github.com/storytold/texturecraft/releases) has earlier versions and their notes. `<ver>` in the file names is the version number, and `SHA256SUMS.txt` lists a checksum for every file.
+**Want a specific build or format?** On GitHub, the [latest release](https://github.com/DanielPierre2023/add-texture/releases/latest) has every build listed below, and [all releases](https://github.com/DanielPierre2023/add-texture/releases) has earlier versions and their notes. `<ver>` in the file names is the version number, and `SHA256SUMS.txt` lists a checksum for every file.
 
 ### Windows
 
 | Build | Installer | Portable |
 |---|---|---|
-| x64 (64-bit Intel/AMD) | `texturecraft-<ver>-windows-x64.msi` | `texturecraft-<ver>-windows-x64-portable.zip` |
-| arm64 (Snapdragon and other ARM PCs) | `texturecraft-<ver>-windows-arm64.msi` | `texturecraft-<ver>-windows-arm64-portable.zip` |
-| x86 (32-bit) | `texturecraft-<ver>-windows-x86.msi` | `texturecraft-<ver>-windows-x86-portable.zip` |
+| x64 (64-bit Intel/AMD) | `add-texture-<ver>-windows-x64.msi` | `add-texture-<ver>-windows-x64-portable.zip` |
+| arm64 (Snapdragon and other ARM PCs) | `add-texture-<ver>-windows-arm64.msi` | `add-texture-<ver>-windows-arm64-portable.zip` |
+| x86 (32-bit) | `add-texture-<ver>-windows-x86.msi` | `add-texture-<ver>-windows-x86-portable.zip` |
 
 ### macOS
 
 | Build | File | Notes |
 |---|---|---|
-| App, universal (Apple silicon + Intel) | `texturecraft-<ver>-macos-universal.dmg` | Signed and notarized |
-| Command-line tool, universal | `texturecraft-cli-<ver>-macos-universal.zip` | Signed and notarized |
+| App, universal (Apple silicon + Intel) | `add-texture-<ver>-macos-universal.dmg` | Signed and notarized |
+| Command-line tool, universal | `add-texture-cli-<ver>-macos-universal.zip` | Signed and notarized |
 
 ### Linux
 
 | Format | x86_64 | aarch64 (ARM64) | Notes |
 |---|---|---|---|
-| AppImage | `texturecraft-<ver>-linux-x86_64.AppImage` | `texturecraft-<ver>-linux-aarch64.AppImage` | Runs anywhere; updates itself with [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) (`.zsync` files) |
-| Flatpak | `texturecraft-<ver>-linux-x86_64.flatpak` | `texturecraft-<ver>-linux-aarch64.flatpak` | Sandboxed; `flatpak install --user <file>` |
-| Debian/Ubuntu | `texturecraft-<ver>-linux-x86_64.deb` | `texturecraft-<ver>-linux-aarch64.deb` | |
-| Fedora/RHEL/openSUSE | `texturecraft-<ver>-linux-x86_64.rpm` | `texturecraft-<ver>-linux-aarch64.rpm` | |
-| Tarball | `texturecraft-<ver>-linux-x86_64.tar.gz` | `texturecraft-<ver>-linux-aarch64.tar.gz` | Unpack anywhere |
+| AppImage | `add-texture-<ver>-linux-x86_64.AppImage` | `add-texture-<ver>-linux-aarch64.AppImage` | Runs anywhere; updates itself with [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) (`.zsync` files) |
+| Flatpak | `add-texture-<ver>-linux-x86_64.flatpak` | `add-texture-<ver>-linux-aarch64.flatpak` | Sandboxed; `flatpak install --user <file>` |
+| Debian/Ubuntu | `add-texture-<ver>-linux-x86_64.deb` | `add-texture-<ver>-linux-aarch64.deb` | |
+| Fedora/RHEL/openSUSE | `add-texture-<ver>-linux-x86_64.rpm` | `add-texture-<ver>-linux-aarch64.rpm` | |
+| Tarball | `add-texture-<ver>-linux-x86_64.tar.gz` | `add-texture-<ver>-linux-aarch64.tar.gz` | Unpack anywhere |
 
 ### FreeBSD
 
 | Build | File |
 |---|---|
-| x86_64 | `texturecraft-<ver>-freebsd-x86_64.tar.gz` |
-| aarch64 (ARM64) | `texturecraft-<ver>-freebsd-aarch64.tar.gz` |
+| x86_64 | `add-texture-<ver>-freebsd-x86_64.tar.gz` |
+| aarch64 (ARM64) | `add-texture-<ver>-freebsd-aarch64.tar.gz` |
 
 ### Web (WebAssembly)
 
 | Build | File | Notes |
 |---|---|---|
-| Static site | `texturecraft-web-<ver>.zip` | Runs in a modern browser; host it on any static server |
+| Static site | `add-texture-web-<ver>.zip` | Runs in a modern browser; host it on any static server |
 
 ## The Crafting Apps
 
-TextureCraft is one of the **Crafting Apps**: free, open-source creative tools from the
+ADD Texture is one of the **Crafting Apps**: free, open-source creative tools from the
 [ArtCraft](https://getartcraft.com/) team, each written from scratch in Rust and each able to
 stand on its own.
 
@@ -285,7 +285,7 @@ stand on its own.
 | <img src="https://raw.githubusercontent.com/storytold/deckcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.deckcraft.png" alt="" width="32" height="32"> | **DeckCraft** | Presentations and slide decks | [GitHub](https://github.com/storytold/deckcraft) | [Website](https://getartcraft.com/apps/deckcraft) |
 | <img src="https://raw.githubusercontent.com/storytold/cadcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.cadcraft.png" alt="" width="32" height="32"> | **CADCraft** | Computer-aided design | [GitHub](https://github.com/storytold/cadcraft) | [Website](https://getartcraft.com/apps/cadcraft) |
 | <img src="https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.gridcraft.png" alt="" width="32" height="32"> | **GridCraft** | Spreadsheets and data | [GitHub](https://github.com/storytold/gridcraft) | [Website](https://getartcraft.com/apps/gridcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/texturecraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png" alt="" width="32" height="32"> | **TextureCraft** | 3D texture painting | [GitHub](https://github.com/storytold/texturecraft) | [Website](https://getartcraft.com/apps/texturecraft) |
+| <img src="https://raw.githubusercontent.com/DanielPierre2023/add-texture/main/assets/app-icon/hicolor/64x64/apps/com.addindividualsolutions.add-texture.png" alt="" width="32" height="32"> | **ADD Texture** | 3D texture painting | [GitHub](https://github.com/DanielPierre2023/add-texture) | [Website](https://github.com/DanielPierre2023/add-texture) |
 | <img src="https://raw.githubusercontent.com/storytold/craft-anything/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.craft-anything.png" alt="" width="32" height="32"> | **Craft Anything** | See how any software works, then build your own | [GitHub](https://github.com/storytold/craft-anything) | [Website](https://getartcraft.com/apps/craft-anything) |
 | <img src="https://raw.githubusercontent.com/tangency-labs/solidcraft/main/assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png" alt="" width="32" height="32"> | **SolidCraft** | Parametric 3D CAD by Tangency Labs (community app) | [GitHub](https://github.com/tangency-labs/solidcraft) | |
 
@@ -310,16 +310,16 @@ And [**ArtCraft**](https://getartcraft.com/) itself, our AI image and video stud
   <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
   <a href="https://getartcraft.com/">getartcraft.com</a> ·
   <a href="https://getartcraft.com/apps">The Crafting Apps</a> ·
-  <a href="https://getartcraft.com/apps/texturecraft">TextureCraft</a>
+  <a href="https://github.com/DanielPierre2023/add-texture">ADD Texture</a>
 </p>
 
 ## Star history
 
-[![Star History Chart](https://api.star-history.com/svg?repos=storytold/texturecraft&type=Date&legend=top-left)](https://www.star-history.com/?repos=storytold%2Ftexturecraft&type=date&legend=top-left)
+[![Star History Chart](https://api.star-history.com/svg?repos=DanielPierre2023/add-texture&type=Date&legend=top-left)](https://www.star-history.com/?repos=storytold%2Fadd-texture&type=date&legend=top-left)
 
 ## License and credits
 
-TextureCraft is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+ADD Texture is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
 Copyright (c) 2026 ArtCraft Team and the TextureCraft contributors. Required notices are in [NOTICE](NOTICE).
 
 Bundled fonts, icons, images and other assets keep their own open licenses; each one is listed
@@ -327,15 +327,15 @@ with its author, source and license in [ATTRIBUTION.md](ATTRIBUTION.md). Release
 the fonts of [craft-fonts](https://github.com/storytold/craft-fonts/blob/main/ATTRIBUTION.md)
 (Japanese and Simplified Chinese faces; SIL Open Font License 1.1).
 
-Every material, environment, brush alpha and mesh shown is generated procedurally by TextureCraft
+Every material, environment, brush alpha and mesh shown is generated procedurally by ADD Texture
 itself; no third-party textures or models appear in the screenshots.
 
-The app icon (an engraved zebra on TextureCraft copper, `#c2672b`) is the owner's original artwork;
+The app icon (an engraved zebra on ADD Texture copper, `#c2672b`) is the owner's original artwork;
 its files are in [`assets/app-icon/`](assets/app-icon/).
 
 The ArtCraft name, wordmark and logos in [`docs/brand/`](docs/brand/) are trademarks of the
 ArtCraft Team and are not covered by this license. They may be used only unmodified, and only as
-part of this repository and TextureCraft, under [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt).
+part of this repository and ADD Texture, under [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt).
 Forks and modified versions must remove them.
 
 <p align="center">

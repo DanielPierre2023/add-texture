@@ -23,13 +23,13 @@
 
 use std::collections::HashMap;
 
+use add_texture_compose::{DisplayKind, ImageRes};
+use add_texture_core::project::LEGACY_DIELECTRIC_F0_SCALE;
+use add_texture_core::{Channel, DisplaySettings, EnvAlignment, Project, ToneMapping};
+use add_texture_geom::glam::{Mat4, Vec3};
+use add_texture_geom::{Mesh, OrbitCamera};
+use add_texture_texel::TILE;
 use bytemuck::{Pod, Zeroable};
-use texturecraft_compose::{DisplayKind, ImageRes};
-use texturecraft_core::project::LEGACY_DIELECTRIC_F0_SCALE;
-use texturecraft_core::{Channel, DisplaySettings, EnvAlignment, Project, ToneMapping};
-use texturecraft_geom::glam::{Mat4, Vec3};
-use texturecraft_geom::{Mesh, OrbitCamera};
-use texturecraft_texel::TILE;
 
 use crate::bake_visualization::BakeVisualization;
 use crate::cage_geometry::CageGeometry;
@@ -1331,7 +1331,7 @@ impl Renderer {
         let img = match imported {
             Some(img) => img,
             None if !self.env_is_imported && self.env_name == name => return,
-            None => ibl::environment(name, texturecraft_compose::environment_sky::VIEWPORT_WIDTH),
+            None => ibl::environment(name, add_texture_compose::environment_sky::VIEWPORT_WIDTH),
         };
 
         let levels = ibl::prefilter(&img, ENV_LEVELS);

@@ -1,11 +1,11 @@
-//! # texturecraft-formats
+//! # add-texture-formats
 //!
-//! Everything TextureCraft reads from or writes to disk:
+//! Everything ADD Texture reads from or writes to disk:
 //!
 //! - [`mesh_import`]: glTF/GLB, FBX (6.x and 7.x, binary and ASCII), COLLADA, USD (usda, usdc,
 //!   usdz), Alembic (Ogawa), OBJ, PLY and STL into a
-//!   [`texturecraft_geom::Mesh`] (world space in meters, Y up, glTF UV convention, one submesh
-//!   per material), with an automatic unwrap ([`texturecraft_geom::unwrap::auto_unwrap`]) when
+//!   [`add_texture_geom::Mesh`] (world space in meters, Y up, glTF UV convention, one submesh
+//!   per material), with an automatic unwrap ([`add_texture_geom::unwrap::auto_unwrap`]) when
 //!   the file has no UVs and a [`MeshReport`].
 //! - [`mesh_export`]: the working mesh as OBJ, as GLB with its textures embedded, or as USD
 //!   (usda / usdc with textures alongside, usdz with them packaged).
@@ -13,8 +13,8 @@
 //!   name templates, channel packing, virtual maps such as the final normal, padding, resizing)
 //!   to PNG, JPEG, TGA, TIFF, BMP, WebP, EXR and HDR bytes.
 //! - [`materialx`]: a MaterialX (`.mtlx`) OpenPBR document for an exported texture set.
-//! - [`mcmat`]: MaterialCraft portable materials (`.mcmat`) and mesh maps as 16-bit PNGs for
-//!   MaterialCraft graph inputs.
+//! - [`mcmat`]: ADD Material portable materials (`.mcmat`) and mesh maps as 16-bit PNGs for
+//!   ADD Material graph inputs.
 //! - [`presets`]: the built-in export presets and JSON (de)serialization of user presets.
 //! - [`project_file`]: the `.tcraft` project zip (project JSON, sparse lossless pixel tiles,
 //!   baked maps, the original mesh and a thumbnail).
@@ -79,14 +79,14 @@ pub enum FormatError {
     TooLarge(String),
     #[error("invalid: {0}")]
     Invalid(String),
-    #[error("this file was saved by a newer TextureCraft (format {found}; this version reads up to {supported})")]
+    #[error("this file was saved by a newer ADD Texture (format {found}; this version reads up to {supported})")]
     NewerVersion { found: u32, supported: u32 },
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
     #[error(transparent)]
-    Geom(#[from] texturecraft_geom::GeomError),
+    Geom(#[from] add_texture_geom::GeomError),
     #[error(transparent)]
-    Core(#[from] texturecraft_core::CoreError),
+    Core(#[from] add_texture_core::CoreError),
 }
 
 pub type Result<T> = std::result::Result<T, FormatError>;

@@ -1,9 +1,9 @@
 //! Which surface points the paint camera can see: a software-rasterized eye-distance buffer,
 //! rendered once at the start of a stroke.
 
+use add_texture_geom::glam::{Mat4, Vec2, Vec3, Vec4};
+use add_texture_geom::{Mesh, NO_TRI, OrbitCamera};
 use rayon::prelude::*;
-use texturecraft_geom::glam::{Mat4, Vec2, Vec3, Vec4};
-use texturecraft_geom::{Mesh, NO_TRI, OrbitCamera};
 
 const BAND: usize = 16;
 
@@ -251,7 +251,7 @@ impl EyeDepth {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use texturecraft_geom::primitives;
+    use add_texture_geom::primitives;
 
     #[test]
     fn foreground_depth_outside_bias_needs_an_exact_test() {
