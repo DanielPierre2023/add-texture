@@ -62,11 +62,12 @@ when it ships. Upstream's tests that set `MATERIALCRAFT_CLI` are unchanged and c
 `the_companion_is_found_under_its_add_name_first_and_its_upstream_name_second` covers the order.
 `.mcmat` files and the `craft-mcmat` crate are untouched.
 
-Not verified, to check when ADD Material is made: MaterialCraft's "Send to TextureCraft" hands a
-material to TextureCraft's library, presumably through TextureCraft's data folder
-(`Documents/TextureCraft`). ADD Texture's is `Documents/ADD Texture`, so a material sent from an
-upstream MaterialCraft may not appear until the data folder is pointed there (Settings › General ›
-Files › Data folder takes any path). ADD Material should send to ADD Texture's folder.
+ADD Material's **File ▸ Send to ADD Texture** writes the material into this app's library folder,
+`Documents/ADD Texture/library`. Upstream MaterialCraft's "Send to TextureCraft" writes to
+`Documents/TextureCraft/library`, which ADD Texture does not read: a material sent from an
+upstream MaterialCraft appears here only when ADD Texture's data folder is pointed at
+`Documents/TextureCraft` (Settings › General › Files › Data folder takes any path), or the
+`.mcmat` file is copied over.
 
 ## Kept as upstream wrote them
 
